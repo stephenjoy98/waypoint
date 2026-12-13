@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.data.Prefs
+import io.github.stephenjoy98.waypoint.pack.Blips
 import io.github.stephenjoy98.waypoint.pack.Collection
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
@@ -54,10 +57,15 @@ import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
 import io.github.stephenjoy98.common.theme.LocalExpressive
 
-/** A collection's round badge: its colour with its icon in white. */
+/** A collection's badge: its own marker picture when it has one, else its colour in a circle with its icon in white. */
 @Composable
 fun CollectionBadge(collection: Collection, size: Int = 40) {
     val context = LocalContext.current
+    val blip = remember(collection.blip) { Blips.get(context, collection)?.asImageBitmap() }
+    if (blip != null) {
+        Image(blip, null, Modifier.size(size.dp))
+        return
+    }
     Box(
         Modifier.size(size.dp).clip(CircleShape).background(packColor(collection.color)),
         contentAlignment = Alignment.Center,
