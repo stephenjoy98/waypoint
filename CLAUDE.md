@@ -1,0 +1,71 @@
+# CLAUDE.md — Waypoint
+
+Working notes for Claude. Read this first; it captures decisions and context from earlier sessions so work can
+continue after the conversation history is compacted. README.md describes features for users, docs/ARCHITECTURE.md
+the code, CHANGELOG.md every release.
+
+## The project
+
+**Waypoint** (name and repo by the user, 2026-12-13): an Android app that tracks what you've found in games, on the
+game's map, with progress on the phone and an optional Google backup. Built as a **foundation for several games**:
+each game is a *map pack*. Packs: GTA VI (Leonida), GTA V, GTA IV.
+
+- **The shared rules live in [app-common](https://github.com/stephenjoy98/app-common)** (its README.md and CLAUDE.md;
+  user, 2026-12-13: "Use app-common repo for all instructions"): theme, Gmail-style settings tiles, About parts,
+  apps list, Material Round icons, mockup first, SemVer + CHANGELOG, beta/stable CI, wide dialogs, no emoji. Change
+  shared things in app-common (push its `main`), then `git submodule update --remote app-common` here. New icons:
+  app-common's `tools/make_icons.py`.
+- Owner **@stephenjoy98** (Canada). Repo **`stephenjoy98/waypoint`**, public, default branch `main`; a session's work
+  branch is merged by PR. Licence GPL-3.0-or-later + NOTICE section 7 exception. Commit trailers from the session's
+  system reminder; no model names in commits or code.
+- Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
+  8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
+- Version in `gradle.properties` → `appVersion` (currently **1.0.0**). Keep README, THIRD_PARTY_NOTICES and About
+  `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
+- **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
+- **Logo: not chosen yet.** `tools/make_placeholder_icon.py` draws a green Material pin as the launcher icon and
+  `docs/design/icon-256.png`. Waypoint isn't in app-common's apps list yet (add it with the real icon).
+
+## Credits and permissions (must stay in README, NOTICE, THIRD_PARTY_NOTICES and About)
+
+- **jeanropke (GTAVIMap) gave permission** (user, 2026-12-13) to use its maps, data and pictures; credit as
+  "Inspired by GTAVIMap by jeanropke" linking https://jeanropke.github.io/GTAVIMap/.
+- **gtadb.org**: credit it (user). Its data, photos and tiles are CC BY 4.0, "gtadb.org and all contributors"; its
+  readme asks **not to fetch live data or media from gtadb.org** but to use https://github.com/rolux/gtadb.org (so
+  the app never calls gtadb.org; landmarks are bundled, GTA IV/V tiles are repacked into this repo's release).
+  Landmark photos are not used (they'd be live fetches).
+- **GTABase** (https://www.gtabase.com/gta-6/map/): permission asked, **no reply yet**. Its marker data is
+  deliberately obfuscated: don't decode or use it until they agree; ask them for a clean export then.
+
+## Sources (read 2026-12-13)
+
+- GTAVIMap tiles: raster JPEG PMTiles, z8–17, day `https://map-tiles.b-cdn.net/assets/gtavi/day_v3.pmtiles`
+  (309 MB), night `…/night_v3.pmtiles` (285 MB); `data/tile-versions.json` lists versions (old ones may be removed).
+  Data: `data/datasets.json` → `data/gtavi/*.json` groups `{key, group, collectible, mapRegion, markers: [{key,
+  screenshot, x, y}]}`; English names in `locales/en.json` as `base.<key>.name`, `base.<group>.marker_name`. Pictures
+  `https://map-tiles.b-cdn.net/` + `screenshot`. Projection: zoom-8 tile (127,127) starts at (−15872, 13312), 24576
+  units per tile. Its export: `{version, exportedAt, storage: {collected: [marker keys], …}}`.
+- gtadb maps: 32768-unit square, zero at 16384; tiles `maps/tiles/<4|5|6>/<set>/<z>/<z>,<y>,<x>.jpg`, gtadb z = web z
+  + 2. GTA IV `original` z0–5 (1.8 MB as PMTiles), GTA V `satellite` (71 MB) and `radar` (24 MB) z0–6. Landmarks
+  `map/data/<v>/landmarks.json` `{L<n>: [name, [x, y], igSize, realAddress, [lat, lng], rlSize, tags, …]}`; some
+  have no position yet (skipped). gtadb's GTA VI coordinates line up with GTAVIMap's (checked on the Vice Regal
+  Hotel).
+- **Map files release:** this session can't create releases; the **Map files** workflow
+  (`.github/workflows/maps.yml`, run by hand on `main`) builds and publishes `maps-1`
+  (`gta4-map.pmtiles`, `gta5-satellite.pmtiles`, `gta5-map.pmtiles`). Until it has run, GTA IV and V show no map.
+
+## Firebase
+
+- Signing: `app/signing/dev.keystore` (pkcs12, alias `dev`, password `waypointdev`), for debug and release. SHA-1
+  `F6:9E:E4:74:0D:59:07:06:5B:B4:82:B5:43:28:2A:DE:90:DE:69:5B`, SHA-256
+  `92:29:D6:72:BB:FB:39:3C:78:B3:F0:86:01:28:20:34:CD:B0:E9:F9:2D:E0:5A:F1:7A:8C:9B:96:76:42:44:82`.
+- The user creates the Firebase project (Spark plan), adds Android app `io.github.stephenjoy98.waypoint` with the
+  SHA-1, enables Authentication → Google and Firestore (rules: `firestore.rules`), and saves google-services.json as
+  the repo secret `GOOGLE_SERVICES_JSON` ("will provide the details", 2026-12-13).
+- Data: `users/{uid}/progress/{packId}` = `{j: marks JSON, u: time}`; see docs/ARCHITECTURE.md.
+
+## Design status
+
+- `docs/design/waypoint-1.0-mockup.png` (drawn by `docs/design/mock.py`): Map, Collections, Item sheet, Game picker,
+  About. The user went ahead with it (2026-12-13) and asked for the disclaimer to go; the built About page has the
+  shared parts (features, links, Maps and data credits, libraries, apps list, MadeWith).

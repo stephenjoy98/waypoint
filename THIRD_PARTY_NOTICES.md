@@ -1,0 +1,25 @@
+# Third-party notices
+
+Waypoint is licensed under GPL-3.0-or-later (see LICENSE and NOTICE). It includes, links or reads the following.
+
+## Code
+
+| Component | Licence | Use |
+| --- | --- | --- |
+| [app-common](https://github.com/stephenjoy98/app-common) (the owner's shared theme, settings tiles, About parts, apps list and icons; a git submodule) | GPL-3.0-or-later | Shared look of every app by @stephenjoy98 |
+| [MapLibre Native for Android](https://github.com/maplibre/maplibre-native) | BSD-2-Clause | Drawing the maps and pins; reading PMTiles map files |
+| AndroidX: Core, Activity, Lifecycle, WorkManager, Credential Manager, Compose (UI, Foundation, Material 3) | Apache-2.0 | App framework, interface, sign-in |
+| Kotlin standard library, kotlinx.coroutines | Apache-2.0 | Language runtime |
+| [Firebase](https://firebase.google.com) Authentication and Cloud Firestore | Apache-2.0 (SDK), [Firebase Terms](https://firebase.google.com/terms) | Optional backup to your Google account |
+| Google Identity Services (`googleid`) | [Google APIs Terms](https://developers.google.com/terms) | Sign in with Google |
+| [JoyPixels](https://www.joypixels.com) emoji artwork (Canadian flag, from the `emoji-assets` package) | [JoyPixels Free License](https://www.joypixels.com/licenses/free) | Flag on the About page |
+| [Material Symbols / Material Icons](https://github.com/google/material-design-icons) via `@material-design-icons/svg` | Apache-2.0 | Icons (converted to vector drawables) and the placeholder app icon |
+
+## Maps and data
+
+| Source | Terms | Use |
+| --- | --- | --- |
+| [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke | Used with the author's permission (2026-12-13) | GTA VI day and night maps (loaded from its server), collectibles (bundled in `assets/packs/gta6`), item pictures (loaded from its server); Waypoint was inspired by it |
+| [gtadb.org](https://gtadb.org/) ([github.com/rolux/gtadb.org](https://github.com/rolux/gtadb.org)) | CC BY 4.0, "gtadb.org and all contributors" | Landmarks of GTA IV, V and VI (bundled), and the GTA IV and GTA V map tiles (repacked as PMTiles in this repo's `maps-1` release) |
+
+The Apache License 2.0 is available at <https://www.apache.org/licenses/LICENSE-2.0>.

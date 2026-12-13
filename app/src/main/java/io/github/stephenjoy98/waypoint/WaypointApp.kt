@@ -1,0 +1,29 @@
+package io.github.stephenjoy98.waypoint
+
+import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import io.github.stephenjoy98.waypoint.cloud.Account
+import io.github.stephenjoy98.waypoint.cloud.SyncWorker
+import io.github.stephenjoy98.waypoint.data.Prefs
+import io.github.stephenjoy98.waypoint.progress.Progress
+import io.github.stephenjoy98.waypoint.update.UpdateWorker
+import io.github.stephenjoy98.waypoint.update.Updater
+
+class WaypointApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Prefs.init(this)
+        Progress.init(this)
+        Account.init(this)
+        // Something ticked off is backed up soon after (when signed in and automatic backup is on).
+        Progress.onChanged = { SyncWorker.runNow(this, changed = true) }
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(Updater.CHANNEL_ID, "Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "A new version of Waypoint is available or ready to install"
+            },
+        )
+        UpdateWorker.schedule(this)
+        SyncWorker.schedule(this)
+    }
+}

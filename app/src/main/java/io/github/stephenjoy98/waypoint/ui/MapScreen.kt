@@ -1,0 +1,402 @@
+package io.github.stephenjoy98.waypoint.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.Bundle
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stephenjoy98.waypoint.R
+import io.github.stephenjoy98.waypoint.data.Prefs
+import io.github.stephenjoy98.waypoint.pack.Item
+import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.progress.Progress
+import org.json.JSONArray
+import org.json.JSONObject
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.offline.OfflineManager
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.Point
+
+/** An item to show on the map: the Map tab flies there and opens its sheet. Set from Collections and search. */
+data class Focus(val packId: String, val key: String, val stamp: Long = System.nanoTime())
+
+private const val PINS = "pins"
+private const val PINS_SOURCE = "pins-source"
+private const val PIN_DP = 30
+
+/** The drawable for an icon name in a pack (app-common's ic_* icons), with a plain pin when it's missing. */
+@SuppressLint("DiscouragedApi") // Packs name their icons; the names are app-common's drawables.
+fun iconRes(context: Context, name: String): Int =
+    context.resources.getIdentifier("ic_$name", "drawable", context.packageName).takeIf { it != 0 } ?: R.drawable.ic_place
+
+/** The map style: every layer of the pack as a raster source (only the chosen one visible) under a background. */
+private fun styleJson(pack: MapPack, layerId: String): String {
+    val sources = JSONObject()
+    val layers = JSONArray()
+    val chosen = pack.layers.firstOrNull { it.id == layerId } ?: pack.layers.first()
+    layers.put(JSONObject().put("id", "background").put("type", "background")
+        .put("paint", JSONObject().put("background-color", "#%06X".format(chosen.background and 0xFFFFFF))))
+    for (l in pack.layers) {
+        sources.put(l.id, JSONObject().put("type", "raster").put("url", l.url).put("tileSize", 256)
+            .put("minzoom", l.minZoom).put("maxzoom", l.maxZoom))
+        layers.put(JSONObject().put("id", "raster-${l.id}").put("type", "raster").put("source", l.id)
+            .put("layout", JSONObject().put("visibility", if (l.id == chosen.id) "visible" else "none"))
+            .put("paint", JSONObject().put("raster-fade-duration", 150)))
+    }
+    return JSONObject().put("version", 8).put("sources", sources).put("layers", layers).toString()
+}
+
+/** A round pin: the collection's colour (grey once ticked off) with its icon (a tick once ticked off) in white. */
+private fun pinBitmap(context: Context, icon: Int, color: Int, done: Boolean): Bitmap {
+    val d = context.resources.displayMetrics.density
+    val size = (PIN_DP * d).toInt()
+    val bmp = createBitmap(size, size)
+    val c = Canvas(bmp)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    val r = size / 2f
+    p.color = 0xFF121212.toInt()
+    c.drawCircle(r, r, r, p)
+    p.color = if (done) 0xFF6B6B6B.toInt() else color
+    c.drawCircle(r, r, r - 2.5f * d, p)
+    val drawable = ContextCompat.getDrawable(context, if (done) R.drawable.ic_check else icon)!!.mutate()
+    drawable.setTint(if (done) 0xFFD0D0D0.toInt() else 0xFFFFFFFF.toInt())
+    val inset = (size * 0.22f).toInt()
+    drawable.setBounds(inset, inset, size - inset, size - inset)
+    drawable.draw(c)
+    return bmp
+}
+
+/** The pins as GeoJSON: visible collections only, ticked-off ones too unless they're hidden. */
+private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boolean, showCollected: Boolean): FeatureCollection {
+    val features = ArrayList<Feature>(pack.items.size)
+    for (col in pack.collections) {
+        if (!visible(col.id)) continue
+        for (item in col.items) {
+            val done = item.key in collected
+            if (done && !showCollected) continue
+            val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
+            val f = Feature.fromGeometry(Point.fromLngLat(lng, lat))
+            f.addStringProperty("k", item.key)
+            f.addStringProperty("img", if (done) "done" else "c:${col.id}")
+            // Ticked-off pins draw under the others.
+            f.addNumberProperty("o", if (done) 0 else 1)
+            features += f
+        }
+    }
+    return FeatureCollection.fromFeatures(features)
+}
+
+@Composable
+fun MapScreen(
+    pack: MapPack,
+    focus: Focus?,
+    onFocusHandled: () -> Unit,
+    onPickGame: () -> Unit,
+    onSearch: () -> Unit,
+    onFilters: () -> Unit,
+    onOpenItem: (Item) -> Unit,
+    onToggleItem: (Item) -> Unit,
+) {
+    val context = LocalContext.current
+    val marks by Progress.marks.collectAsStateWithLifecycle()
+    val hidden by Prefs.hidden.collectAsStateWithLifecycle()
+    val layers by Prefs.layer.collectAsStateWithLifecycle()
+    val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
+    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
+    val layerId = layers[pack.id] ?: pack.layers.first().id
+    val visible = remember(hidden, pack.id) {
+        { id: String -> Prefs.isVisible(hidden, pack.id, id, pack.collection(id)?.visibleByDefault ?: true) }
+    }
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    val openItem by rememberUpdatedState(onOpenItem)
+    val toggleItem by rememberUpdatedState(onToggleItem)
+
+    val mapView = remember {
+        MapLibre.getInstance(context)
+        // Map tiles you've looked at stay on the phone (up to 512 MB), so they open without a connection.
+        OfflineManager.getInstance(context).setMaximumAmbientCacheSize(512L * 1024 * 1024, null)
+        MapView(context).apply { onCreate(Bundle()) }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            mapView.onPause(); mapView.onStop(); mapView.onDestroy()
+        }
+    }
+
+    fun itemAt(m: MapLibreMap, latLng: LatLng): Item? {
+        val pt = m.projection.toScreenLocation(latLng)
+        val r = 16 * context.resources.displayMetrics.density
+        val hit = m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), PINS)
+        // The pin drawn on top is the last one.
+        val key = hit.lastOrNull()?.getStringProperty("k") ?: return null
+        return pack.item(key)
+    }
+
+    // A new pack: its style, pins and camera.
+    LaunchedEffect(map, pack.id) {
+        val m = map ?: return@LaunchedEffect
+        style = null
+        m.setMinZoomPreference(pack.minZoom)
+        m.setMaxZoomPreference(pack.maxZoom)
+        val (lng, lat) = pack.projection.toLngLat(pack.centerX, pack.centerY)
+        m.cameraPosition = CameraPosition.Builder().target(LatLng(lat, lng)).zoom(pack.zoom).build()
+        m.setStyle(Style.Builder().fromJson(styleJson(pack, layerId))) { s ->
+            s.addImage("done", pinBitmap(context, R.drawable.ic_check, 0, true))
+            for (col in pack.collections) s.addImage("c:${col.id}", pinBitmap(context, iconRes(context, col.icon), col.color, false))
+            s.addSource(GeoJsonSource(PINS_SOURCE))
+            s.addLayer(
+                SymbolLayer(PINS, PINS_SOURCE).withProperties(
+                    PropertyFactory.iconImage(Expression.get("img")),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.symbolSortKey(Expression.get("o")),
+                    PropertyFactory.iconSize(
+                        Expression.interpolate(Expression.linear(), Expression.zoom(),
+                            Expression.stop(pack.minZoom, 0.45), Expression.stop(pack.minZoom + 3, 0.8), Expression.stop(pack.maxZoom, 1.0)),
+                    ),
+                ),
+            )
+            style = s
+        }
+    }
+    // Pins follow progress and filters.
+    LaunchedEffect(style, collected, visible, showCollected) {
+        val s = style ?: return@LaunchedEffect
+        (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected))
+    }
+    // The chosen map layer.
+    LaunchedEffect(style, layerId) {
+        val s = style ?: return@LaunchedEffect
+        for (l in pack.layers) {
+            s.getLayer("raster-${l.id}")?.setProperties(PropertyFactory.visibility(if (l.id == layerId) Property.VISIBLE else Property.NONE))
+        }
+        pack.layers.firstOrNull { it.id == layerId }?.let { l ->
+            s.getLayer("background")?.setProperties(PropertyFactory.backgroundColor(l.background))
+        }
+    }
+    // An item asked for from Collections or search: fly there and open it.
+    LaunchedEffect(map, style, focus) {
+        val m = map ?: return@LaunchedEffect
+        if (style == null) return@LaunchedEffect
+        val f = focus ?: return@LaunchedEffect
+        if (f.packId != pack.id) return@LaunchedEffect
+        val item = pack.item(f.key) ?: return@LaunchedEffect onFocusHandled()
+        val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
+        val zoom = maxOf(m.cameraPosition.zoom, pack.zoom + 2).coerceAtMost(pack.maxZoom - 1)
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lng), zoom), 600)
+        openItem(item)
+        onFocusHandled()
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = {
+                mapView.also { v ->
+                    v.getMapAsync { m ->
+                        m.uiSettings.isAttributionEnabled = false
+                        m.uiSettings.isLogoEnabled = false
+                        m.uiSettings.isCompassEnabled = false
+                        m.uiSettings.isRotateGesturesEnabled = false
+                        m.uiSettings.isTiltGesturesEnabled = false
+                        m.addOnMapClickListener { ll -> itemAt(m, ll)?.let { openItem(it); true } ?: false }
+                        m.addOnMapLongClickListener { ll -> itemAt(m, ll)?.let { toggleItem(it); true } ?: false }
+                        map = m
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
+            SearchBar(pack, onPickGame, onSearch)
+            FilterChips(pack, visible, onFilters)
+        }
+
+        // Counts what's on the map: the collections that are shown.
+        val shown = pack.collections.filter { visible(it.id) }
+        val done = shown.sumOf { c -> c.items.count { it.key in collected } }
+        ProgressPill(done, shown.sumOf { it.items.size }, Modifier.align(Alignment.BottomStart).padding(16.dp))
+
+        Column(
+            Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.End,
+        ) {
+            if (pack.layers.size > 1) {
+                val i = pack.layers.indexOfFirst { it.id == layerId }.coerceAtLeast(0)
+                val next = pack.layers[(i + 1) % pack.layers.size]
+                val icon = when (next.id) {
+                    "night" -> R.drawable.ic_dark_mode
+                    "day" -> R.drawable.ic_light_mode
+                    "satellite" -> R.drawable.ic_terrain
+                    else -> R.drawable.ic_map
+                }
+                SmallFloatingActionButton(
+                    onClick = { Prefs.setLayer(pack.id, next.id) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) { MaterialIcon(icon, "Show the ${next.name.lowercase()} map") }
+            }
+            SmallFloatingActionButton(
+                onClick = onFilters,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(56.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) { MaterialIcon(R.drawable.ic_layers, "What the map shows") }
+        }
+    }
+}
+
+@Composable
+private fun SearchBar(pack: MapPack, onPickGame: () -> Unit, onSearch: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.clip(RoundedCornerShape(28.dp)).clickableRow(onPickGame).padding(start = 16.dp, end = 8.dp).height(56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MaterialIcon(R.drawable.ic_sports_esports, null)
+                Text(pack.short, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
+                MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            VerticalDivider(Modifier.height(32.dp))
+            Row(
+                Modifier.weight(1f).clickableRow(onSearch).padding(horizontal = 12.dp).height(56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MaterialIcon(R.drawable.ic_search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Search ${pack.region}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit) {
+    val shown = pack.collections.count { visible(it.id) }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+        )
+        FilterChip(
+            selected = true, onClick = onFilters, colors = colors,
+            label = { Text(if (shown == pack.collections.size) "Showing all" else "Showing $shown of ${pack.collections.size}") },
+            leadingIcon = { MaterialIcon(R.drawable.ic_tune, null, Modifier.size(18.dp)) },
+        )
+        // One chip per section: on when every collection in it shows.
+        for (section in pack.sections) {
+            val on = section.collections.all { visible(it.id) }
+            FilterChip(
+                selected = on, colors = colors,
+                onClick = { section.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, !on) } },
+                label = { Text(section.name) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp, modifier = modifier) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).width(180.dp)) {
+            Text("%,d of %,d found".format(done, total), style = MaterialTheme.typography.labelLarge)
+            LinearProgressIndicator(
+                progress = { if (total == 0) 0f else done.toFloat() / total },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
+                drawStopIndicator = {},
+            )
+        }
+    }
+}
+
+private fun Modifier.clickableRow(onClick: () -> Unit) = this.clickable(onClick = onClick)
+
+/** A colour from a pack (ARGB int) for Compose. */
+fun packColor(argb: Int) = Color(argb)

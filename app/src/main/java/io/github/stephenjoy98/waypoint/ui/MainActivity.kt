@@ -1,0 +1,344 @@
+package io.github.stephenjoy98.waypoint.ui
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stephenjoy98.waypoint.BuildConfig
+import io.github.stephenjoy98.waypoint.R
+import io.github.stephenjoy98.waypoint.cloud.SyncWorker
+import io.github.stephenjoy98.waypoint.data.Changelog
+import io.github.stephenjoy98.waypoint.data.Prefs
+import io.github.stephenjoy98.waypoint.data.Release
+import io.github.stephenjoy98.waypoint.pack.Item
+import io.github.stephenjoy98.waypoint.pack.Packs
+import io.github.stephenjoy98.waypoint.progress.Progress
+import io.github.stephenjoy98.waypoint.update.UpdateWorker
+import io.github.stephenjoy98.waypoint.update.Updater
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+/** The pages above the three tabs. */
+sealed interface Page {
+    data class Collection(val packId: String, val id: String) : Page
+    data object Search : Page
+    data object Backup : Page
+    data object About : Page
+    data object Changelog : Page
+    data object Features : Page
+    data object Updates : Page
+
+    fun key(): String = when (this) {
+        is Collection -> "collection:$packId:$id"
+        Search -> "search"
+        Backup -> "backup"
+        About -> "about"
+        Changelog -> "changelog"
+        Features -> "features"
+        Updates -> "updates"
+    }
+
+    companion object {
+        fun fromKey(key: String): Page? = when {
+            key.startsWith("collection:") -> key.removePrefix("collection:").split(":", limit = 2)
+                .takeIf { it.size == 2 }?.let { Collection(it[0], it[1]) }
+            key == "search" -> Search
+            key == "backup" -> Backup
+            key == "about" -> About
+            key == "changelog" -> Changelog
+            key == "features" -> Features
+            key == "updates" -> Updates
+            else -> null
+        }
+    }
+}
+
+enum class Tab(val label: String, val icon: Int) {
+    MAP("Map", R.drawable.ic_map),
+    COLLECTIONS("Collections", R.drawable.ic_checklist),
+    SETTINGS("Settings", R.drawable.ic_settings),
+}
+
+class MainActivity : ComponentActivity() {
+    private var stoppedAt = 0L
+    private val requested = mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) requested.value = intent?.getStringExtra(EXTRA_OPEN)
+        setContent {
+            WaypointTheme {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    App(requested.value) { requested.value = null }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requested.value = intent.getStringExtra(EXTRA_OPEN)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Updater.inForeground = true
+        // An update still "installing" when you come back means Android's confirmation was missed: offer it again.
+        if (Updater.resumeMissedInstall()) UpdatePrompt.offeredThisSession = false
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Updater.inForeground = false
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Back after a while away counts as opening the app again: a new version may be offered once more.
+        if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > NEW_SESSION_AFTER_MS) UpdatePrompt.offeredThisSession = false
+        UpdateWorker.runNow(this)
+        SyncWorker.runNow(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = System.currentTimeMillis()
+        // An update downloaded while you were using the app installs once you leave it.
+        if (Prefs.autoUpdate.value) {
+            val app = applicationContext
+            CoroutineScope(Dispatchers.IO).launch { Updater.installIfWaiting(app) }
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN = "open"
+        const val OPEN_UPDATES = "updates"
+        private const val NEW_SESSION_AFTER_MS = 30 * 60_000L
+
+        /** A tap target for notifications; each page gets its own request code so their intents stay distinct. */
+        fun openIntent(context: Context, page: String?): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java)
+                .setAction("open.${page ?: "app"}")
+                .apply { if (page != null) putExtra(EXTRA_OPEN, page) }
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            return PendingIntent.getActivity(context, (page ?: "app").hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+    }
+}
+
+private val stackSaver = listSaver<SnapshotStateList<Page>, String>(
+    save = { list -> list.map { it.key() } },
+    restore = { keys -> mutableStateListOf<Page>().apply { addAll(keys.mapNotNull(Page::fromKey)) } },
+)
+
+@Composable
+private fun App(requested: String?, onHandled: () -> Unit) {
+    val context = LocalContext.current
+    val stack = rememberSaveable(saver = stackSaver) { mutableStateListOf() }
+    var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
+    var popping by remember { mutableStateOf(false) }
+    var backProgress by remember { mutableFloatStateOf(0f) }
+    var whatsNew by remember { mutableStateOf<List<Release>?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var filters by remember { mutableStateOf(false) }
+    var sheetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var focus by remember { mutableStateOf<Focus?>(null) }
+    val packId by Prefs.pack.collectAsStateWithLifecycle()
+    val pack = remember(packId) { Packs.get(context, packId) }
+    val saved = rememberSaveableStateHolder()
+
+    fun open(page: Page) {
+        popping = false
+        if (stack.lastOrNull() != page) stack.add(page)
+    }
+
+    fun pop() {
+        popping = true
+        if (stack.isNotEmpty()) {
+            val gone = stack.removeAt(stack.lastIndex)
+            if (gone !in stack) saved.removeState(gone.key())
+        }
+    }
+
+    /** Shows [item] on the map: back to the Map tab, fly there, open its sheet. */
+    fun showOnMap(item: Item) {
+        stack.toList().forEach { saved.removeState(it.key()) }
+        stack.clear()
+        tab = Tab.MAP
+        focus = Focus(pack.id, item.key)
+    }
+
+    fun toggle(item: Item) = Progress.set(pack.id, item.key, !Progress.isCollected(pack.id, item.key))
+
+    LaunchedEffect(requested) {
+        if (requested == MainActivity.OPEN_UPDATES) {
+            stack.toList().forEach { saved.removeState(it.key()) }
+            stack.clear()
+            tab = Tab.SETTINGS
+            open(Page.Updates)
+        }
+        if (requested != null) onHandled()
+    }
+    LaunchedEffect(Unit) {
+        val last = Prefs.lastSeenVersion
+        if (last != null && last != BuildConfig.VERSION_NAME) {
+            whatsNew = Changelog.whatsNew(Changelog.load(context), last, BuildConfig.VERSION_NAME).ifEmpty { null }
+        }
+        Prefs.lastSeenVersion = BuildConfig.VERSION_NAME
+    }
+
+    // Predictive back: the page shrinks a little with the gesture, then goes.
+    PredictiveBackHandler(enabled = stack.isNotEmpty()) { progress ->
+        try {
+            progress.collect { backProgress = it.progress }
+            backProgress = 0f
+            pop()
+        } catch (e: CancellationException) {
+            backProgress = 0f
+            throw e
+        }
+    }
+    // On Collections or Settings, back goes to the map first.
+    BackHandler(enabled = stack.isEmpty() && tab != Tab.MAP) { tab = Tab.MAP }
+
+    AnimatedContent(
+        targetState = stack.lastOrNull(),
+        transitionSpec = {
+            val dir = if (popping) -1 else 1
+            (slideInHorizontally(tween(300)) { dir * it / 5 } + fadeIn(tween(300)))
+                .togetherWith(slideOutHorizontally(tween(300)) { -dir * it / 5 } + fadeOut(tween(200)))
+        },
+        label = "pages",
+    ) { page ->
+        val scale = if (page != null && page == stack.lastOrNull()) 1f - 0.08f * backProgress else 1f
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0.5f, 0.5f)
+            },
+        ) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                saved.SaveableStateProvider(page?.key() ?: "tabs") {
+                    when (page) {
+                        null -> Tabs(
+                            tab = tab,
+                            onTab = { tab = it },
+                            map = {
+                                MapScreen(
+                                    pack = pack,
+                                    focus = focus,
+                                    onFocusHandled = { focus = null },
+                                    onPickGame = { picking = true },
+                                    onSearch = { open(Page.Search) },
+                                    onFilters = { filters = true },
+                                    onOpenItem = { sheetKey = it.key },
+                                    onToggleItem = ::toggle,
+                                )
+                            },
+                            collections = {
+                                CollectionsScreen(pack, onPickGame = { picking = true }) { open(Page.Collection(pack.id, it.id)) }
+                            },
+                            settings = { SettingsScreen(::open) },
+                        )
+                        is Page.Collection -> {
+                            val p = remember(page.packId) { Packs.get(context, page.packId) }
+                            p.collection(page.id)?.let { col ->
+                                CollectionScreen(p, col, { if (stack.lastOrNull() == page) pop() }, ::showOnMap)
+                            }
+                        }
+                        Page.Search -> SearchScreen(pack, ::pop, ::showOnMap)
+                        Page.Backup -> BackupScreen(::pop)
+                        Page.About -> AboutScreen(::pop, ::open)
+                        Page.Changelog -> ChangelogScreen(::pop)
+                        Page.Features -> FeaturesScreen(::pop)
+                        Page.Updates -> UpdatesScreen(::pop)
+                    }
+                }
+            }
+        }
+    }
+
+    sheetKey?.let { key ->
+        val item = pack.item(key)
+        if (item == null) sheetKey = null
+        else ItemSheet(pack, item, onDismiss = { sheetKey = null }, onGoTo = { next -> sheetKey = null; showOnMap(next) })
+    }
+    if (picking) {
+        GamePickerSheet(pack.id, onPick = { Prefs.setPack(it); picking = false }, onDismiss = { picking = false })
+    }
+    if (filters) FilterSheet(pack) { filters = false }
+    whatsNew?.let { WhatsNewSheet(it) { whatsNew = null } }
+    // A newer version slides up on the map, once per session, never over What's new or another sheet.
+    UpdateSheet(onHome = stack.isEmpty() && whatsNew == null && sheetKey == null && !picking && !filters)
+}
+
+/** The Map, Collections and Settings tabs, with the navigation bar. */
+@Composable
+private fun Tabs(
+    tab: Tab,
+    onTab: (Tab) -> Unit,
+    map: @Composable () -> Unit,
+    collections: @Composable () -> Unit,
+    settings: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            when (tab) {
+                Tab.MAP -> map()
+                Tab.COLLECTIONS -> collections()
+                Tab.SETTINGS -> settings()
+            }
+        }
+        NavigationBar {
+            for (t in Tab.entries) {
+                NavigationBarItem(
+                    selected = t == tab,
+                    onClick = { onTab(t) },
+                    icon = { MaterialIcon(t.icon, null) },
+                    label = { Text(t.label) },
+                )
+            }
+        }
+    }
+}

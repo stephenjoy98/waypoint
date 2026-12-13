@@ -1,0 +1,77 @@
+package io.github.stephenjoy98.waypoint
+
+import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.Projection
+import io.github.stephenjoy98.waypoint.progress.Progress
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class PacksTest {
+    private fun pack(id: String) = MapPack.parse(JSONObject(File("src/main/assets/packs/$id/pack.json").readText()))
+
+    @Test
+    fun gtaviMapProjectionMatchesTheSite() {
+        // The Vice Regal Hotel (gtadb L1 of GTA VI) sits in zoom-8 tile 127.7032, 127.4276 on GTAVIMap.s map.
+        val p = Projection.Tiles(8, 127.0, 127.0, -15872.0, 13312.0, 24576.0)
+        val (u, v) = p.toWorld(1409.4, 2803.2)
+        assertEquals((127 + 17281.4 / 24576) / 256, u, 1e-12)
+        assertEquals((127 + 10508.8 / 24576) / 256, v, 1e-12)
+        val (x, y) = p.fromWorld(u, v)
+        assertEquals(1409.4, x, 1e-6)
+        assertEquals(2803.2, y, 1e-6)
+    }
+
+    @Test
+    fun gtadbProjectionIsTheWholeWorld() {
+        val p = Projection.Square(16384.0, 16384.0, 32768.0)
+        assertEquals(0.5 to 0.5, p.toWorld(0.0, 0.0))
+        val (lng, lat) = p.toLngLat(-16384.0, 16384.0)
+        assertEquals(-180.0, lng, 1e-9)
+        assertEquals(85.0511, lat, 1e-3)
+        val (lng2, lat2) = p.toLngLat(-1163.8, 3833.3)
+        val (x, y) = p.fromLngLat(lng2, lat2)
+        assertEquals(-1163.8, x, 1e-6)
+        assertEquals(3833.3, y, 1e-6)
+    }
+
+    @Test
+    fun bundledPacksParse() {
+        val six = pack("gta6")
+        assertEquals("GTA VI", six.short)
+        assertEquals(2, six.layers.size)
+        assertTrue(six.items.size > 8000)
+        assertEquals(six.items.size, six.items.map { it.key }.toSet().size)
+        val flamingo = six.item("flamingo_001")!!
+        assertEquals("native_cocaine_flamingos", flamingo.collectionId)
+        assertEquals("https://map-tiles.b-cdn.net/media/gtavi/flamingo_001.webp", six.pictureUrl(flamingo))
+        for (id in listOf("gta5", "gta4")) {
+            val p = pack(id)
+            assertTrue(p.items.size > 2000)
+            assertEquals(p.items.size, p.items.map { it.key }.toSet().size)
+        }
+    }
+
+    @Test
+    fun mergeKeepsTheNewerChange() {
+        val phone = mapOf("gta6" to mapOf("a" to 100L, "b" to -300L, "c" to 50L))
+        val cloud = mapOf("gta6" to mapOf("a" to -200L, "b" to 250L, "d" to 70L), "gta5" to mapOf("x" to 1L))
+        val merged = Progress.mergeMaps(phone, cloud)
+        assertEquals(mapOf("a" to -200L, "b" to -300L, "c" to 50L, "d" to 70L), merged["gta6"])
+        assertEquals(mapOf("x" to 1L), merged["gta5"])
+    }
+
+    @Test
+    fun importsGtaviMapExport() {
+        val file = """{"version":1,"exportedAt":"2026-12-13T00:00:00Z","storage":{"collected":["flamingo_001","nope","doubloon_7bdb3000"],"hidden_categories":[]}}"""
+        val known = setOf("flamingo_001", "doubloon_7bdb3000")
+        val imported = Progress.parseImport(file, { it.takeIf { k -> k in known } }, now = 5L)
+        assertTrue(imported.fromGtaviMap)
+        assertEquals(mapOf("flamingo_001" to 5L, "doubloon_7bdb3000" to 5L), imported.marks["gta6"])
+        // Waypoint's own export reads back as it was written.
+        val own = """{"app":"waypoint","version":1,"packs":{"gta4":{"gtadb_L1":9,"gtadb_L2":-4}}}"""
+        assertEquals(mapOf("gtadb_L1" to 9L, "gtadb_L2" to -4L), Progress.parseImport(own, { null }).marks["gta4"])
+    }
+}
