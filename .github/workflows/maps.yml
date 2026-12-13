@@ -1,0 +1,51 @@
+name: Map files
+
+# Builds the map files of the GTA IV and GTA V map packs from gtadb.org's tiles (CC BY 4.0, read from its GitHub
+# repository as gtadb asks, never from the live site) and publishes them as the "maps-N" release the app reads
+# (see tools/build_packs.py and CLAUDE.md, "Map packs"). Run it by hand after the tiles or the builder change,
+# with the release named in build_packs.py's MAPS_RELEASE.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag for the map files (must match MAPS_RELEASE in tools/build_packs.py)
+        default: maps-1
+
+jobs:
+  maps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Get gtadb.org's tiles
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org gtadb
+          git -C gtadb sparse-checkout set map/data maps/tiles/4/original maps/tiles/5/satellite maps/tiles/5/radar
+
+      - name: Build the map files
+        run: |
+          pip install pmtiles==3.8.2
+          python3 -I tools/build_packs.py --gtadb gtadb --tiles dist
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          Map files for Waypoint's GTA IV and GTA V map packs, read by the app as it shows the map. Not an app release.
+
+          Built by the "Map files" workflow (tools/build_packs.py --tiles) from the map tiles of [gtadb.org](https://gtadb.org/) (https://github.com/rolux/gtadb.org), CC BY 4.0, gtadb.org and all contributors.
+          EOF
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.pmtiles --clobber
+          else
+            gh release create "$TAG" dist/*.pmtiles --target "$GITHUB_SHA" --title "Map files ($TAG)" --notes-file notes.md --latest=false
+          fi

@@ -282,12 +282,6 @@ def screen_about():
         T(d, 76, yy, line, 14, VAR)
         icon(img, "open_in_new", W - 56, y + 26, 20, VAR)
         y += h + 2
-    y += 20
-    R(d, 16, y, W - 32, 92, 24, C)
-    for k, s_ in enumerate(["Fan-made and unofficial. Not affiliated with or",
-                            "endorsed by Rockstar Games or Take-Two Interactive.",
-                            "Game names and images belong to their owners."]):
-        T(d, 32, y + 16 + k * 20, s_, 14, VAR)
     navbar(img, d, 2)
     return img
 
@@ -309,5 +303,5 @@ if __name__ == "__main__":
         ImageDraw.Draw(m).rounded_rectangle([0, 64 * K, s.size[0] - 1, s.size[1] - 1], 32 * K, fill=255)
         ImageDraw.Draw(m).rectangle([0, 0, s.size[0], 60 * K], fill=255)
         sheet.paste(s, (x, gap), m); x += s.size[0] + gap
-    sheet.convert("RGB").save(os.path.join(HERE, "leonida-tracker-mockup.png"))
+    sheet.convert("RGB").save(os.path.join(HERE, "waypoint-1.0-mockup.png"))
     print("ok")

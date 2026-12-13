@@ -1,39 +1,69 @@
 # Waypoint
 
-An Android app for tracking collectibles on game maps. Tick items off as you find them. Your progress stays on your
-phone, works offline and can be backed up to your Google account. Each game is a **map pack**: its maps (for
-example day and night), the rule that places game coordinates on them, and its item lists. More games can be added
-as packs.
+An Android app for keeping track of what you've found in your games. Every collectible and place sits on the game's
+map, and you tick them off as you go. Your progress stays on your phone, works offline and can be backed up to your
+Google account. Each game is a **map pack**: its maps (for example day and night), where game coordinates fall on
+them, and its lists of things to find. More games come as packs.
 
-**Status:** design. The mockup is in [`docs/design/waypoint-1.0-mockup.png`](docs/design/waypoint-1.0-mockup.png)
-and is waiting for approval. No app code yet.
+![Design](docs/design/waypoint-1.0-mockup.png)
 
-![Mockup](docs/design/waypoint-1.0-mockup.png)
+## Games
 
-## Planned features (1.0)
+| Game | Maps | To find |
+| --- | --- | --- |
+| Grand Theft Auto VI (Leonida) | Day, Night | 2,527 collectibles in 68 collections (cards, flamingos, doubloons, stunt jumps, watches, scoop containers, races…), with pictures; 5,700 landmarks |
+| Grand Theft Auto V (Los Santos and Blaine County) | Satellite, Map | 2,336 landmarks |
+| Grand Theft Auto IV (Liberty City) | Map | 2,634 landmarks |
 
-- **Map:** zoom and pan the game's map, switch between day and night, show or hide item types, search places and items.
-- **Pins:** each type has its own colour and icon. A collected pin turns grey with a tick.
-- **Item sheet:** the item's picture, **Mark collected**, **Next nearby**. A long-press on a pin ticks it off
-  straight away.
-- **Collections:** overall progress and a progress bar for each set.
-- **Games:** pick a game, or add a map pack as you play more games.
-- **Progress:** kept on the phone, with export and import to a file. Progress exported from GTAVIMap can be imported.
-  Optional backup to your Google account.
-- **Offline:** the parts of the map and the pictures you have viewed are kept on the phone.
+## Features
 
-## First map pack: Grand Theft Auto VI (Leonida)
+- **Map:** zoom and pan, switch between the game's maps, filter by collection or section, search by name.
+- **Pins:** each collection has its own colour and icon. Found pins turn grey with a tick, or hide.
+- **Item sheet:** the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
+  collection you haven't found). Long-press a pin to tick it off without opening it.
+- **Collections:** overall progress per game, a progress bar for every collection, complete ones marked; tick or
+  un-tick a whole collection.
+- **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
+  phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
+- **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
+- **Offline:** maps and pictures you've looked at stay on the phone (up to 512 MB of map, 300 MB of pictures).
+- Light and dark themes, colours from your wallpaper, Material expressive; updates itself from this repo's releases.
 
-2,527 collectibles in 20 sets (cards, flamingos, doubloons, stunt jumps, watches and more), with day and night maps.
+## Privacy
+
+Your progress is kept on your phone. Nothing is sent anywhere unless you sign in to Backup, which keeps a copy in
+your own Firestore space that only you can read. The app loads map tiles and pictures from GTAVIMap's server
+(GTA VI) and this repository's releases (GTA IV and V), checks GitHub for updates and for the list of my other
+apps, and sends nothing else.
+
+## Install
+
+Download `waypoint-X.Y.Z.apk` from [Releases](https://github.com/stephenjoy98/waypoint/releases) and open it. Every
+push to `main` makes a beta (pre-release); stable releases are made on purpose. The app updates itself from there.
+
+## Build
+
+```sh
+git clone --recurse-submodules https://github.com/stephenjoy98/waypoint
+cd waypoint
+./gradlew assembleDebug testDebugUnitTest
+```
+
+Needs JDK 17+ and the Android SDK (compileSdk 36). Backup works only in builds with `app/google-services.json`
+(CI writes it from the `GOOGLE_SERVICES_JSON` secret); without it the app builds and Backup says it isn't set up.
+
+**Map packs** are made by `tools/build_packs.py` (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)): `--items`
+writes the bundled `app/src/main/assets/packs/*/pack.json`; the **Map files** workflow (Actions, run by hand) builds
+the GTA IV and GTA V map files from gtadb.org's tiles and publishes them as the `maps-1` release.
 
 ## Credits
 
-- **Inspired by [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke.** Its maps, item data and
+- **Inspired by [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke.** Its GTA VI maps, collectibles and
   pictures are used with permission.
-- **[gtadb.org](https://gtadb.org/):** geographic information about Grand Theft Auto.
-
-Waypoint is fan-made and unofficial. It is not affiliated with or endorsed by Rockstar Games or Take-Two
-Interactive. Game names, maps and images belong to their owners.
+- **[gtadb.org](https://gtadb.org/):** landmarks of GTA IV, V and VI, and the GTA IV and GTA V map tiles, CC BY 4.0,
+  gtadb.org and all contributors.
+- Built with [MapLibre Native](https://github.com/maplibre/maplibre-native) and the libraries in
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 

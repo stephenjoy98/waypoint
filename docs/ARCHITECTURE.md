@@ -1,0 +1,76 @@
+# How Waypoint fits together
+
+A single Android module (`app`), package `io.github.stephenjoy98.waypoint`, in Kotlin with Jetpack Compose and
+Material 3, and MapLibre Native for the map. No dependency injection, no navigation library, no database: three tabs
+and a small page stack, singletons (`object`s) holding state as `StateFlow`s, and one JSON file of progress.
+
+```
+app/src/main/java/io/github/stephenjoy98/waypoint/
+├── WaypointApp.kt       Application: starts prefs, progress, sign-in and background jobs
+├── pack/                MapPack (games: maps, projection, sections, collections, items), Packs, Pictures
+├── progress/            Progress: what's been found, merge, export/import
+├── cloud/               Optional Firebase backup: FirebaseGate, Account, Backup, SyncWorker
+├── data/                Prefs (settings, current game, filters, map layer) and the changelog parser
+├── update/              Self-update from GitHub releases
+└── ui/                  MainActivity (tabs + pages), MapScreen, CollectionsScreen, Sheets (item, game picker,
+                         filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
+                         Theme.kt feeds the prefs to app-common's AppTheme
+app/src/main/assets/packs/<id>/pack.json   one per game, written by tools/build_packs.py
+
+app-common/              Git submodule (https://github.com/stephenjoy98/app-common), Gradle module :common:
+                         theme, settings tiles, About parts, apps list, every ic_* icon, shared by all the apps
+```
+
+## Map packs
+
+A pack is `assets/packs/<id>/pack.json`:
+
+- `layers`: raster maps as `pmtiles://<https URL>` (MapLibre reads PMTiles archives with HTTP range requests), with
+  zoom range and a background colour.
+- `projection`: how game coordinates (x east, y north) fall on the web-map world square. `tiles` (GTAVIMap): game
+  units placed in zoom-8 tiles from an origin tile; `square` (gtadb.org): a 32768-unit square centred on (0, 0) that
+  is the whole world, gtadb zoom z = web zoom z + 2. `Projection.toLngLat` gives MapLibre longitude/latitude.
+- `sections` → `collections` (id, name, icon = an app-common `ic_*` name, colour, shown by default) → `items`
+  `[key, x, y, title, description, picture]`. Item keys are unique in a pack and are what progress remembers, so
+  they must never change for an item (GTAVIMap's marker keys and gtadb's `L<n>` ids are stable).
+- `credits` shown on item sheets; `pictureBase` + an item's picture is its picture URL.
+
+`tools/build_packs.py --items --gtadb <checkout>` rebuilds the three bundled packs from GTAVIMap's public data (with
+its author's permission) and a checkout of gtadb.org's repository (CC BY 4.0; gtadb asks not to fetch from its
+live site). `--tiles` repacks gtadb's GTA IV and GTA V tiles into PMTiles; the **Map files** workflow does that in CI
+and publishes them as the `maps-1` release that the packs point to. A new game: add a `yield` in `packs()`, an id in
+`Packs.IDS`, its icons in app-common, rebuild, and bump the minor version.
+
+## Progress and backup
+
+`Progress.marks` is `packId → itemKey → time`: positive when ticked off, negative when un-ticked. Keeping un-ticks
+lets two copies merge item by item (newer wins), which the backup does both ways: `Backup.backUp()` reads
+`users/{uid}/progress/{packId}` (`j` = the marks as JSON, `u` = written at), merges into the phone, then writes back
+any game that differs. `SyncWorker` runs it on the chosen schedule, on opening the app, and soon after a change.
+Export/import use the same JSON (`{"app":"waypoint","packs":{…}}`); GTAVIMap's export (`storage.collected`, its marker
+keys) imports into GTA VI.
+
+## The map
+
+`ui/MapScreen.kt` hosts a MapLibre `MapView` in Compose. The style is built from the pack (every layer as a raster
+source, only the chosen one visible); pins are one GeoJSON source and one symbol layer whose `img` property picks a
+bitmap per collection (or `done`). Changing filters or progress replaces the GeoJSON. Taps and long-presses query the
+pin layer. Tiles go through MapLibre's ambient cache (512 MB), item pictures through `pack/Pictures` (300 MB).
+
+## Pages
+
+`ui/MainActivity.kt` shows the Map, Collections and Settings tabs, and keeps a stack of `Page` keys above them
+(Collection, Search, Backup, About, Changelog, Features, Updates) in `rememberSaveable`. `open(page)` pushes, back
+pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and sets a `Focus` that flies there and
+opens the item's sheet.
+
+## Shared code (app-common)
+
+The theme, settings tiles, About parts, the apps list and every icon come from app-common. Its README and CLAUDE.md
+hold the shared rules. Change shared things there, push its `main`, then `git submodule update --remote app-common`.
+
+## Versions, CI and updates
+
+`gradle.properties` → `appVersion` (SemVer); versionCode = MAJOR*10000 + MINOR*100 + PATCH; the build fails without a
+matching CHANGELOG entry. `.github/workflows/android.yml` builds every push, publishes a beta from `main` (stable on
+request), and runs `tools/emulator-smoke.sh` on an emulator, pushing its screenshots to the `ci-screenshots` branch.

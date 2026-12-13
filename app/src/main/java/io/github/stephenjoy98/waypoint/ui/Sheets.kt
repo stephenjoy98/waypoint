@@ -1,0 +1,317 @@
+package io.github.stephenjoy98.waypoint.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stephenjoy98.waypoint.R
+import io.github.stephenjoy98.waypoint.data.Prefs
+import io.github.stephenjoy98.waypoint.pack.Collection
+import io.github.stephenjoy98.waypoint.pack.Item
+import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.Packs
+import io.github.stephenjoy98.waypoint.progress.Progress
+import io.github.stephenjoy98.common.theme.LocalExpressive
+
+/** A collection's round badge: its colour with its icon in white. */
+@Composable
+fun CollectionBadge(collection: Collection, size: Int = 40) {
+    val context = LocalContext.current
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(packColor(collection.color)),
+        contentAlignment = Alignment.Center,
+    ) {
+        MaterialIcon(iconRes(context, collection.icon), null, Modifier.size((size * 0.5f).dp), Color.White)
+    }
+}
+
+/** The nearest item of [item]'s collection that isn't ticked off yet. */
+fun nextNearby(pack: MapPack, item: Item, collected: Set<String>): Item? {
+    val col = pack.collection(item.collectionId) ?: return null
+    return col.items.filter { it.key != item.key && it.key !in collected }
+        .minByOrNull { (it.x - item.x) * (it.x - item.x) + (it.y - item.y) * (it.y - item.y) }
+}
+
+/** The sheet for one item: its picture, where it belongs, Mark collected and Next nearby. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -> Unit) {
+    val marks by Progress.marks.collectAsStateWithLifecycle()
+    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
+    val col = pack.collection(item.collectionId) ?: return
+    val done = item.key in collected
+    val found = col.items.count { it.key in collected }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            pack.pictureUrl(item)?.let { url ->
+                WebImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
+                Spacer(Modifier.height(16.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CollectionBadge(col)
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "${col.name} · $found of ${col.items.size} found",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            item.description?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+            }
+            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (done) {
+                    OutlinedButton(onClick = { Progress.set(pack.id, item.key, false) }) {
+                        MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
+                        Text("Found", Modifier.padding(start = 8.dp))
+                    }
+                } else {
+                    Button(onClick = { Progress.set(pack.id, item.key, true) }) {
+                        MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
+                        Text("Mark found", Modifier.padding(start = 8.dp))
+                    }
+                }
+                val next = nextNearby(pack, item, collected)
+                OutlinedButton(enabled = next != null, onClick = { next?.let(onGoTo) }) {
+                    MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
+                    Text("Next nearby", Modifier.padding(start = 8.dp))
+                }
+            }
+            Text(
+                if (done) "Tap Found to un-tick it." else "Long-press a pin on the map to tick it off without opening it.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            pack.credits.firstOrNull()?.let {
+                Text(
+                    "From ${it.name}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Pick the game: every pack with its progress, and a row saying how more games come. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val marks by Progress.marks.collectAsStateWithLifecycle()
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+            Text("Your games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, bottom = 16.dp))
+            val packs = remember { Packs.all(context) }
+            packs.forEachIndexed { i, p ->
+                val found = Progress.collected(marks, p.id).count { p.item(it) != null }
+                val selected = p.id == current
+                Surface(
+                    shape = tileShape(i, packs.size),
+                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(tileShape(i, packs.size)).clickable { onPick(p.id) },
+                ) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(packColor(p.layers.first().background)),
+                            contentAlignment = Alignment.Center,
+                        ) { MaterialIcon(R.drawable.ic_map, null, tint = Color.White) }
+                        Column(Modifier.padding(start = 16.dp).weight(1f)) {
+                            Text(p.name, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${p.region} · ${p.layers.size} ${if (p.layers.size == 1) "map" else "maps"} · ${p.collections.size} " +
+                                    if (p.collections.size == 1) "collection" else "collections",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                LinearProgressIndicator(
+                                    progress = { if (p.items.isEmpty()) 0f else found.toFloat() / p.items.size },
+                                    modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
+                                    trackColor = MaterialTheme.colorScheme.outlineVariant,
+                                    drawStopIndicator = {},
+                                )
+                                Text("%,d / %,d".format(found, p.items.size), style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(start = 12.dp))
+                            }
+                        }
+                        if (selected) MaterialIcon(R.drawable.ic_check_circle, "Showing", Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+            Row(Modifier.padding(start = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                MaterialIcon(R.drawable.ic_add_location_alt, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "More games come as map packs in app updates.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+/** A list tile's shape, as app-common's settings tiles: outer corners 24 dp (16 dp without expressive), inner 4 dp. */
+@Composable
+fun tileShape(index: Int, count: Int): RoundedCornerShape =
+    io.github.stephenjoy98.common.settings.tileShape(index, count, if (LocalExpressive.current) 24.dp else 16.dp)
+
+/** What the map shows: every collection with a switch, by section, and "Show found items". */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
+    val hidden by Prefs.hidden.collectAsStateWithLifecycle()
+    val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
+    val marks by Progress.marks.collectAsStateWithLifecycle()
+    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        LazyColumn(Modifier.navigationBarsPadding()) {
+            item {
+                Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("On the map", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, true) } }) { Text("All") }
+                    TextButton(onClick = { pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, false) } }) { Text("None") }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth().clickable { Prefs.setShowCollected(!showCollected) }.padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    MaterialIcon(if (showCollected) R.drawable.ic_visibility else R.drawable.ic_visibility_off, null)
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                        Text("Show found items", style = MaterialTheme.typography.bodyLarge)
+                        Text("Greyed out, with a tick", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = showCollected, onCheckedChange = Prefs::setShowCollected)
+                }
+            }
+            for (section in pack.sections) {
+                item(key = "s:" + section.id) { SectionHeader(section.name, Modifier.padding(start = 8.dp)) }
+                items(section.collections, key = { it.id }) { col ->
+                    val on = Prefs.isVisible(hidden, pack.id, col.id, col.visibleByDefault)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, !on) }
+                            .padding(horizontal = 24.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CollectionBadge(col, 32)
+                        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                            Text(col.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${col.items.count { it.key in collected }} of ${col.items.size} found",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = on, onCheckedChange = { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) })
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+}
+
+/** Search the pack's items by name, collection and description; a result opens on the map. */
+@Composable
+fun SearchScreen(pack: MapPack, onBack: () -> Unit, onPick: (Item) -> Unit) {
+    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val marks by Progress.marks.collectAsStateWithLifecycle()
+    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
+    val results = remember(query, pack.id) {
+        val q = query.trim()
+        if (q.length < 2) emptyList()
+        else pack.collections.flatMap { c ->
+            val colHit = c.name.contains(q, true)
+            c.items.filter { colHit || it.title.contains(q, true) || it.description?.contains(q, true) == true }.map { c to it }
+        }.take(300)
+    }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
+    androidx.compose.material3.Scaffold(
+        topBar = {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BackButton(onBack)
+                androidx.compose.material3.TextField(
+                    value = query, onValueChange = { query = it },
+                    placeholder = { Text("Search ${pack.region}") },
+                    singleLine = true,
+                    colors = androidx.compose.material3.TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.weight(1f).focusRequester(focus),
+                )
+            }
+        },
+    ) { padding ->
+        LazyColumn(contentPadding = padding, modifier = Modifier.navigationBarsPadding()) {
+            if (query.trim().length >= 2 && results.isEmpty()) {
+                item {
+                    Text("Nothing matches “${query.trim()}”", style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
+                }
+            }
+            items(results, key = { it.second.key }) { (col, item) ->
+                ItemRow(pack, col, item, item.key in collected, showCollection = true) { onPick(item) }
+            }
+        }
+    }
+}
+
+/** One item in a list: its collection's badge, name, a tick box. */
+@Composable
+fun ItemRow(pack: MapPack, col: Collection, item: Item, done: Boolean, showCollection: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CollectionBadge(col, 36)
+        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val sub = if (showCollection) col.name else item.description
+            sub?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        androidx.compose.material3.Checkbox(checked = done, onCheckedChange = { Progress.set(pack.id, item.key, it) })
+    }
+}
