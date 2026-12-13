@@ -30,7 +30,8 @@ A pack is `assets/packs/<id>/pack.json`:
 - `projection`: how game coordinates (x east, y north) fall on the web-map world square. `tiles` (GTAVIMap): game
   units placed in zoom-8 tiles from an origin tile; `square` (gtadb.org): a 32768-unit square centred on (0, 0) that
   is the whole world, gtadb zoom z = web zoom z + 2. `Projection.toLngLat` gives MapLibre longitude/latitude.
-- `sections` → `collections` (id, name, icon = an app-common `ic_*` name, colour, shown by default) → `items`
+- `sections` → `collections` (id, name, icon = an app-common `ic_*` name, colour, shown by default, optional `blip` =
+  its own marker picture in the pack folder, e.g. GTAVIMap's for GTA VI, drawn instead of icon and colour) → `items`
   `[key, x, y, title, description, picture]`. Item keys are unique in a pack and are what progress remembers, so
   they must never change for an item (GTAVIMap's marker keys and gtadb's `L<n>` ids are stable).
 - `credits` shown on item sheets; `pictureBase` + an item's picture is its picture URL.

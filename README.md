@@ -18,7 +18,8 @@ them, and its lists of things to find. More games come as packs.
 ## Features
 
 - **Map:** zoom and pan, switch between the game's maps, filter by collection or section, search by name.
-- **Pins:** each collection has its own colour and icon. Found pins turn grey with a tick, or hide.
+- **Pins:** each collection has its own icon (GTAVIMap's for GTA VI, the closest to the game's). Found pins turn
+  grey with a tick, or hide.
 - **Item sheet:** the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
   collection you haven't found). Long-press a pin to tick it off without opening it.
 - **Collections:** overall progress per game, a progress bar for every collection, complete ones marked; tick or
@@ -58,8 +59,8 @@ the GTA IV and GTA V map files from gtadb.org's tiles and publishes them as the 
 
 ## Credits
 
-- **Inspired by [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke.** Its GTA VI maps, collectibles and
-  pictures are used with permission.
+- **Inspired by [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke.** Its GTA VI maps, collectibles, marker
+  icons and pictures are used with permission.
 - **[gtadb.org](https://gtadb.org/):** landmarks of GTA IV, V and VI, and the GTA IV and GTA V map tiles, CC BY 4.0,
   gtadb.org and all contributors.
 - Built with [MapLibre Native](https://github.com/maplibre/maplibre-native) and the libraries in

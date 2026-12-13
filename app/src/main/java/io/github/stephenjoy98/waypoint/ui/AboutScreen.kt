@@ -69,7 +69,7 @@ import io.github.stephenjoy98.common.about.*
 /** Everything Waypoint currently does. Keep this in step with every release (see CLAUDE.md). */
 private val FEATURES = listOf(
     R.drawable.ic_map to "Game maps you can zoom and pan: GTA VI's Leonida by day or night, GTA V's satellite and road maps, and GTA IV's Liberty City",
-    R.drawable.ic_place to "Every collectible and place as a pin, coloured by kind: 2,500 GTA VI collectibles in 68 collections, and thousands of landmarks in GTA IV, V and VI",
+    R.drawable.ic_place to "Every collectible and place as a pin: 2,500 GTA VI collectibles in 68 collections with GTAVIMap's own icons, and thousands of landmarks in GTA IV, V and VI",
     R.drawable.ic_check_circle to "Tick things off as you find them: from the pin's sheet, with a long-press on the pin, or from a collection's list",
     R.drawable.ic_image to "Each GTA VI collectible's sheet shows a picture of where it is, what it is, and the nearest one you haven't found",
     R.drawable.ic_checklist to "Collections: how much you've found in each game and each collection, and which collections are complete",

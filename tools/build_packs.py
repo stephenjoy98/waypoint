@@ -5,7 +5,9 @@
 --items   writes app/src/main/assets/packs/<pack>/pack.json for every pack:
           - GTA VI: the collectibles of GTAVIMap by jeanropke (used with permission), read from
             https://jeanropke.github.io/GTAVIMap/ (data/datasets.json, data/gtavi/*.json and the English names in
-            locales/en.json), plus gtadb.org's landmarks;
+            locales/en.json), plus gtadb.org's landmarks. Each collection keeps GTAVIMap's own marker icon (its
+            "blip", the closest to the game's), composed the way the site composes it and written to
+            assets/packs/gta6/blips/<icon>.png;
           - GTA IV and GTA V: gtadb.org's landmarks.
 --tiles   writes gta4-map.pmtiles, gta5-satellite.pmtiles and gta5-map.pmtiles from gtadb.org's map tiles, for the
           "maps-N" release (see CLAUDE.md, "Map packs"). Nothing from them goes into the repo or the APK.
@@ -78,6 +80,92 @@ def fetch_json(url):
         return json.load(r)
 
 
+def fetch_bytes(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "waypoint-build-packs"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+class Blips:
+    """GTAVIMap's marker icons ("blips"), composed as the site composes them.
+
+    The site's script holds a table of icons: a sprite (images/icons/<sprite>.png), maybe a background tile, their
+    colours and scales. A sprite or background is tinted by scaling a colour by each pixel's brightness; the
+    background is drawn first, then the sprite (black on a background unless the table says otherwise), centred on a
+    96 px square. An icon that isn't in the table is its image as it is.
+    """
+
+    def __init__(self, out):
+        self.out = out
+        self.done = {}
+        html = fetch_bytes(GTAVIMAP).decode()
+        script = re.search(r'src="\.?/?(assets/index-[^"]+\.js)"', html).group(1)
+        js = fetch_bytes(GTAVIMAP + script).decode()
+        # Found by its shape, not its (minified) names: background scale, foreground colour, the colour names (from
+        # "shop"), then the icon table, as an object literal or as JSON.parse(`...`).
+        m = re.search(r"\w+=([\d.]+),\w+=`(#[0-9a-fA-F]{6})`,\w+=(\{shop:.*?\}),\w+=(?:JSON\.parse\(`(.*?)`\)|(\{.*?\}\})[,;])", js)
+        if not m:
+            raise SystemExit("GTAVIMap's blip table wasn't found in " + script)
+        def obj(text):
+            text = text.replace("`", '"')
+            return json.loads(re.sub(r'([{,])([A-Za-z_$][\w$]*):', r'\1"\2":', text))
+        self.background_scale = float(m.group(1))
+        self.foreground = m.group(2)
+        self.colours = obj(m.group(3))
+        self.table = json.loads(m.group(4)) if m.group(4) else obj(m.group(5))
+
+    def image(self, name):
+        from PIL import Image
+        import io
+        return Image.open(io.BytesIO(fetch_bytes(f"{GTAVIMAP}images/icons/{name}.png"))).convert("RGBA")
+
+    @staticmethod
+    def tint(im, colour):
+        if not colour:
+            return im
+        c = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+        px = im.load()
+        out = im.copy()
+        po = out.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                t = (r + g + b) / 765
+                po[x, y] = (round(c[0] * t), round(c[1] * t), round(c[2] * t), a)
+        return out
+
+    def draw(self, canvas, im, scale, colour, x=0, y=0):
+        from PIL import Image
+        size = canvas.width
+        w = h = round(size * scale)
+        im = self.tint(im, colour).resize((w, h), Image.LANCZOS)
+        canvas.alpha_composite(im, (round((size - w) / 2 + x * size / 64), round((size - h) / 2 + y * size / 64)))
+
+    def compose(self, name):
+        from PIL import Image
+        t = self.table.get(name)
+        if not t:
+            im = self.image(name)
+            return im.resize((96, 96), Image.LANCZOS) if im.size != (96, 96) else im
+        canvas = Image.new("RGBA", (96, 96))
+        bg = self.image(t["background"]) if t.get("background") else None
+        scale = t.get("scale", self.background_scale if bg else 1)
+        if bg:
+            bc = t.get("backgroundColor")
+            self.draw(canvas, bg, t.get("backgroundScale", scale), bc and self.colours.get(bc, bc))
+        fc = t.get("foregroundColor", self.foreground if bg else None)
+        self.draw(canvas, self.image(t.get("sprite", name)), scale, fc and self.colours.get(fc, fc))
+        return canvas
+
+    def path(self, name):
+        """The blip's path in the pack (blips/<name>.png), written the first time it's asked for."""
+        if name not in self.done:
+            os.makedirs(self.out, exist_ok=True)
+            self.compose(name).save(os.path.join(self.out, f"{name}.png"), optimize=True)
+            self.done[name] = f"blips/{name}.png"
+        return self.done[name]
+
+
 def clean(text):
     return re.sub(r"\s+", " ", text or "").strip()
 
@@ -103,7 +191,8 @@ def landmarks(gtadb, version):
 
 
 def gtavimap_sections():
-    """GTAVIMap's collectibles, grouped as on the site, with their English names."""
+    """GTAVIMap's collectibles, grouped as on the site, with their English names and marker icons."""
+    blips = Blips(os.path.join(ASSETS, "gta6", "blips"))
     en = fetch_json(GTAVIMAP + "locales/en.json")
     datasets = fetch_json(GTAVIMAP + "data/datasets.json")["datasets"]
     sections = {}
@@ -135,8 +224,10 @@ def gtavimap_sections():
             if existing:
                 existing["items"] += items
             else:
-                sec["collections"].append({"id": gkey, "name": name, "icon": icon, "color": color, "visible": True,
-                                           "items": items})
+                col = {"id": gkey, "name": name, "icon": icon, "color": color, "visible": True, "items": items}
+                if g.get("icon"):
+                    col["blip"] = blips.path(g["icon"])
+                sec["collections"].append(col)
     order = list(SECTIONS)
     return sorted(sections.values(), key=lambda s: order.index(s["id"]) if s["id"] in order else len(order))
 

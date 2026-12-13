@@ -23,8 +23,15 @@ each game is a *map pack*. Packs: GTA VI (Leonida), GTA V, GTA IV.
 - Version in `gradle.properties` → `appVersion` (currently **1.0.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
-- **Logo: not chosen yet.** `tools/make_placeholder_icon.py` draws a green Material pin as the launcher icon and
-  `docs/design/icon-256.png`. Waypoint isn't in app-common's apps list yet (add it with the real icon).
+- **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
+  yellow dots; the owner made it). Use the image itself. `tools/make_launcher_icon.py` makes the adaptive icon from it:
+  the pin is **62% of the visible 72 dp** as in the owner's rounded-tile version `logo-tile.jpg` ("keep this ratio",
+  after "larger" and "too big"), monochrome = pin only (ring and arrow cut out), `icon-256.png`, `icon-preview.png`.
+- **GTA VI icons: GTAVIMap's own marker icons ("blips")** (owner, 2026-12-13: closest to the game's).
+  `build_packs.py` reads the site's blip table from its script (found by shape, the names are minified), composes
+  each like the site (background tile tinted by brightness, black sprite, 96 px) into `assets/packs/gta6/blips/` and
+  sets the collection's `"blip"`; the app draws it for pins (34 dp; found = greyed + green tick), badges and tiles.
+  Material icon + colour stays the fallback (GTA IV/V landmarks).
 
 ## Credits and permissions (must stay in README, NOTICE, THIRD_PARTY_NOTICES and About)
 

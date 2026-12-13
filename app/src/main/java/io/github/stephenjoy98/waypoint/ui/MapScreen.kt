@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.data.Prefs
 import io.github.stephenjoy98.waypoint.pack.Item
+import io.github.stephenjoy98.waypoint.pack.Blips
 import io.github.stephenjoy98.waypoint.pack.MapPack
 import io.github.stephenjoy98.waypoint.progress.Progress
 import org.json.JSONArray
@@ -82,6 +83,8 @@ data class Focus(val packId: String, val key: String, val stamp: Long = System.n
 private const val PINS = "pins"
 private const val PINS_SOURCE = "pins-source"
 private const val PIN_DP = 30
+// Marker pictures are drawn a little larger: their outlines and tiles leave less room for the symbol.
+private const val BLIP_DP = 34
 
 /** The drawable for an icon name in a pack (app-common's ic_* icons), with a plain pin when it's missing. */
 @SuppressLint("DiscouragedApi") // Packs name their icons; the names are app-common's drawables.
@@ -103,6 +106,39 @@ private fun styleJson(pack: MapPack, layerId: String): String {
             .put("paint", JSONObject().put("raster-fade-duration", 150)))
     }
     return JSONObject().put("version", 8).put("sources", sources).put("layers", layers).toString()
+}
+
+/**
+ * A collection's own marker picture as a pin; once ticked off, greyed and faded with a small tick in its corner, so
+ * which kind it was still shows.
+ */
+private fun blipPin(context: Context, blip: Bitmap, done: Boolean): Bitmap {
+    val d = context.resources.displayMetrics.density
+    val size = (BLIP_DP * d).toInt()
+    val bmp = createBitmap(size, size)
+    val c = Canvas(bmp)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    if (done) {
+        p.colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
+        p.alpha = 150
+    }
+    c.drawBitmap(blip, null, android.graphics.RectF(0f, 0f, size.toFloat(), size.toFloat()), p)
+    if (done) {
+        val r = size * 0.22f
+        val cx = size - r
+        val cy = size - r
+        val q = Paint(Paint.ANTI_ALIAS_FLAG)
+        q.color = 0xFF121212.toInt()
+        c.drawCircle(cx, cy, r, q)
+        q.color = 0xFF81C784.toInt()
+        c.drawCircle(cx, cy, r - 1.5f * d, q)
+        val tick = ContextCompat.getDrawable(context, R.drawable.ic_check)!!.mutate()
+        tick.setTint(0xFF0B2E0F.toInt())
+        val i = (r * 0.55f).toInt()
+        tick.setBounds((cx - i).toInt(), (cy - i).toInt(), (cx + i).toInt(), (cy + i).toInt())
+        tick.draw(c)
+    }
+    return bmp
 }
 
 /** A round pin: the collection's colour (grey once ticked off) with its icon (a tick once ticked off) in white. */
@@ -136,7 +172,7 @@ private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boo
             val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
             val f = Feature.fromGeometry(Point.fromLngLat(lng, lat))
             f.addStringProperty("k", item.key)
-            f.addStringProperty("img", if (done) "done" else "c:${col.id}")
+            f.addStringProperty("img", if (done) (if (col.blip != null) "d:${col.id}" else "done") else "c:${col.id}")
             // Ticked-off pins draw under the others.
             f.addNumberProperty("o", if (done) 0 else 1)
             features += f
@@ -214,7 +250,15 @@ fun MapScreen(
         m.cameraPosition = CameraPosition.Builder().target(LatLng(lat, lng)).zoom(pack.zoom).build()
         m.setStyle(Style.Builder().fromJson(styleJson(pack, layerId))) { s ->
             s.addImage("done", pinBitmap(context, R.drawable.ic_check, 0, true))
-            for (col in pack.collections) s.addImage("c:${col.id}", pinBitmap(context, iconRes(context, col.icon), col.color, false))
+            for (col in pack.collections) {
+                val blip = Blips.get(context, col)
+                if (blip != null) {
+                    s.addImage("c:${col.id}", blipPin(context, blip, false))
+                    s.addImage("d:${col.id}", blipPin(context, blip, true))
+                } else {
+                    s.addImage("c:${col.id}", pinBitmap(context, iconRes(context, col.icon), col.color, false))
+                }
+            }
             s.addSource(GeoJsonSource(PINS_SOURCE))
             s.addLayer(
                 SymbolLayer(PINS, PINS_SOURCE).withProperties(

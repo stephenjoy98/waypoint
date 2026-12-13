@@ -50,6 +50,7 @@ class MapPack(
                             name = c.getString("name"),
                             icon = c.getString("icon"),
                             color = parseColor(c.getString("color")),
+                            blip = c.optString("blip").takeIf { it.isNotEmpty() }?.let { "packs/${json.getString("id")}/$it" },
                             visibleByDefault = c.optBoolean("visible", true),
                             items = c.getJSONArray("items").arrays().map { a ->
                                 Item(
@@ -98,7 +99,10 @@ class MapLayer(val id: String, val name: String, val url: String, val minZoom: I
 
 class Section(val id: String, val name: String, val collections: List<Collection>)
 
-/** A set of things to find, shown with one icon and colour (an icon name from app-common's ic_* drawables). */
+/**
+ * A set of things to find, shown with one icon and colour (an icon name from app-common's ic_* drawables), or with
+ * [blip]: the asset path of its own marker picture (GTA VI's come from GTAVIMap, closest to the game's), drawn as is.
+ */
 class Collection(
     val id: String,
     val name: String,
@@ -106,7 +110,20 @@ class Collection(
     val color: Int,
     val visibleByDefault: Boolean,
     val items: List<Item>,
+    val blip: String? = null,
 )
+
+/** Collections' marker pictures, read from the app's assets once. */
+object Blips {
+    private val cache = HashMap<String, android.graphics.Bitmap?>()
+
+    fun get(context: android.content.Context, collection: Collection): android.graphics.Bitmap? {
+        val path = collection.blip ?: return null
+        return synchronized(cache) {
+            cache.getOrPut(path) { runCatching { context.assets.open(path).use(android.graphics.BitmapFactory::decodeStream) }.getOrNull() }
+        }
+    }
+}
 
 /** One thing to find, at game coordinates [x], [y]. [key] is unique in its pack and is what progress remembers. */
 class Item(
