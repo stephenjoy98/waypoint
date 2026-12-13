@@ -11,6 +11,7 @@ Everything that changes in Waypoint, newest first. The format follows
 - **GTA VI pins use GTAVIMap's own icons**, the closest to the game's: each collection has its marker from
   GTAVIMap, on the map, in Collections and on item sheets. Found ones turn grey with a small green tick.
 - **New app icon**: a red pin on a dark map with collectibles.
+- Waypoint is in the list of my other apps on the About page.
 
 ## [1.0.0] - 2026-12-13
 

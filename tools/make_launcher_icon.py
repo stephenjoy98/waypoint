@@ -6,8 +6,8 @@ The logo is a full-bleed square: a dark map with a red pin and yellow dots (an o
 dark backdrop, which still works: outside the tile the map is extended from its nearest edge). It is the adaptive
 icon's foreground, scaled so the pin is the same share of the visible icon as in the owner's rounded-tile version
 (docs/design/logo-tile.jpg: the pin is 62% of the tile's height; owner's request, "keep this ratio"). The monochrome
-(themed) icon is the pin: its body solid, the white ring cut out, the dark disc solid with the arrow cut out. Also writes docs/design/icon-256.png (the 72 dp visible square) for
-app-common's apps list, and docs/design/icon-preview.png. Rerun it if the logo changes.
+(themed) icon is the pin: its body solid, the white ring cut out, the dark disc solid with the arrow cut out. Also
+writes docs/design/icon-256.png (the 66 dp safe zone, as app-common's apps list asks) for the list, and docs/design/icon-preview.png. Rerun it if the logo changes.
 """
 import os
 import sys
@@ -92,10 +92,11 @@ open(os.path.join(res, "mipmap-anydpi-v26", "ic_launcher.xml"), "w").write('''<?
 </adaptive-icon>
 ''')
 
-# 256 px for the apps list: the 72 dp square a launcher shows.
+# 256 px for app-common's apps list: the 66 dp safe zone (the list rounds the corners).
 full = layer.resize((1080, 1080), Image.LANCZOS)
+full.crop((210, 210, 870, 870)).resize((256, 256), Image.LANCZOS).save(os.path.join(docs, "icon-256.png"))
+# The 72 dp square a launcher shows, for the preview.
 visible = full.crop((180, 180, 900, 900))
-visible.resize((256, 256), Image.LANCZOS).save(os.path.join(docs, "icon-256.png"))
 
 
 def masked(im, size, shape):
