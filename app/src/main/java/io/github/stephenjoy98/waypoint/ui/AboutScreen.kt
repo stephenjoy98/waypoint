@@ -153,13 +153,13 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                         "Maps and data", style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
                     )
-                    LinkRow(R.drawable.ic_favorite, "Inspired by GTAVIMap", "by jeanropke · GTA VI maps, collectibles and pictures, used with permission") {
+                    LinkRow(R.drawable.ic_favorite, "Inspired by GTAVIMap", "by jeanropke · GTA VI maps, collectibles and pictures") {
                         browse("https://jeanropke.github.io/GTAVIMap/")
                     }
-                    LinkRow(R.drawable.ic_sports_esports, "GTAIVMap", "by jeanropke · GTA IV and its episodes: collectibles, missions, icons and pictures, used with permission") {
+                    LinkRow(R.drawable.ic_sports_esports, "GTAIVMap", "by jeanropke · GTA IV and its episodes: collectibles, missions, icons and pictures") {
                         browse("https://jeanropke.github.io/GTAIVMap/")
                     }
-                    LinkRow(R.drawable.ic_sports_esports, "GTAVMap", "by jeanropke · GTA V: collectibles, missions and icons, used with permission") {
+                    LinkRow(R.drawable.ic_sports_esports, "GTAVMap", "by jeanropke · GTA V: collectibles, missions and icons") {
                         browse("https://jeanropke.github.io/GTAVMap/")
                     }
                     LinkRow(R.drawable.ic_public, "gtadb.org", "Landmarks, and the GTA IV and GTA V maps · CC BY 4.0, gtadb.org and all contributors") {
