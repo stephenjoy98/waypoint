@@ -261,7 +261,7 @@ def screen_about():
     T(d, 32, wrap_y, "Track collectibles on game maps, offline.", 14, VAR)
     y = 252
     T(d, 32, y, "Credits", 14, VAR, "m"); y += 28
-    rows = [("favorite", "Inspired by GTAVIMap", "by jeanropke · maps, items and pictures used with permission"),
+    rows = [("favorite", "Inspired by GTAVIMap", "by jeanropke · maps, items and pictures"),
             ("map", "gtadb.org", "Geographic information about Grand Theft Auto"),
             ("code", "Open source", "GPL-3.0 · github.com/stephenjoy98/waypoint")]
     for i, (ic, a, b) in enumerate(rows):

@@ -41,8 +41,8 @@ A pack is `assets/packs/<id>/pack.json`:
 - `credits` shown on item sheets; `pictureBase` + an item's picture is its picture URL.
 
 `tools/build_packs.py --items --gtadb <checkout>` rebuilds the five bundled packs (GTA VI, V, IV, The Lost and
-Damned, The Ballad of Gay Tony) from the public data of GTAVIMap, GTAVMap and GTAIVMap (with their author's
-permission; GTAIVMap's game modes become one pack each) and a checkout of gtadb.org's repository (CC BY 4.0; gtadb asks not to fetch from its
+Damned, The Ballad of Gay Tony) from the public data of GTAVIMap, GTAVMap and GTAIVMap
+(GTAIVMap's game modes become one pack each) and a checkout of gtadb.org's repository (CC BY 4.0; gtadb asks not to fetch from its
 live site). `--tiles` repacks gtadb's GTA IV and GTA V tiles into PMTiles; the **Map files** workflow does that in CI
 and publishes them as the `maps-1` release that the packs point to. A new game: add a `yield` in `packs()`, an id in
 `Packs.IDS`, its icons in app-common, rebuild, and bump the minor version.

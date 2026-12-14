@@ -4,6 +4,12 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-14
+
+### Changed
+
+- GTAVIMap, GTAIVMap and GTAVMap are credited by name only, on the About page and in the docs.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added
@@ -38,8 +44,8 @@ Everything that changes in Waypoint, newest first. The format follows
 
 ### Added
 
-- **Game maps you can zoom and pan**: GTA VI's Leonida by day or night (from GTAVIMap by jeanropke, used with
-  permission), GTA V's satellite and road maps, and GTA IV's Liberty City (from gtadb.org).
+- **Game maps you can zoom and pan**: GTA VI's Leonida by day or night (from GTAVIMap by
+  jeanropke), GTA V's satellite and road maps, and GTA IV's Liberty City (from gtadb.org).
 - **Every collectible and place as a pin**, coloured by kind: 2,527 GTA VI collectibles in 68 collections (cards,
   flamingos, doubloons, stunt jumps, watches and more), and gtadb.org's landmarks in GTA IV, V and VI.
 - **Tick things off as you find them**: from a pin's sheet, with a long-press on the pin, or from a collection's
