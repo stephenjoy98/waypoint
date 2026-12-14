@@ -114,15 +114,19 @@ private fun styleJson(pack: MapPack, layerId: String): String {
  */
 private fun blipPin(context: Context, blip: Bitmap, done: Boolean): Bitmap {
     val d = context.resources.displayMetrics.density
-    val size = (BLIP_DP * d).toInt()
-    val bmp = createBitmap(size, size)
+    // Square icons fill BLIP_DP; a tall pin (GTAIVMap's teardrops) keeps its shape and is a little taller.
+    val tall = blip.height > blip.width
+    val h = (BLIP_DP * d * (if (tall) 1.25f else 1f)).toInt()
+    val w = (h.toFloat() * blip.width / blip.height).toInt()
+    val size = w
+    val bmp = createBitmap(w, h)
     val c = Canvas(bmp)
     val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     if (done) {
         p.colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
         p.alpha = 150
     }
-    c.drawBitmap(blip, null, android.graphics.RectF(0f, 0f, size.toFloat(), size.toFloat()), p)
+    c.drawBitmap(blip, null, android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()), p)
     if (done) {
         val r = size * 0.22f
         val cx = size - r
@@ -167,7 +171,7 @@ private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boo
     for (col in pack.collections) {
         if (!visible(col.id)) continue
         for (item in col.items) {
-            val done = item.key in collected
+            val done = item.done(collected)
             if (done && !showCollected) continue
             val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
             val f = Feature.fromGeometry(Point.fromLngLat(lng, lat))
@@ -175,6 +179,7 @@ private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boo
             f.addStringProperty("img", if (done) (if (col.blip != null) "d:${col.id}" else "done") else "c:${col.id}")
             // Ticked-off pins draw under the others.
             f.addNumberProperty("o", if (done) 0 else 1)
+            f.addStringProperty("a", if (col.anchorBottom && col.blip != null) "bottom" else "center")
             features += f
         }
     }
@@ -264,6 +269,7 @@ fun MapScreen(
                 SymbolLayer(PINS, PINS_SOURCE).withProperties(
                     PropertyFactory.iconImage(Expression.get("img")),
                     PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconAnchor(Expression.get("a")),
                     PropertyFactory.iconIgnorePlacement(true),
                     PropertyFactory.symbolSortKey(Expression.get("o")),
                     PropertyFactory.iconSize(
@@ -330,8 +336,9 @@ fun MapScreen(
 
         // Counts what's on the map: the collections that are shown.
         val shown = pack.collections.filter { visible(it.id) }
-        val done = shown.sumOf { c -> c.items.count { it.key in collected } }
-        ProgressPill(done, shown.sumOf { it.items.size }, Modifier.align(Alignment.BottomStart).padding(16.dp))
+        val shownKeys = remember(pack.id, visible) { shown.flatMapTo(HashSet()) { it.keys } }
+        val done = shownKeys.count { it in collected }
+        ProgressPill(done, shownKeys.size, Modifier.align(Alignment.BottomStart).padding(16.dp))
 
         Column(
             Modifier.align(Alignment.BottomEnd).padding(16.dp),

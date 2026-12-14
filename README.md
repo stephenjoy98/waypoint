@@ -12,14 +12,21 @@ them, and its lists of things to find. More games come as packs.
 | Game | Maps | To find |
 | --- | --- | --- |
 | Grand Theft Auto VI (Leonida) | Day, Night | 2,527 collectibles in 68 collections (cards, flamingos, doubloons, stunt jumps, watches, scoop containers, races…), with pictures; 5,700 landmarks |
-| Grand Theft Auto V (Los Santos and Blaine County) | Satellite, Map | 2,336 landmarks |
-| Grand Theft Auto IV (Liberty City) | Map | 2,634 landmarks |
+| Grand Theft Auto V (Los Santos and Blaine County) | Satellite, Map | 681 to tick off in 103 collections (letter scraps, spaceship parts, monkey mosaics, under the bridges, story missions, strangers and freaks, random events, activities…), with GTAVMap's icons; 2,336 landmarks |
+| Grand Theft Auto IV (Liberty City) | Map | 517 to tick off in 42 collections (pigeons, stunt jumps, friends' activities, missions, entertainment…), with pictures; 2,634 landmarks |
+| GTA IV: The Lost and Damned | Map | 192 to tick off in 27 collections (seagulls, gang wars, bike races, missions…); 2,634 landmarks |
+| GTA IV: The Ballad of Gay Tony | Map | 213 to tick off in 29 collections (seagulls, base jumps, drug wars, club management, missions…); 2,634 landmarks |
+
+The episodes are games of their own here, each with its own progress, as each has its own save.
 
 ## Features
 
 - **Map:** zoom and pan, switch between the game's maps, filter by collection or section, search by name.
-- **Pins:** each collection has its own icon (GTAVIMap's for GTA VI, the closest to the game's). Found pins turn
-  grey with a tick, or hide.
+- **Pins:** each collection has its own icon (GTAVIMap's for GTA VI, GTAVMap's for GTA V, GTAIVMap's pins for GTA IV
+  and its episodes). Found pins turn grey with a tick, or hide.
+- **Checklists:** a pin with several things to do (a contact's missions, a friend's activities, a mission's parts)
+  has a tick box for each; the pin counts as found once they're all ticked. Ticks shared between pins (the same
+  friend at another diner) follow everywhere, and counts take each one once, as the sites count them.
 - **Item sheet:** the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
   collection you haven't found). Long-press a pin to tick it off without opening it.
 - **Collections:** overall progress per game, a progress bar for every collection, complete ones marked; tick or
@@ -34,7 +41,7 @@ them, and its lists of things to find. More games come as packs.
 
 Your progress is kept on your phone. Nothing is sent anywhere unless you sign in to Backup, which keeps a copy in
 your own Firestore space that only you can read. The app loads map tiles and pictures from GTAVIMap's server
-(GTA VI) and this repository's releases (GTA IV and V), checks GitHub for updates and for the list of my other
+(GTA VI), pictures from GTAIVMap's server (GTA IV) and maps from this repository's releases (GTA IV and V), checks GitHub for updates and for the list of my other
 apps, and sends nothing else.
 
 ## Install
@@ -61,6 +68,9 @@ the GTA IV and GTA V map files from gtadb.org's tiles and publishes them as the 
 
 - **Inspired by [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke.** Its GTA VI maps, collectibles, marker
   icons and pictures are used with permission.
+- **[GTAIVMap](https://jeanropke.github.io/GTAIVMap/) and [GTAVMap](https://jeanropke.github.io/GTAVMap/) by
+  jeanropke:** the GTA IV, The Lost and Damned, The Ballad of Gay Tony and GTA V collectibles, activities, missions,
+  checklists, marker icons and pictures, used with permission.
 - **[gtadb.org](https://gtadb.org/):** landmarks of GTA IV, V and VI, and the GTA IV and GTA V map tiles, CC BY 4.0,
   gtadb.org and all contributors.
 - Built with [MapLibre Native](https://github.com/maplibre/maplibre-native) and the libraries in

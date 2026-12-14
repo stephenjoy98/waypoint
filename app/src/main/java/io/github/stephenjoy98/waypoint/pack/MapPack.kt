@@ -34,6 +34,9 @@ class MapPack(
     private val byKey: Map<String, Item> by lazy { items.associateBy { it.key } }
     private val collectionById: Map<String, Collection> by lazy { collections.associateBy { it.id } }
 
+    /** Every progress key of the pack, once each (an item with a checklist has several; some are shared). */
+    val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
+
     fun item(key: String): Item? = byKey[key]
     fun collection(id: String): Collection? = collectionById[id]
     fun pictureUrl(item: Item): String? = item.picture?.let { p -> pictureBase?.let { it + p } }
@@ -52,6 +55,7 @@ class MapPack(
                             color = parseColor(c.getString("color")),
                             blip = c.optString("blip").takeIf { it.isNotEmpty() }?.let { "packs/${json.getString("id")}/$it" },
                             visibleByDefault = c.optBoolean("visible", true),
+                            anchorBottom = c.optString("anchor") == "bottom",
                             items = c.getJSONArray("items").arrays().map { a ->
                                 Item(
                                     key = a.getString(0),
@@ -61,6 +65,9 @@ class MapPack(
                                     title = a.getString(3),
                                     description = a.optStringOrNull(4),
                                     picture = a.optStringOrNull(5),
+                                    checks = a.optJSONArray(6)?.arrays()?.map { g ->
+                                        CheckGroup(g.optStringOrNull(0), g.getJSONArray(1).arrays().map { Check(it.getString(0), it.getString(1)) })
+                                    }.orEmpty(),
                                 )
                             },
                         )
@@ -111,7 +118,16 @@ class Collection(
     val visibleByDefault: Boolean,
     val items: List<Item>,
     val blip: String? = null,
-)
+    /** The marker's point is the bottom middle of its picture (a pin), not its centre. */
+    val anchorBottom: Boolean = false,
+) {
+    /** The progress keys counted for this collection, once each. */
+    val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
+
+    /** How many of [keys] are in [collected]. */
+    fun found(collected: Set<String>): Int = keys.count { it in collected }
+    val total: Int get() = keys.size
+}
 
 /** Collections' marker pictures, read from the app's assets once. */
 object Blips {
@@ -125,7 +141,11 @@ object Blips {
     }
 }
 
-/** One thing to find, at game coordinates [x], [y]. [key] is unique in its pack and is what progress remembers. */
+/**
+ * One thing to find, at game coordinates [x], [y]. [key] is unique in its pack. What progress remembers is [keys]:
+ * the item's own key, or the keys of its [checks] when it has a checklist (a contact's missions, a friend's
+ * activities). A checklist key can be shared by several items; ticking it ticks it everywhere, as in the game.
+ */
 class Item(
     val key: String,
     val collectionId: String,
@@ -134,7 +154,21 @@ class Item(
     val title: String,
     val description: String?,
     val picture: String?,
-)
+    val checks: List<CheckGroup> = emptyList(),
+) {
+    val keys: List<String> = if (checks.isEmpty()) listOf(key) else checks.flatMap { g -> g.entries.map { it.key } }.distinct()
+
+    /** Done when every one of its [keys] is collected. */
+    fun done(collected: Set<String>): Boolean = keys.all { it in collected }
+    fun found(collected: Set<String>): Int = keys.count { it in collected }
+    val hasChecklist: Boolean get() = keys.size > 1 || (checks.isNotEmpty() && keys.single() != key)
+}
+
+/** Part of an item's checklist, with an optional heading. */
+class CheckGroup(val label: String?, val entries: List<Check>)
+
+/** One thing to tick in a checklist: its progress key and what it is (a mission's name). */
+class Check(val key: String, val label: String)
 
 class PackCredit(val name: String, val text: String, val url: String)
 
@@ -201,7 +235,7 @@ sealed interface Projection {
 /** The bundled packs, read once. */
 object Packs {
     /** In the order the game picker lists them: newest game first. */
-    val IDS = listOf("gta6", "gta5", "gta4")
+    val IDS = listOf("gta6", "gta5", "gta4", "gta4-tlad", "gta4-tbogt")
     private val loaded = mutableMapOf<String, MapPack>()
 
     @Synchronized

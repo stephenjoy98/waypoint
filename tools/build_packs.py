@@ -8,7 +8,13 @@
             locales/en.json), plus gtadb.org's landmarks. Each collection keeps GTAVIMap's own marker icon (its
             "blip", the closest to the game's), composed the way the site composes it and written to
             assets/packs/gta6/blips/<icon>.png;
-          - GTA IV and GTA V: gtadb.org's landmarks.
+          - GTA IV, The Lost and Damned and The Ballad of Gay Tony (one pack each, as GTAIVMap's game modes): the
+            collectables, activities, missions and entertainment of GTAIVMap by jeanropke
+            (https://jeanropke.github.io/GTAIVMap/), with its checklists (a marker with several things to tick, as
+            a contact's missions) and its marker pins, plus gtadb.org's landmarks;
+          - GTA V: the story-mode collectibles, missions, strangers and freaks, random events, activities, secrets
+            and properties of GTAVMap by jeanropke (https://jeanropke.github.io/GTAVMap/), with its mission
+            checklists and its icons in their HUD colours, plus gtadb.org's landmarks.
 --tiles   writes gta4-map.pmtiles, gta5-satellite.pmtiles and gta5-map.pmtiles from gtadb.org's map tiles, for the
           "maps-N" release (see CLAUDE.md, "Map packs"). Nothing from them goes into the repo or the APK.
 
@@ -28,6 +34,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "app", "src", "main", "assets", "packs")
 GTAVIMAP = "https://jeanropke.github.io/GTAVIMap/"
 GTAVIMAP_MEDIA = "https://map-tiles.b-cdn.net/"
+GTAIVMAP = "https://jeanropke.github.io/GTAIVMap/"
+GTAIVMAP_MEDIA = "https://jeanropke.b-cdn.net/assets/maps/gta4/"
+GTAVMAP = "https://jeanropke.github.io/GTAVMap/"
 # The release that holds the map files built with --tiles.
 MAPS_RELEASE = "https://github.com/stephenjoy98/waypoint/releases/download/maps-1/"
 
@@ -72,6 +81,15 @@ GTADB_CREDIT = {"name": "gtadb.org", "text": "Landmarks and map tiles · CC BY 4
                 "url": "https://gtadb.org/"}
 GTAVIMAP_CREDIT = {"name": "GTAVIMap by jeanropke", "text": "Maps, collectibles and pictures, used with permission",
                    "url": GTAVIMAP}
+
+
+GTAIVMAP_CREDIT = {"name": "GTAIVMap by jeanropke",
+                   "text": "Collectables, activities, missions, marker icons and pictures, used with permission",
+                   "url": GTAIVMAP}
+
+
+GTAVMAP_CREDIT_V = {"name": "GTAVMap by jeanropke", "text": "Collectibles, missions, activities and marker icons, used with permission",
+                    "url": GTAVMAP}
 
 
 def fetch_json(url):
@@ -186,7 +204,7 @@ def landmarks(gtadb, version):
         items.append([f"gtadb_{lid}", r1(x), r1(y), name, real and f"Real world: {real}", None])
     icon, color = LANDMARK_STYLE
     return {"id": "landmarks", "name": "Places", "collections": [
-        {"id": "gtadb_landmarks", "name": "Landmarks", "icon": icon, "color": color, "visible": version != 6,
+        {"id": "gtadb_landmarks", "name": "Landmarks", "icon": icon, "color": color, "visible": version == 5,
          "items": items}]}
 
 
@@ -232,6 +250,229 @@ def gtavimap_sections():
     return sorted(sections.values(), key=lambda s: order.index(s["id"]) if s["id"] in order else len(order))
 
 
+# GTAIVMap: what it counts (and so what Waypoint tracks), in this order.
+GTAIV_SECTIONS = [("collectables", "Collectables"), ("activities", "Activities"), ("missions", "Missions"),
+                  ("entertainment", "Entertainment")]
+GTAIV_MODES = {"base": ("gta4", "Grand Theft Auto IV", "GTA IV"),
+               "tlad": ("gta4-tlad", "GTA IV: The Lost and Damned", "TLAD"),
+               "tbogt": ("gta4-tbogt", "GTA IV: The Ballad of Gay Tony", "TBoGT")}
+# The checklist kinds GTAIVMap ticks; anything else on a marker is information only.
+GTAIV_CHECK_KINDS = {"missions", "vehicles", "events"}
+
+
+class GtaIvMap:
+    """GTAIVMap's data, read once, and its marker pins.
+
+    Its datasets each belong to a game mode (base, tlad, tbogt). A mode shows its own datasets and the base ones,
+    keeping groups and markers whose "modes" (the group's, else the dataset's) include it and whose "excludeModes"
+    don't. A marker with a checklist counts its items (keys shared between markers count once, as a friend's
+    "eating" at every diner); a marker without one counts itself. That gives the site's own numbers.
+
+    A pin is the site's: a 72 x 92 teardrop cut from images/markers-base.png (20 colours a row, in the site's colour
+    order) with the group's 60 px icon at (6, 10).
+    """
+
+    COLOURS = ("red.orange.green.cyan.pink.dark_red.blue.olive.purple.teal.salmon.peach.lime.light_blue.magenta.rose."
+               "white.gray.dark_gray.black.yellow.gold.brown.navy.lavender.mint.coral.beige.crimson.burgundy.rust."
+               "chocolate.forest_green.emerald.turquoise.indigo.violet.plum.steel_blue.cream").split(".")
+
+    def __init__(self):
+        from PIL import Image
+        import io
+        self.en = fetch_json(GTAIVMAP + "locales/en.json")
+        self.datasets = [(d, fetch_json(GTAIVMAP + d["path"])) for d in fetch_json(GTAIVMAP + "data/datasets.json")["datasets"]]
+        self.base = Image.open(io.BytesIO(fetch_bytes(GTAIVMAP + "images/markers-base.png"))).convert("RGBA")
+        self.icons = {}
+
+    def text(self, key):
+        return clean(self.en.get(key)) or None
+
+    def cell(self, colour):
+        i = self.COLOURS.index(colour) if colour in self.COLOURS else 0
+        per_row = self.base.width // 72
+        return self.base.crop(((i % per_row) * 72, (i // per_row) * 92, (i % per_row) * 72 + 72, (i // per_row) * 92 + 92))
+
+    def pin(self, out_dir, icon, colour):
+        """Writes the pin for an icon and colour into the pack's blips folder; returns its path in the pack."""
+        from PIL import Image
+        import io
+        name = f"{icon}-{colour}"
+        path = os.path.join(out_dir, f"{name}.png")
+        if not os.path.exists(path):
+            im = self.cell(colour).copy()
+            if icon not in self.icons:
+                try:
+                    self.icons[icon] = Image.open(io.BytesIO(fetch_bytes(f"{GTAIVMAP}images/icons/{icon}.png"))).convert("RGBA")
+                except Exception:
+                    self.icons[icon] = None  # the site shows the bare pin then too
+            if self.icons[icon] is not None:
+                im.alpha_composite(self.icons[icon].resize((60, 60), Image.LANCZOS), (6, 10))
+            os.makedirs(out_dir, exist_ok=True)
+            im.save(path, optimize=True)
+        return f"blips/{name}.png"
+
+    def colour_hex(self, colour):
+        r, g, b, _ = self.cell(colour).getpixel((36, 28))
+        return "#%02X%02X%02X" % (r, g, b)
+
+    def sections(self, mode, pack_id):
+        out_dir = os.path.join(ASSETS, pack_id, "blips")
+        sections = {t: {"id": t, "name": n, "collections": []} for t, n in GTAIV_SECTIONS}
+        seen = set()
+        for ds, groups in self.datasets:
+            if ds["type"] not in sections or ds["mode"] not in ("base", mode) or not isinstance(groups, list):
+                continue
+            for g in groups:
+                gmodes = g.get("modes") or [ds["mode"]]
+                ns = g.get("i18nNamespace") or ds["mode"]
+                name = self.text(f"{ns}.{g.get('i18nKey', g['key'])}.name") or g["key"].replace("_", " ").capitalize()
+                items = []
+                for i, m in enumerate(g.get("markers", []), 1):
+                    if mode not in (m.get("modes") or gmodes) or mode in (m.get("excludeModes") or []):
+                        continue
+                    mns = m.get("i18nNamespace") or ns
+                    mkey = m.get("i18nKey", m["key"])
+                    title = clean(m.get("title")) or self.text(f"{mns}.{mkey}.name") or f"{name} {i}"
+                    desc = self.text(f"{mns}.{mkey}.desc")
+                    checks = []
+                    for c in m.get("checklist") or []:
+                        if c.get("kind") not in GTAIV_CHECK_KINDS or not c.get("items"):
+                            continue
+                        label = self.text(c["labelKey"]) if c.get("labelKey") else None
+                        checks.append([label, [[it["key"], self.text(it["labelKey"]) if it.get("labelKey") else clean(it["label"])]
+                                               for it in c["items"]]])
+                    key = m["key"] if m["key"] not in seen else f"{g['key']}:{m['key']}"
+                    seen.add(key)
+                    pic = (m.get("screenshot") or "").lstrip("/") or None
+                    item = [key, r1(m["x"]), r1(m["y"]), title, desc, pic]
+                    if checks:
+                        item.append(checks)
+                    items.append(one_check(item))
+                if not items:
+                    continue
+                cols = sections[ds["type"]]["collections"]
+                existing = next((c for c in cols if c["id"] == g["key"]), None)
+                if existing:
+                    existing["items"] += items
+                    continue
+                colour = g.get("marker_color") or "red"
+                icon = g.get("icon") or g["key"]
+                cols.append({"id": g["key"], "name": name, "icon": "place", "color": self.colour_hex(colour),
+                             "visible": True, "blip": self.pin(out_dir, icon, colour), "anchor": "bottom",
+                             "items": items})
+        return [s for s in sections.values() if s["collections"]]
+
+
+def one_check(item):
+    """An item whose checklist has a single entry and no title of its own takes the entry's label as its title."""
+    if len(item) > 6 and not item[3] and sum(len(c[1]) for c in item[6]) == 1:
+        item[3] = item[6][0][1][0][1]
+    return item
+
+
+class GtaVMap:
+    """GTAVMap's story-mode collectibles, missions and activities.
+
+    Its groups (data/story/*.json) each have a "group" (the sidebar heading), an icon and maybe a HUD colour (an
+    index into the site's colour table, found in its script by shape). Only groups marked "collectible" are kept: the
+    site counts those. A marker with a checklist (missions with several parts) counts its parts; one without counts
+    itself. An icon is images/icons/<icon>.png, tinted as the site tints it (each pixel's brightness times the
+    colour), on a dark disc so the white icons read on a light page as well as on the map.
+    """
+
+    SECTIONS = ["collectables", "story_missions", "story_strangers", "story_random_events", "story_activities",
+                "story_secrets", "story_properties"]
+
+    def __init__(self):
+        self.en = fetch_json(GTAVMAP + "locales/en.json")
+        html = fetch_bytes(GTAVMAP).decode()
+        script = re.search(r'src="\.?/?(assets/index-[^"]+\.js)"', html).group(1)
+        js = fetch_bytes(GTAVMAP + script).decode()
+        m = re.search(r"\w+=`((?:#[0-9a-fA-F]{6}\.){20,}#[0-9a-fA-F]{6})`\.split\(`\.`\)", js)
+        if not m:
+            raise SystemExit("GTAVMap's colour table wasn't found in " + script)
+        self.hud = m.group(1).split(".")
+        self.datasets = [fetch_json(GTAVMAP + d["path"]) for d in fetch_json(GTAVMAP + "data/datasets.json")["datasets"]]
+        self.icons = {}
+
+    def text(self, key):
+        return clean(self.en.get(key)) or None
+
+    def colour(self, index):
+        return self.hud[index] if isinstance(index, int) and 0 <= index < len(self.hud) else None
+
+    def blip(self, out_dir, icon, colour):
+        from PIL import Image, ImageDraw
+        import io
+        name = f"{icon}-{colour[1:].lower()}" if colour else icon
+        path = os.path.join(out_dir, f"{name}.png")
+        if not os.path.exists(path):
+            if icon not in self.icons:
+                self.icons[icon] = Image.open(io.BytesIO(fetch_bytes(f"{GTAVMAP}images/icons/{icon}.png"))).convert("RGBA")
+            canvas = Image.new("RGBA", (96, 96))
+            ImageDraw.Draw(canvas).ellipse((2, 2, 93, 93), fill=(23, 30, 38, 225))
+            im = Blips.tint(self.icons[icon], colour).resize((64, 64), Image.LANCZOS)
+            canvas.alpha_composite(im, (16, 16))
+            os.makedirs(out_dir, exist_ok=True)
+            canvas.save(path, optimize=True)
+        return f"blips/{name}.png"
+
+    def sections(self, pack_id):
+        out_dir = os.path.join(ASSETS, pack_id, "blips")
+        sections = {k: {"id": k, "name": self.text(f"base.{k}.name") or k, "collections": []} for k in self.SECTIONS}
+        seen = set()
+        for groups in self.datasets:
+            for g in groups if isinstance(groups, list) else []:
+                if not g.get("collectible") or g.get("group") not in sections:
+                    continue
+                gkey = g.get("i18nKey", g["key"])
+                name = self.text(f"base.{gkey}.name") or g["key"].replace("_", " ").capitalize()
+                items = []
+                for i, m in enumerate(g.get("markers", []), 1):
+                    mkey = m.get("i18nKey", m["key"])
+                    title = self.text(f"base.{mkey}.name")
+                    dkey = m.get("descriptionI18nKey") or g.get("markerDescriptionI18nKey") or mkey
+                    desc = self.text(f"base.{dkey}.desc")
+                    checks = []
+                    for c in m.get("checklist") or []:
+                        if c.get("items"):
+                            checks.append([None, [[it["key"], self.text(it["labelKey"]) if it.get("labelKey")
+                                                   else clean(it.get("label"))] for it in c["items"]]])
+                    key = m["key"] if m["key"] not in seen else f"{g['key']}:{m['key']}"
+                    seen.add(key)
+                    item = [key, r1(m["x"]), r1(m["y"]), title, desc, None]
+                    if checks:
+                        item.append(checks)
+                    item = one_check(item)
+                    if not item[3]:
+                        item[3] = f"{name} {i}"
+                    items.append(item)
+                if not items:
+                    continue
+                colour = self.colour(g.get("color"))
+                sections[g["group"]]["collections"].append({
+                    "id": g["key"], "name": name, "icon": "place", "color": (colour or "#FEFEFE").upper(),
+                    "visible": True, "blip": self.blip(out_dir, g.get("icon") or "districts", colour), "items": items})
+        return [s for s in sections.values() if s["collections"]]
+
+
+def gtaiv_packs(gtadb):
+    iv = GtaIvMap()
+    for mode, (pack_id, name, short) in GTAIV_MODES.items():
+        yield {
+            "id": pack_id, "name": name, "short": short, "region": "Liberty City",
+            "projection": GTADB_PROJECTION,
+            "layers": [
+                {"id": "map", "name": "Map", "url": f"pmtiles://{MAPS_RELEASE}gta4-map.pmtiles",
+                 "minzoom": 2, "maxzoom": 7, "background": "#000000"},
+            ],
+            "center": [0, 0], "zoom": 5, "minZoom": 3, "maxZoom": 9,
+            "pictureBase": GTAIVMAP_MEDIA,
+            "sections": iv.sections(mode, pack_id) + [landmarks(gtadb, 4)],
+            "credits": [GTAIVMAP_CREDIT, GTADB_CREDIT],
+        }
+
+
 def packs(gtadb):
     yield {
         "id": "gta6", "name": "Grand Theft Auto VI", "short": "GTA VI", "region": "Leonida",
@@ -258,22 +499,10 @@ def packs(gtadb):
         ],
         "center": [-200, 1200], "zoom": 4.5, "minZoom": 3, "maxZoom": 10,
         "pictureBase": None,
-        "sections": [landmarks(gtadb, 5)],
-        "credits": [GTADB_CREDIT],
+        "sections": GtaVMap().sections("gta5") + [landmarks(gtadb, 5)],
+        "credits": [GTAVMAP_CREDIT_V, GTADB_CREDIT],
     }
-    yield {
-        "id": "gta4", "name": "Grand Theft Auto IV", "short": "GTA IV", "region": "Liberty City",
-        "projection": GTADB_PROJECTION,
-        "layers": [
-            {"id": "map", "name": "Map", "url": f"pmtiles://{MAPS_RELEASE}gta4-map.pmtiles",
-             "minzoom": 2, "maxzoom": 7, "background": "#000000"},
-        ],
-        "center": [0, 0], "zoom": 5, "minZoom": 3, "maxZoom": 9,
-        "pictureBase": None,
-        "sections": [landmarks(gtadb, 4)],
-        "credits": [GTADB_CREDIT],
-    }
-
+    yield from gtaiv_packs(gtadb)
 
 def write_items(gtadb):
     for p in packs(gtadb):
