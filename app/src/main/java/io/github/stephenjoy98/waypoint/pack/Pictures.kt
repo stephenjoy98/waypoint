@@ -10,7 +10,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Item pictures from the web (GTAVIMap's, used with permission): downloaded once into the app's cache folder so they
+ * Item pictures from the web (GTAVIMap's and GTAIVMap's): downloaded once into the app's cache folder so they
  * open without a connection afterwards, then decoded at the size asked for and kept in memory for a while.
  */
 object Pictures {

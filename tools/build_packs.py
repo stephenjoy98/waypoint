@@ -3,7 +3,7 @@
     python3 -I tools/build_packs.py --gtadb PATH [--items] [--tiles OUT_DIR]
 
 --items   writes app/src/main/assets/packs/<pack>/pack.json for every pack:
-          - GTA VI: the collectibles of GTAVIMap by jeanropke (used with permission), read from
+          - GTA VI: the collectibles of GTAVIMap by jeanropke, read from
             https://jeanropke.github.io/GTAVIMap/ (data/datasets.json, data/gtavi/*.json and the English names in
             locales/en.json), plus gtadb.org's landmarks. Each collection keeps GTAVIMap's own marker icon (its
             "blip", the closest to the game's), composed the way the site composes it and written to
@@ -79,16 +79,16 @@ LANDMARK_STYLE = ("location_city", "#90A4AE")
 
 GTADB_CREDIT = {"name": "gtadb.org", "text": "Landmarks and map tiles · CC BY 4.0, gtadb.org and all contributors",
                 "url": "https://gtadb.org/"}
-GTAVIMAP_CREDIT = {"name": "GTAVIMap by jeanropke", "text": "Maps, collectibles and pictures, used with permission",
+GTAVIMAP_CREDIT = {"name": "GTAVIMap by jeanropke", "text": "Maps, collectibles and pictures",
                    "url": GTAVIMAP}
 
 
 GTAIVMAP_CREDIT = {"name": "GTAIVMap by jeanropke",
-                   "text": "Collectables, activities, missions, marker icons and pictures, used with permission",
+                   "text": "Collectables, activities, missions, marker icons and pictures",
                    "url": GTAIVMAP}
 
 
-GTAVMAP_CREDIT_V = {"name": "GTAVMap by jeanropke", "text": "Collectibles, missions, activities and marker icons, used with permission",
+GTAVMAP_CREDIT_V = {"name": "GTAVMap by jeanropke", "text": "Collectibles, missions, activities and marker icons",
                     "url": GTAVMAP}
 
 

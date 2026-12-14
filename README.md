@@ -67,10 +67,10 @@ the GTA IV and GTA V map files from gtadb.org's tiles and publishes them as the 
 ## Credits
 
 - **Inspired by [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke.** Its GTA VI maps, collectibles, marker
-  icons and pictures are used with permission.
+  icons and pictures come from it.
 - **[GTAIVMap](https://jeanropke.github.io/GTAIVMap/) and [GTAVMap](https://jeanropke.github.io/GTAVMap/) by
   jeanropke:** the GTA IV, The Lost and Damned, The Ballad of Gay Tony and GTA V collectibles, activities, missions,
-  checklists, marker icons and pictures, used with permission.
+  checklists, marker icons and pictures.
 - **[gtadb.org](https://gtadb.org/):** landmarks of GTA IV, V and VI, and the GTA IV and GTA V map tiles, CC BY 4.0,
   gtadb.org and all contributors.
 - Built with [MapLibre Native](https://github.com/maplibre/maplibre-native) and the libraries in

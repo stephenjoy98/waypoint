@@ -9,7 +9,7 @@ import kotlin.math.sinh
 
 /**
  * One game: its maps, how game coordinates sit on them, and the things to find. Packs are bundled in
- * assets/packs/<id>/pack.json, written by tools/build_packs.py from GTAVIMap (with permission) and gtadb.org.
+ * assets/packs/<id>/pack.json, written by tools/build_packs.py from jeanropke's maps and gtadb.org.
  */
 class MapPack(
     val id: String,

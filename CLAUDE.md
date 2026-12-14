@@ -47,9 +47,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 
 - **jeanropke (GTAVIMap) gave permission** (user, 2026-12-13) to use its maps, data and pictures; credit as
   "Inspired by GTAVIMap by jeanropke" linking https://jeanropke.github.io/GTAVIMap/.
-- **jeanropke also gave permission for GTAIVMap and GTAVMap** (user, 2026-12-14). The About page credits all three
-  without "used with permission" (user, 2026-12-14: not wanted there); README, NOTICE and THIRD_PARTY_NOTICES keep
-  the licence terms.
+- **jeanropke also gave permission for GTAIVMap and GTAVMap** (user, 2026-12-14). Credit all three
+  by name, with no "used with permission" anywhere: About, README, NOTICE, THIRD_PARTY_NOTICES, pack credits, code
+  (user, 2026-12-14). The permission itself is recorded only here.
 - **gtadb.org**: credit it (user). Its data, photos and tiles are CC BY 4.0, "gtadb.org and all contributors"; its
   readme asks **not to fetch live data or media from gtadb.org** but to use https://github.com/rolux/gtadb.org (so
   the app never calls gtadb.org; landmarks are bundled, GTA IV/V tiles are repacked into this repo's release).
