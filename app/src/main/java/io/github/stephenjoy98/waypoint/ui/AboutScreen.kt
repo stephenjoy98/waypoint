@@ -69,9 +69,10 @@ import io.github.stephenjoy98.common.about.*
 /** Everything Waypoint currently does. Keep this in step with every release (see CLAUDE.md). */
 private val FEATURES = listOf(
     R.drawable.ic_map to "Game maps you can zoom and pan: GTA VI's Leonida by day or night, GTA V's satellite and road maps, and GTA IV's Liberty City",
-    R.drawable.ic_place to "Every collectible and place as a pin: 2,500 GTA VI collectibles in 68 collections with GTAVIMap's own icons, and thousands of landmarks in GTA IV, V and VI",
+    R.drawable.ic_place to "Every collectible and place as a pin, with the icons of jeanropke's maps: GTA VI, GTA V, GTA IV, The Lost and Damned and The Ballad of Gay Tony, and thousands of landmarks",
     R.drawable.ic_check_circle to "Tick things off as you find them: from the pin's sheet, with a long-press on the pin, or from a collection's list",
-    R.drawable.ic_image to "Each GTA VI collectible's sheet shows a picture of where it is, what it is, and the nearest one you haven't found",
+    R.drawable.ic_checklist to "Checklists for pins with several things to do: a contact's missions, a friend's activities, a mission's parts",
+    R.drawable.ic_image to "A collectible's sheet shows a picture of where it is (GTA VI and IV), what it is, and the nearest one you haven't found",
     R.drawable.ic_checklist to "Collections: how much you've found in each game and each collection, and which collections are complete",
     R.drawable.ic_layers to "Choose what the map shows, collection by collection, and whether found items stay on it",
     R.drawable.ic_search to "Search a game's items and places by name",
@@ -154,6 +155,12 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     )
                     LinkRow(R.drawable.ic_favorite, "Inspired by GTAVIMap", "by jeanropke · GTA VI maps, collectibles and pictures, used with permission") {
                         browse("https://jeanropke.github.io/GTAVIMap/")
+                    }
+                    LinkRow(R.drawable.ic_sports_esports, "GTAIVMap", "by jeanropke · GTA IV and its episodes: collectibles, missions, icons and pictures, used with permission") {
+                        browse("https://jeanropke.github.io/GTAIVMap/")
+                    }
+                    LinkRow(R.drawable.ic_sports_esports, "GTAVMap", "by jeanropke · GTA V: collectibles, missions and icons, used with permission") {
+                        browse("https://jeanropke.github.io/GTAVMap/")
                     }
                     LinkRow(R.drawable.ic_public, "gtadb.org", "Landmarks, and the GTA IV and GTA V maps · CC BY 4.0, gtadb.org and all contributors") {
                         browse("https://gtadb.org/")

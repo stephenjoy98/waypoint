@@ -69,7 +69,7 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection
             for (section in pack.sections) {
                 item(key = "s:" + section.id) { SectionHeader(section.name, Modifier.padding(start = 16.dp)) }
                 itemsIndexed(section.collections, key = { _, c -> c.id }) { i, col ->
-                    CollectionTile(col, col.items.count { it.key in collected }, i, section.collections.size) { onOpen(col) }
+                    CollectionTile(col, col.found(collected), i, section.collections.size) { onOpen(col) }
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
@@ -79,9 +79,10 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection
 
 @Composable
 private fun OverallCard(pack: MapPack, counted: List<Collection>, collected: Set<String>, someHidden: Boolean) {
-    val total = counted.sumOf { it.items.size }
-    val done = counted.sumOf { c -> c.items.count { it.key in collected } }
-    val complete = counted.count { c -> c.items.isNotEmpty() && c.items.all { it.key in collected } }
+    val keys = remember(counted) { counted.flatMapTo(HashSet()) { it.keys } }
+    val total = keys.size
+    val done = keys.count { it in collected }
+    val complete = counted.count { c -> c.total > 0 && c.found(collected) == c.total }
     Surface(
         shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -134,17 +135,17 @@ private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, o
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(col.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("$done / ${col.items.size}", style = MaterialTheme.typography.labelLarge,
+                    Text("$done / ${col.total}", style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     LinearProgressIndicator(
-                        progress = { if (col.items.isEmpty()) 0f else done.toFloat() / col.items.size },
+                        progress = { if (col.total == 0) 0f else done.toFloat() / col.total },
                         modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
                         trackColor = MaterialTheme.colorScheme.outlineVariant,
                         drawStopIndicator = {},
                     )
-                    if (done == col.items.size && done > 0) {
+                    if (done == col.total && done > 0) {
                         MaterialIcon(R.drawable.ic_check_circle, "Complete", Modifier.padding(start = 8.dp).size(20.dp), DONE_GREEN)
                     }
                 }
@@ -159,7 +160,7 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
-    val done = col.items.count { it.key in collected }
+    val done = col.found(collected)
     PageScaffold(col.name, onBack, actions = {
         TipIconButton(R.drawable.ic_check_circle, "Tick them all", { confirmAll = true })
         TipIconButton(R.drawable.ic_undo, "Un-tick them all", { confirmAll = false })
@@ -167,22 +168,22 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {
                 Text(
-                    "$done of ${col.items.size} found · tap one to see it on the map",
+                    "$done of ${col.total} found · tap one to see it on the map",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 )
             }
-            items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.key in collected) { onShow(item) } }
+            items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
     confirmAll?.let { tick ->
         WideAlertDialog(
             onDismiss = { confirmAll = null },
-            title = if (tick) "Tick off all ${col.items.size}?" else "Un-tick all ${col.items.size}?",
+            title = if (tick) "Tick off all ${col.total}?" else "Un-tick all ${col.total}?",
             text = { Text(if (tick) "Every ${col.name.lowercase()} will be marked as found." else "Every ${col.name.lowercase()} will be marked as not found.") },
             confirm = {
-                TextButton(onClick = { Progress.setAll(pack.id, col.items.map { it.key }, tick); confirmAll = null }) {
+                TextButton(onClick = { Progress.setAll(pack.id, col.keys, tick); confirmAll = null }) {
                     Text(if (tick) "Tick all" else "Un-tick all")
                 }
             },

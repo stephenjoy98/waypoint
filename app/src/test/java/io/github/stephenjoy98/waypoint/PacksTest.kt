@@ -47,11 +47,44 @@ class PacksTest {
         val flamingo = six.item("flamingo_001")!!
         assertEquals("native_cocaine_flamingos", flamingo.collectionId)
         assertEquals("https://map-tiles.b-cdn.net/media/gtavi/flamingo_001.webp", six.pictureUrl(flamingo))
-        for (id in listOf("gta5", "gta4")) {
+        for (id in listOf("gta5", "gta4", "gta4-tlad", "gta4-tbogt")) {
             val p = pack(id)
             assertTrue(p.items.size > 2000)
             assertEquals(p.items.size, p.items.map { it.key }.toSet().size)
         }
+    }
+
+    /** The counts GTAIVMap and GTAVMap show in their sidebars: checklist entries, shared ones once. */
+    @Test
+    fun countsMatchTheSites() {
+        fun counts(id: String) = pack(id).sections.associate { s -> s.id to s.collections.flatMapTo(HashSet()) { it.keys }.size }
+        val iv = counts("gta4")
+        assertEquals(264, iv["collectables"]); assertEquals(125, iv["activities"])
+        assertEquals(91, iv["missions"]); assertEquals(37, iv["entertainment"])
+        val tlad = counts("gta4-tlad")
+        assertEquals(100, tlad["collectables"]); assertEquals(56, tlad["activities"])
+        assertEquals(22, tlad["missions"]); assertEquals(14, tlad["entertainment"])
+        val tbogt = counts("gta4-tbogt")
+        assertEquals(100, tbogt["collectables"]); assertEquals(62, tbogt["activities"])
+        assertEquals(26, tbogt["missions"]); assertEquals(25, tbogt["entertainment"])
+        assertEquals(377, counts("gta5")["collectables"])
+    }
+
+    @Test
+    fun checklistsTickByKey() {
+        val five = pack("gta5")
+        val tonya = five.items.first { it.checks.any { g -> g.entries.size == 3 } }
+        assertEquals(3, tonya.keys.size)
+        assertTrue(tonya.hasChecklist)
+        assertEquals(2, tonya.found(tonya.keys.take(2).toSet()))
+        assertTrue(!tonya.done(tonya.keys.take(2).toSet()))
+        assertTrue(tonya.done(tonya.keys.toSet()))
+        // A plain collectible counts itself.
+        val scrap = five.collection("letter_scraps")!!.items.first()
+        assertEquals(listOf(scrap.key), scrap.keys)
+        assertTrue(!scrap.hasChecklist)
+        assertEquals(50, five.collection("letter_scraps")!!.total)
+        assertTrue(pack("gta4").collections.first { it.blip != null }.anchorBottom)
     }
 
     @Test

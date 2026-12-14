@@ -32,12 +32,17 @@ A pack is `assets/packs/<id>/pack.json`:
   is the whole world, gtadb zoom z = web zoom z + 2. `Projection.toLngLat` gives MapLibre longitude/latitude.
 - `sections` → `collections` (id, name, icon = an app-common `ic_*` name, colour, shown by default, optional `blip` =
   its own marker picture in the pack folder, e.g. GTAVIMap's for GTA VI, drawn instead of icon and colour) → `items`
-  `[key, x, y, title, description, picture]`. Item keys are unique in a pack and are what progress remembers, so
-  they must never change for an item (GTAVIMap's marker keys and gtadb's `L<n>` ids are stable).
+  `[key, x, y, title, description, picture, checks?]`; `anchor: "bottom"` when the blip is a pin whose point is its
+  tip (GTAIVMap's). Item keys are unique in a pack. Progress remembers an item's own key, or, when it has `checks`
+  (`[[heading or null, [[key, label], …]], …]`: a contact's missions, a friend's activities), the keys of its
+  checklist; those can be shared between items (one friend at several diners) and every count takes each key once
+  (`Item.keys`, `Collection.keys`, `MapPack.keys`), which gives the sites' own numbers. Keys must never change
+  (GTAVIMap's and GTAIVMap's marker keys, GTAVMap's mission keys and gtadb's `L<n>` ids are stable).
 - `credits` shown on item sheets; `pictureBase` + an item's picture is its picture URL.
 
-`tools/build_packs.py --items --gtadb <checkout>` rebuilds the three bundled packs from GTAVIMap's public data (with
-its author's permission) and a checkout of gtadb.org's repository (CC BY 4.0; gtadb asks not to fetch from its
+`tools/build_packs.py --items --gtadb <checkout>` rebuilds the five bundled packs (GTA VI, V, IV, The Lost and
+Damned, The Ballad of Gay Tony) from the public data of GTAVIMap, GTAVMap and GTAIVMap (with their author's
+permission; GTAIVMap's game modes become one pack each) and a checkout of gtadb.org's repository (CC BY 4.0; gtadb asks not to fetch from its
 live site). `--tiles` repacks gtadb's GTA IV and GTA V tiles into PMTiles; the **Map files** workflow does that in CI
 and publishes them as the `maps-1` release that the packs point to. A new game: add a `yield` in `packs()`, an id in
 `Packs.IDS`, its icons in app-common, rebuild, and bump the minor version.

@@ -8,7 +8,8 @@ the code, CHANGELOG.md every release.
 
 **Waypoint** (name and repo by the user, 2026-12-13): an Android app that tracks what you've found in games, on the
 game's map, with progress on the phone and an optional Google backup. Built as a **foundation for several games**:
-each game is a *map pack*. Packs: GTA VI (Leonida), GTA V, GTA IV.
+each game is a *map pack*. Packs: GTA VI (Leonida), GTA V, GTA IV, GTA IV: The Lost and Damned, GTA IV: The Ballad
+of Gay Tony (the episodes are separate packs, each its own progress, like their saves).
 
 - **The shared rules live in [app-common](https://github.com/stephenjoy98/app-common)** (its README.md and CLAUDE.md;
   user, 2026-12-13: "Use app-common repo for all instructions"): theme, Gmail-style settings tiles, About parts,
@@ -20,7 +21,7 @@ each game is a *map pack*. Packs: GTA VI (Leonida), GTA V, GTA IV.
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.0.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.2.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -31,7 +32,16 @@ each game is a *map pack*. Packs: GTA VI (Leonida), GTA V, GTA IV.
   `build_packs.py` reads the site's blip table from its script (found by shape, the names are minified), composes
   each like the site (background tile tinted by brightness, black sprite, 96 px) into `assets/packs/gta6/blips/` and
   sets the collection's `"blip"`; the app draws it for pins (34 dp; found = greyed + green tick), badges and tiles.
-  Material icon + colour stays the fallback (GTA IV/V landmarks).
+  Material icon + colour stays the fallback (landmarks).
+- **GTA IV + episodes from GTAIVMap, GTA V from GTAVMap** (owner, 2026-12-14; both by jeanropke). GTAIVMap:
+  `data/datasets.json` datasets with mode base/tlad/tbogt; a mode shows base + its own datasets, filtered by the
+  group's/marker's `modes` and `excludeModes`; kept types collectables, activities, missions, entertainment (pickups,
+  locations, services are not counted on the site and are skipped). Its pins are 72x92 teardrops cut from
+  `images/markers-base.png` (colour order in `GtaIvMap.COLOURS`) with the 60 px icon at (6,10), anchored at the
+  bottom. Pictures: `https://jeanropke.b-cdn.net/assets/maps/gta4/` + screenshot. GTAVMap: `data/story/*.json`
+  groups with `collectible: true` only, icons `images/icons/<icon>.png` tinted by a HUD colour index (the site's
+  `#..`-list in its script, found by shape) on a dark disc. Both use game units like gtadb (checked on landmarks).
+  Checklists (`checks`) count like the sites: unique keys; the tests check the sites' counts.
 
 ## Credits and permissions (must stay in README, NOTICE, THIRD_PARTY_NOTICES and About)
 

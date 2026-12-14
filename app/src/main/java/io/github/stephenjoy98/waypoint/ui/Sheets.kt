@@ -77,7 +77,7 @@ fun CollectionBadge(collection: Collection, size: Int = 40) {
 /** The nearest item of [item]'s collection that isn't ticked off yet. */
 fun nextNearby(pack: MapPack, item: Item, collected: Set<String>): Item? {
     val col = pack.collection(item.collectionId) ?: return null
-    return col.items.filter { it.key != item.key && it.key !in collected }
+    return col.items.filter { it.key != item.key && !it.done(collected) }
         .minByOrNull { (it.x - item.x) * (it.x - item.x) + (it.y - item.y) * (it.y - item.y) }
 }
 
@@ -88,8 +88,8 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val col = pack.collection(item.collectionId) ?: return
-    val done = item.key in collected
-    val found = col.items.count { it.key in collected }
+    val done = item.done(collected)
+    val found = col.found(collected)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             pack.pictureUrl(item)?.let { url ->
@@ -101,7 +101,7 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     Text(item.title, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "${col.name} · $found of ${col.items.size} found",
+                        "${col.name} · $found of ${col.total} found",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -109,16 +109,17 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
             item.description?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
             }
+            if (item.hasChecklist) Checklist(pack, item, collected)
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (done) {
-                    OutlinedButton(onClick = { Progress.set(pack.id, item.key, false) }) {
+                    OutlinedButton(onClick = { Progress.setAll(pack.id, item.keys, false) }) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
-                        Text("Found", Modifier.padding(start = 8.dp))
+                        Text(if (item.hasChecklist) "All done" else "Found", Modifier.padding(start = 8.dp))
                     }
                 } else {
-                    Button(onClick = { Progress.set(pack.id, item.key, true) }) {
+                    Button(onClick = { Progress.setAll(pack.id, item.keys, true) }) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
-                        Text("Mark found", Modifier.padding(start = 8.dp))
+                        Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
                     }
                 }
                 val next = nextNearby(pack, item, collected)
@@ -128,7 +129,12 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
                 }
             }
             Text(
-                if (done) "Tap Found to un-tick it." else "Long-press a pin on the map to tick it off without opening it.",
+                when {
+                    done && item.hasChecklist -> "Tap All done to un-tick everything here."
+                    done -> "Tap Found to un-tick it."
+                    item.hasChecklist -> "Long-press a pin on the map to tick off everything it has."
+                    else -> "Long-press a pin on the map to tick it off without opening it."
+                },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 12.dp),
             )
@@ -149,12 +155,18 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
 fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val marks by Progress.marks.collectAsStateWithLifecycle()
+    val hidden by Prefs.hidden.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             Text("Your games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, bottom = 16.dp))
             val packs = remember { Packs.all(context) }
             packs.forEachIndexed { i, p ->
-                val found = Progress.collected(marks, p.id).count { p.item(it) != null }
+                // As on the map and in Collections: what the shown collections have (landmarks are hidden by default).
+                val keys = remember(hidden, p.id) {
+                    p.collections.filter { Prefs.isVisible(hidden, p.id, it.id, it.visibleByDefault) }.ifEmpty { p.collections }
+                        .flatMapTo(HashSet()) { it.keys }
+                }
+                val found = Progress.collected(marks, p.id).count { it in keys }
                 val selected = p.id == current
                 Surface(
                     shape = tileShape(i, packs.size),
@@ -175,12 +187,12 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
                             )
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 LinearProgressIndicator(
-                                    progress = { if (p.items.isEmpty()) 0f else found.toFloat() / p.items.size },
+                                    progress = { if (keys.isEmpty()) 0f else found.toFloat() / keys.size },
                                     modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
                                     trackColor = MaterialTheme.colorScheme.outlineVariant,
                                     drawStopIndicator = {},
                                 )
-                                Text("%,d / %,d".format(found, p.items.size), style = MaterialTheme.typography.labelMedium,
+                                Text("%,d / %,d".format(found, keys.size), style = MaterialTheme.typography.labelMedium,
                                     modifier = Modifier.padding(start = 12.dp))
                             }
                         }
@@ -245,7 +257,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                         CollectionBadge(col, 32)
                         Column(Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(col.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${col.items.count { it.key in collected }} of ${col.items.size} found",
+                            Text("${col.found(collected)} of ${col.total} found",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(checked = on, onCheckedChange = { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) })
@@ -268,7 +280,10 @@ fun SearchScreen(pack: MapPack, onBack: () -> Unit, onPick: (Item) -> Unit) {
         if (q.length < 2) emptyList()
         else pack.collections.flatMap { c ->
             val colHit = c.name.contains(q, true)
-            c.items.filter { colHit || it.title.contains(q, true) || it.description?.contains(q, true) == true }.map { c to it }
+            c.items.filter { item ->
+                colHit || item.title.contains(q, true) || item.description?.contains(q, true) == true ||
+                    item.checks.any { g -> g.entries.any { it.label.contains(q, true) } }
+            }.map { c to it }
         }.take(300)
     }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -298,7 +313,7 @@ fun SearchScreen(pack: MapPack, onBack: () -> Unit, onPick: (Item) -> Unit) {
                 }
             }
             items(results, key = { it.second.key }) { (col, item) ->
-                ItemRow(pack, col, item, item.key in collected, showCollection = true) { onPick(item) }
+                ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
             }
         }
     }
@@ -314,12 +329,43 @@ fun ItemRow(pack: MapPack, col: Collection, item: Item, done: Boolean, showColle
         CollectionBadge(col, 36)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = if (showCollection) col.name else item.description
+            val sub = if (showCollection) col.name else item.description ?: item.checks.takeIf { item.hasChecklist }
+                ?.flatMap { g -> g.entries.map { it.label } }?.distinct()?.joinToString(" · ")
             sub?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        androidx.compose.material3.Checkbox(checked = done, onCheckedChange = { Progress.set(pack.id, item.key, it) })
+        androidx.compose.material3.Checkbox(checked = done, onCheckedChange = { Progress.setAll(pack.id, item.keys, it) })
+    }
+}
+
+/**
+ * An item's checklist (a contact's missions, a friend's activities, a mission's parts): a tick box for each, under
+ * its heading if it has one. A key shared with other items (the same friend at another diner) is ticked there too.
+ */
+@Composable
+private fun Checklist(pack: MapPack, item: Item, collected: Set<String>) {
+    Column(Modifier.padding(top = 12.dp)) {
+        Text(
+            "${item.found(collected)} of ${item.keys.size} done",
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        )
+        val seen = HashSet<String>()
+        item.checks.forEach { g ->
+            g.label?.let {
+                Text(it, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+            }
+            g.entries.filter { seen.add(it.key) }.forEach { c ->
+                val on = c.key in collected
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Progress.set(pack.id, c.key, !on) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { Progress.set(pack.id, c.key, it) })
+                    Text(c.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                }
+            }
+        }
     }
 }

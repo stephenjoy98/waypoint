@@ -208,7 +208,8 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         focus = Focus(pack.id, item.key)
     }
 
-    fun toggle(item: Item) = Progress.set(pack.id, item.key, !Progress.isCollected(pack.id, item.key))
+    fun toggle(item: Item) =
+        Progress.setAll(pack.id, item.keys, !item.keys.all { Progress.isCollected(pack.id, it) })
 
     LaunchedEffect(requested) {
         if (requested == MainActivity.OPEN_UPDATES) {

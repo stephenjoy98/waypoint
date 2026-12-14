@@ -4,6 +4,27 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- **GTA IV's collectibles, from GTAIVMap by jeanropke**: 517 things to tick off in 42 collections (pigeons, stunt
+  jumps, friends' activities, missions, entertainment and more), with the site's pins and pictures of where they
+  are.
+- **The Lost and Damned and The Ballad of Gay Tony** as games of their own, each with its own progress: 192 and 213
+  things to tick off (seagulls, gang wars, bike races, base jumps, drug wars, club management, missions…).
+- **GTA V's collectibles, from GTAVMap by jeanropke**: 681 things to tick off in 103 collections (letter scraps,
+  spaceship parts, nuclear waste, monkey mosaics, under the bridges, story missions, strangers and freaks, random
+  events, activities and more), with the site's icons in their game colours.
+- **Checklists**: a pin with several things to do (a contact's missions, a friend's activities, a mission's parts)
+  shows a tick box for each, and counts as found once they're all ticked. Search finds mission names too.
+
+### Changed
+
+- Counts take each thing to tick off once, as GTAIVMap and GTAVMap count them, so the numbers match the sites.
+- GTA V's landmarks are hidden at first, as in the other games; turn them on in the map's filters.
+- The game picker scrolls, and its counts follow what the map shows, as the Collections page does.
+
 ## [1.1.0] - 2026-12-13
 
 ### Changed
