@@ -204,7 +204,7 @@ def landmarks(gtadb, version):
         items.append([f"gtadb_{lid}", r1(x), r1(y), name, real and f"Real world: {real}", None])
     icon, color = LANDMARK_STYLE
     return {"id": "landmarks", "name": "Places", "collections": [
-        {"id": "gtadb_landmarks", "name": "Landmarks", "icon": icon, "color": color, "visible": version == 5,
+        {"id": "gtadb_landmarks", "name": "Landmarks", "icon": icon, "color": color, "visible": False,
          "items": items}]}
 
 

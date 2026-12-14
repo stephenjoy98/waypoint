@@ -155,12 +155,18 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
 fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val marks by Progress.marks.collectAsStateWithLifecycle()
+    val hidden by Prefs.hidden.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             Text("Your games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, bottom = 16.dp))
             val packs = remember { Packs.all(context) }
             packs.forEachIndexed { i, p ->
-                val found = Progress.collected(marks, p.id).count { it in p.keys }
+                // As on the map and in Collections: what the shown collections have (landmarks are hidden by default).
+                val keys = remember(hidden, p.id) {
+                    p.collections.filter { Prefs.isVisible(hidden, p.id, it.id, it.visibleByDefault) }.ifEmpty { p.collections }
+                        .flatMapTo(HashSet()) { it.keys }
+                }
+                val found = Progress.collected(marks, p.id).count { it in keys }
                 val selected = p.id == current
                 Surface(
                     shape = tileShape(i, packs.size),
@@ -181,12 +187,12 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
                             )
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 LinearProgressIndicator(
-                                    progress = { if (p.keys.isEmpty()) 0f else found.toFloat() / p.keys.size },
+                                    progress = { if (keys.isEmpty()) 0f else found.toFloat() / keys.size },
                                     modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
                                     trackColor = MaterialTheme.colorScheme.outlineVariant,
                                     drawStopIndicator = {},
                                 )
-                                Text("%,d / %,d".format(found, p.keys.size), style = MaterialTheme.typography.labelMedium,
+                                Text("%,d / %,d".format(found, keys.size), style = MaterialTheme.typography.labelMedium,
                                     modifier = Modifier.padding(start = 12.dp))
                             }
                         }

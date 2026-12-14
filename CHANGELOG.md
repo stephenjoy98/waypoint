@@ -22,6 +22,8 @@ Everything that changes in Waypoint, newest first. The format follows
 ### Changed
 
 - Counts take each thing to tick off once, as GTAIVMap and GTAVMap count them, so the numbers match the sites.
+- GTA V's landmarks are hidden at first, as in the other games; turn them on in the map's filters.
+- The game picker scrolls, and its counts follow what the map shows, as the Collections page does.
 
 ## [1.1.0] - 2026-12-13
 
