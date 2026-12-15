@@ -217,6 +217,11 @@ shot 10-collections 3
 tap_scrolling text "Cocaine Flamingos"
 shot 11-collection 3
 back
+tap_scrolling text "Standout vehicles"
+shot 11b-standout-vehicles 3
+adb shell input swipe 540 1800 540 300 600
+shot 11c-standout-vehicles-scrolled 2
+back
 tap_scrolling text "Landmarks"
 shot 12-collection-landmarks 3
 back

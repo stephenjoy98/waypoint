@@ -57,6 +57,7 @@ class MapPack(
                             blip = c.optString("blip").takeIf { it.isNotEmpty() }?.let { "packs/${json.getString("id")}/$it" },
                             visibleByDefault = c.optBoolean("visible", true),
                             anchorBottom = c.optString("anchor") == "bottom",
+                            description = c.optStringOrNull("desc"),
                             items = c.getJSONArray("items").arrays().map { a ->
                                 Item(
                                     key = a.getString(0),
@@ -69,6 +70,7 @@ class MapPack(
                                     checks = a.optJSONArray(6)?.arrays()?.map { g ->
                                         CheckGroup(g.optStringOrNull(0), g.getJSONArray(1).arrays().map { Check(it.getString(0), it.getString(1)) })
                                     }.orEmpty(),
+                                    group = a.optJSONArray(7)?.let { g -> (0 until g.length()).map { g.getString(it) } }.orEmpty(),
                                 )
                             },
                         )
@@ -121,6 +123,8 @@ class Collection(
     val blip: String? = null,
     /** The marker's point is the bottom middle of its picture (a pin), not its centre. */
     val anchorBottom: Boolean = false,
+    /** A line or two about what these are, shown under the collection's name; null when the pack has none. */
+    val description: String? = null,
 ) {
     /** The progress keys counted for this collection, once each. */
     val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
@@ -128,6 +132,38 @@ class Collection(
     /** How many of [keys] are in [collected]. */
     fun found(collected: Set<String>): Int = keys.count { it in collected }
     val total: Int get() = keys.size
+
+    /** How rare these are, by how many there are to find. */
+    val rarity: Rarity get() = Rarity.of(total)
+
+    /**
+     * The items by type, then sub-type ([Item.group]), in the pack's order; empty when the items have no groups.
+     * Items without a group of their own go in an "Other" group at the end.
+     */
+    val groups: List<ItemGroup> by lazy {
+        if (items.none { it.group.isNotEmpty() }) return@lazy emptyList()
+        items.groupBy { it.group.firstOrNull() ?: "Other" }.map { (type, inType) ->
+            val subs = inType.groupBy { it.group.getOrNull(1) }
+            ItemGroup(type, inType, if (subs.size > 1 || subs.keys.single() != null) {
+                subs.map { (sub, inSub) -> ItemGroup(sub ?: "Other", inSub) }
+            } else emptyList())
+        }
+    }
+}
+
+/** How rare a collection's things are: fewer to find, rarer. */
+enum class Rarity(val label: String, val most: Int) {
+    VERY_RARE("Very rare", 10), RARE("Rare", 30), UNCOMMON("Uncommon", 100), COMMON("Common", Int.MAX_VALUE);
+
+    companion object {
+        fun of(count: Int): Rarity = entries.first { count <= it.most }
+    }
+}
+
+/** A type or sub-type of a collection's items (Cars, then Muscle cars), with its own progress. */
+class ItemGroup(val name: String, val items: List<Item>, val subgroups: List<ItemGroup> = emptyList()) {
+    val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
+    fun found(collected: Set<String>): Int = keys.count { it in collected }
 }
 
 /** Collections' marker pictures, read from the app's assets once. */
@@ -156,6 +192,8 @@ class Item(
     val description: String?,
     val picture: String?,
     val checks: List<CheckGroup> = emptyList(),
+    /** Its type and maybe sub-type in its collection, as ["Cars", "Muscle cars"]; empty when not grouped. */
+    val group: List<String> = emptyList(),
 ) {
     val keys: List<String> = if (checks.isEmpty()) listOf(key) else checks.flatMap { g -> g.entries.map { it.key } }.distinct()
 

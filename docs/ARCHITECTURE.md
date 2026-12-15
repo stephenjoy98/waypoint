@@ -33,8 +33,10 @@ A pack is `assets/packs/<id>/pack.json`:
   units placed in zoom-8 tiles from an origin tile; `square` (gtadb.org): a 32768-unit square centred on (0, 0) that
   is the whole world, gtadb zoom z = web zoom z + 2. `Projection.toLngLat` gives MapLibre longitude/latitude.
 - `sections` → `collections` (id, name, icon = an app-common `ic_*` name, colour, shown by default, optional `blip` =
-  its own marker picture in the pack folder, e.g. GTAVIMap's for GTA VI, drawn instead of icon and colour) → `items`
-  `[key, x, y, title, description, picture, checks?]` (picture: a path under the pack's `pictureBase`, or a full `https://` URL, as GTABase's); `anchor: "bottom"` when the blip is a pin whose point is its
+  its own marker picture in the pack folder, e.g. GTAVIMap's for GTA VI, drawn instead of icon and colour; optional
+  `desc`, shown on its page with a rarity worked out from how many there are, `Collection.rarity`) → `items`
+  `[key, x, y, title, description, picture, checks?, group?]` (`checks` may be null when there is a `group`:
+  `["Cars", "Muscle cars"]`, its type and sub-type; `Collection.groups` sorts the page by them, with progress for each) (picture: a path under the pack's `pictureBase`, or a full `https://` URL, as GTABase's); `anchor: "bottom"` when the blip is a pin whose point is its
   tip (GTAIVMap's). Item keys are unique in a pack. Progress remembers an item's own key, or, when it has `checks`
   (`[[heading or null, [[key, label], …]], …]`: a contact's missions, a friend's activities), the keys of its
   checklist; those can be shared between items (one friend at several diners) and every count takes each key once
@@ -47,7 +49,9 @@ Damned, The Ballad of Gay Tony) from the public data of GTAVIMap, GTAVMap and GT
 (GTAIVMap's game modes become one pack each) and a checkout of gtadb.org's repository (CC BY 4.0; gtadb asks not to fetch from its
 live site). `--tiles` repacks gtadb's GTA IV and GTA V tiles into PMTiles; the **Map files** workflow does that in CI
 and publishes them as the `maps-1` release that the packs point to. A new game: add a `yield` in `packs()`, an id in
-`Packs.IDS`, its icons in app-common, rebuild, and bump the minor version.
+`Packs.IDS`, its icons in app-common, rebuild, and bump the minor version. Collection descriptions are the sites'
+own (`base.<id>.desc`) or `DESCRIPTIONS` in the script; standout vehicles' types come from their GTABase pages'
+"Vehicle Class", kept in `tools/data/gtabase-vehicle-classes.json` so a rebuild only reads the pages of new ones.
 
 ## Progress and backup
 

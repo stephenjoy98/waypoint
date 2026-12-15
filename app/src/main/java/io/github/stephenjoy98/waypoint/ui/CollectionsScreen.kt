@@ -40,6 +40,7 @@ import io.github.stephenjoy98.waypoint.data.Prefs
 import io.github.stephenjoy98.waypoint.pack.Collection
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.Rarity
 import io.github.stephenjoy98.waypoint.progress.Progress
 
 private val DONE_GREEN = Color(0xFF81C784)
@@ -67,7 +68,10 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item { OverallCard(pack, counted, collected, counted.size < pack.collections.size) }
             for (section in pack.sections) {
-                item(key = "s:" + section.id) { SectionHeader(section.name, Modifier.padding(start = 16.dp)) }
+                item(key = "s:" + section.id) {
+                    val keys = remember(section) { section.collections.flatMapTo(HashSet()) { it.keys } }
+                    ProgressHeader(section.name, keys.count { it in collected }, keys.size, Modifier.padding(start = 16.dp))
+                }
                 itemsIndexed(section.collections, key = { _, c -> c.id }) { i, col ->
                     CollectionTile(col, col.found(collected), i, section.collections.size) { onOpen(col) }
                 }
@@ -154,7 +158,95 @@ private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, o
     }
 }
 
-/** One collection: its items with tick boxes; tapping one shows it on the map. */
+/**
+ * A heading with how much of it is found: its name and "done / total" over a thin bar. For the sections of the
+ * Collections tab and the types of a grouped collection ([small] for its sub-types).
+ */
+@Composable
+private fun ProgressHeader(title: String, done: Int, total: Int, modifier: Modifier = Modifier, small: Boolean = false) {
+    Column(modifier.padding(start = 16.dp, end = 16.dp, top = if (small) 12.dp else 20.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = if (small) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
+                color = if (small) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            )
+            if (done == total && total > 0) {
+                MaterialIcon(R.drawable.ic_check_circle, "Complete", Modifier.padding(end = 6.dp).size(16.dp), DONE_GREEN)
+            }
+            Text("$done / $total", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LinearProgressIndicator(
+            progress = { if (total == 0) 0f else done.toFloat() / total },
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(if (small) 3.dp else 4.dp).clip(RoundedCornerShape(2.dp)),
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            drawStopIndicator = {},
+        )
+    }
+}
+
+/** The top of a collection's page: what they are, how rare, and how many are found. */
+@Composable
+private fun CollectionHeader(col: Collection, done: Int) {
+    Surface(
+        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CollectionBadge(col, 48)
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text("$done of ${col.total} found", style = MaterialTheme.typography.titleMedium)
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RarityChip(col.rarity)
+                        Text(
+                            "${col.total} to find", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+                if (done == col.total && done > 0) {
+                    MaterialIcon(R.drawable.ic_check_circle, "Complete", Modifier.size(24.dp), DONE_GREEN)
+                }
+            }
+            col.description?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 14.dp))
+            }
+            LinearProgressIndicator(
+                progress = { if (col.total == 0) 0f else done.toFloat() / col.total },
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
+                drawStopIndicator = {},
+            )
+            Text(
+                "Tap one to see it on the map", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+/** A small pill with how rare a collection is: the rarer, the warmer its colour. */
+@Composable
+private fun RarityChip(rarity: Rarity) {
+    val color = when (rarity) {
+        Rarity.VERY_RARE -> Color(0xFFFFB74D)
+        Rarity.RARE -> Color(0xFFBA68C8)
+        Rarity.UNCOMMON -> Color(0xFF64B5F6)
+        Rarity.COMMON -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.16f)) {
+        Row(Modifier.padding(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            MaterialIcon(R.drawable.ic_diamond, null, Modifier.size(14.dp), color)
+            Text(rarity.label, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+/**
+ * One collection: what it is, then its items with tick boxes, by type and sub-type when it has them (standout
+ * vehicles: Cars, then Muscle cars…), each with its own progress. Tapping an item shows it on the map.
+ */
 @Composable
 fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow: (Item) -> Unit) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
@@ -166,14 +258,22 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
         TipIconButton(R.drawable.ic_undo, "Un-tick them all", { confirmAll = false })
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            item {
-                Text(
-                    "$done of ${col.total} found · tap one to see it on the map",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                )
+            item(key = "header") { CollectionHeader(col, done) }
+            if (col.groups.isEmpty()) {
+                items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+            } else {
+                for (type in col.groups) {
+                    item(key = "g:" + type.name) { ProgressHeader(type.name, type.found(collected), type.keys.size) }
+                    for (sub in type.subgroups.ifEmpty { listOf(type) }) {
+                        if (sub !== type) {
+                            item(key = "g:" + type.name + "/" + sub.name) {
+                                ProgressHeader(sub.name, sub.found(collected), sub.keys.size, Modifier.padding(start = 8.dp), small = true)
+                            }
+                        }
+                        items(sub.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+                    }
+                }
             }
-            items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }

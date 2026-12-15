@@ -4,6 +4,19 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-15
+
+### Added
+
+- **Standout vehicles by type**: Cars, Motorcycles and bicycles, Boats and Aircraft, then by kind (Supercars, Sports
+  cars, Muscle cars, Coupes, Sedans, SUVs, Pickup trucks, Off-road, Vans, Utility and work; Motorcycles, Bicycles;
+  Planes, Helicopters), from each vehicle's class on GTABase. Each type and kind has its own count and progress bar.
+- **What a collection is, and how rare**: a collection's page opens with a short description (Doubloons, Standout
+  vehicles, Meteorites…), a rarity tag (Very rare: 10 or fewer to find; Rare: up to 30; Uncommon: up to 100;
+  Common: more) and its progress.
+- **Progress for each section** of the Collections tab (Exploration, Vehicles, Missions…): found / total and a bar
+  under its heading.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added

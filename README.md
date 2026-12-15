@@ -30,8 +30,10 @@ The episodes are games of their own here, each with its own progress, as each ha
 - **Item sheet:** the open pin grows and the others turn grey; the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
   collection you haven't found). Long-press a pin to tick it off without opening it.
 - **Games:** pick a game from a list with its logo, map count and how much you've found.
-- **Collections:** overall progress per game, a progress bar for every collection, complete ones marked; tick or
-  un-tick a whole collection.
+- **Collections:** overall progress per game, a progress bar for every section and collection, complete ones marked;
+  tick or un-tick a whole collection. A collection's page says what it is and how rare (by how many there are), and
+  GTA VI's standout vehicles are sorted by type (Cars, Motorcycles and bicycles, Boats, Aircraft) and kind (Supercars,
+  Muscle cars, Pickup trucks…), each with its own progress bar.
 - **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
@@ -72,8 +74,8 @@ the GTA IV and GTA V map files from gtadb.org's tiles and publishes them as the 
 - **[GTAIVMap](https://jeanropke.github.io/GTAIVMap/) and [GTAVMap](https://jeanropke.github.io/GTAVMap/) by
   jeanropke:** the GTA IV, The Lost and Damned, The Ballad of Gay Tony and GTA V collectibles, activities, missions,
   checklists, marker icons and pictures.
-- **[GTABase](https://www.gtabase.com/gta-6/map/):** GTA VI's standout vehicles and the vehicle pictures, used with
-  GTABase's permission (Waypoint keeps its own maps).
+- **[GTABase](https://www.gtabase.com/gta-6/map/):** GTA VI's standout vehicles, their vehicle classes and the vehicle
+  pictures (Waypoint keeps its own maps).
 - **[gtadb.org](https://gtadb.org/):** the GTA IV and GTA V map tiles, CC BY 4.0,
   gtadb.org and all contributors.
 - Built with [MapLibre Native](https://github.com/maplibre/maplibre-native) and the libraries in

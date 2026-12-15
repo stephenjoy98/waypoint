@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.2.1**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.5.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -62,7 +62,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   use our own maps** — never GTABase's map tiles. Used: its standout vehicles (collection `gtabase_standout_vehicles`,
   its own icon) and its pictures for Randy's/Moses' requests and Wyman's car parts (`build_packs.py` `GtaBase`:
   reads markers.js with the `?v=` from the map page, as the file without it is a stale cached copy, and undoes the
-  letter swap with the key in the site's own map.js). Pictures load from gtabase.com at run time (full URLs in
+  letter swap with the key in the site's own map.js). Standout vehicles are grouped by type → sub-type
+  (`VEHICLE_GROUPS`) from each vehicle page's "Vehicle Class", cached in `tools/data/gtabase-vehicle-classes.json`.
+- Collections have a `desc` (the sites' own, or `DESCRIPTIONS` in build_packs.py: facts only) and a rarity from their
+  count (Very rare ≤ 10, Rare ≤ 30, Uncommon ≤ 100, Common), shown on the collection page (owner, 2026-12-15). Pictures load from gtabase.com at run time (full URLs in
   `picture`). Same game units as GTAVIMap. Credit "GTABase" (About, README, NOTICE, notices).
 
 ## Sources (read 2026-12-13)
