@@ -201,6 +201,16 @@ shot 09-search 3
 back 1
 back 1
 
+# A car's sheet with its picture (GTABase's): search, open the result on the map.
+front
+tap prefix "Search "
+sleep 2
+adb shell input text "Infernus"
+sleep 2
+tap prefix "'96 Pegassi Infernus"
+shot 09b-vehicle-sheet 8
+back 1
+
 front
 tap text "Collections"
 shot 10-collections 3

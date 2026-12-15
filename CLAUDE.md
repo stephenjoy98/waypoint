@@ -58,8 +58,12 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   readme asks **not to fetch live data or media from gtadb.org** but to use https://github.com/rolux/gtadb.org (so
   the app never calls gtadb.org; GTA IV/V tiles are repacked into this repo's release).
   **No landmarks** (owner, 2026-12-15: "remove the landmarks entirely from all games"); only gtadb's map tiles are used.
-- **GTABase** (https://www.gtabase.com/gta-6/map/): permission asked, **no reply yet**. Its marker data is
-  deliberately obfuscated: don't decode or use it until they agree; ask them for a clean export then.
+- **GTABase** (https://www.gtabase.com/gta-6/map/): **permission granted (owner, 2026-12-15), on condition that we
+  use our own maps** — never GTABase's map tiles. Used: its standout vehicles (collection `gtabase_standout_vehicles`,
+  its own icon) and its pictures for Randy's/Moses' requests and Wyman's car parts (`build_packs.py` `GtaBase`:
+  reads markers.js with the `?v=` from the map page, as the file without it is a stale cached copy, and undoes the
+  letter swap with the key in the site's own map.js). Pictures load from gtabase.com at run time (full URLs in
+  `picture`). Same game units as GTAVIMap. Credit "GTABase" (About, README, NOTICE, notices).
 
 ## Sources (read 2026-12-13)
 

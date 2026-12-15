@@ -34,7 +34,7 @@ A pack is `assets/packs/<id>/pack.json`:
   is the whole world, gtadb zoom z = web zoom z + 2. `Projection.toLngLat` gives MapLibre longitude/latitude.
 - `sections` → `collections` (id, name, icon = an app-common `ic_*` name, colour, shown by default, optional `blip` =
   its own marker picture in the pack folder, e.g. GTAVIMap's for GTA VI, drawn instead of icon and colour) → `items`
-  `[key, x, y, title, description, picture, checks?]`; `anchor: "bottom"` when the blip is a pin whose point is its
+  `[key, x, y, title, description, picture, checks?]` (picture: a path under the pack's `pictureBase`, or a full `https://` URL, as GTABase's); `anchor: "bottom"` when the blip is a pin whose point is its
   tip (GTAIVMap's). Item keys are unique in a pack. Progress remembers an item's own key, or, when it has `checks`
   (`[[heading or null, [[key, label], …]], …]`: a contact's missions, a friend's activities), the keys of its
   checklist; those can be shared between items (one friend at several diners) and every count takes each key once

@@ -4,6 +4,20 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-15
+
+### Added
+
+- **GTA VI standout vehicles, from GTABase**: 275 one-of-a-kind vehicles in a collection of their own, each with a
+  picture and where it turns up. A vehicle that appears at one of several spots has a pin at each, and ticking it
+  off at one ticks it off at all of them.
+- **Pictures of the cars** in GTA VI's sheets: every vehicle Randy and Moses ask for, and Wyman's car parts, from
+  GTABase.
+
+### Changed
+
+- A pin with a single thing to find shows Mark found, not a one-line checklist.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

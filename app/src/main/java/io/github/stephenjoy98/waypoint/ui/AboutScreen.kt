@@ -73,7 +73,7 @@ private val FEATURES = listOf(
     R.drawable.ic_check_circle to "Tick things off as you find them: from the pin's sheet, with a long-press on the pin, or from a collection's list",
     R.drawable.ic_place to "The pin you open grows and the others turn grey, so you can see which one the sheet is about",
     R.drawable.ic_checklist to "Checklists for pins with several things to do: a contact's missions, a friend's activities, a mission's parts",
-    R.drawable.ic_image to "A collectible's sheet shows a picture of where it is (GTA VI and IV), what it is, and the nearest one you haven't found",
+    R.drawable.ic_image to "A collectible's sheet shows a picture of where it is or of the car (GTA VI and IV), what it is, and the nearest one you haven't found",
     R.drawable.ic_checklist to "Collections: how much you've found in each game and each collection, and which collections are complete",
     R.drawable.ic_layers to "Choose what the map shows, collection by collection, and whether found items stay on it",
     R.drawable.ic_search to "Search a game's items by name",
@@ -162,6 +162,9 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     }
                     LinkRow(R.drawable.ic_sports_esports, "GTAVMap", "by jeanropke · GTA V: collectibles, missions and icons") {
                         browse("https://jeanropke.github.io/GTAVMap/")
+                    }
+                    LinkRow(R.drawable.ic_directions_car, "GTABase", "GTA VI: standout vehicles and vehicle pictures") {
+                        browse("https://www.gtabase.com/gta-6/map/")
                     }
                     LinkRow(R.drawable.ic_public, "gtadb.org", "The GTA IV and GTA V maps · CC BY 4.0, gtadb.org and all contributors") {
                         browse("https://gtadb.org/")

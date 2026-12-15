@@ -11,7 +11,7 @@ them, and its lists of things to find. More games come as packs.
 
 | Game | Maps | To find |
 | --- | --- | --- |
-| Grand Theft Auto VI (Leonida) | Day, Night | 2,527 collectibles in 68 collections (cards, flamingos, doubloons, stunt jumps, watches, scoop containers, races…), with pictures |
+| Grand Theft Auto VI (Leonida) | Day, Night | 2,802 collectibles in 69 collections (cards, flamingos, doubloons, stunt jumps, watches, scoop containers, races, standout vehicles…), with pictures |
 | Grand Theft Auto V (Los Santos and Blaine County) | Satellite, Map | 681 to tick off in 103 collections (letter scraps, spaceship parts, monkey mosaics, under the bridges, story missions, strangers and freaks, random events, activities…), with GTAVMap's icons |
 | Grand Theft Auto IV (Liberty City) | Map | 517 to tick off in 42 collections (pigeons, stunt jumps, friends' activities, missions, entertainment…), with pictures |
 | GTA IV: The Lost and Damned | Map | 192 to tick off in 27 collections (seagulls, gang wars, bike races, missions…) |
@@ -42,7 +42,7 @@ The episodes are games of their own here, each with its own progress, as each ha
 
 Your progress is kept on your phone. Nothing is sent anywhere unless you sign in to Backup, which keeps a copy in
 your own Firestore space that only you can read. The app loads map tiles and pictures from GTAVIMap's server
-(GTA VI), pictures from GTAIVMap's server (GTA IV) and maps from this repository's releases (GTA IV and V), checks GitHub for updates and for the list of my other
+(GTA VI), vehicle pictures from GTABase's server (GTA VI), pictures from GTAIVMap's server (GTA IV) and maps from this repository's releases (GTA IV and V), checks GitHub for updates and for the list of my other
 apps, and sends nothing else.
 
 ## Install
@@ -72,6 +72,8 @@ the GTA IV and GTA V map files from gtadb.org's tiles and publishes them as the 
 - **[GTAIVMap](https://jeanropke.github.io/GTAIVMap/) and [GTAVMap](https://jeanropke.github.io/GTAVMap/) by
   jeanropke:** the GTA IV, The Lost and Damned, The Ballad of Gay Tony and GTA V collectibles, activities, missions,
   checklists, marker icons and pictures.
+- **[GTABase](https://www.gtabase.com/gta-6/map/):** GTA VI's standout vehicles and the vehicle pictures, used with
+  GTABase's permission (Waypoint keeps its own maps).
 - **[gtadb.org](https://gtadb.org/):** the GTA IV and GTA V map tiles, CC BY 4.0,
   gtadb.org and all contributors.
 - Built with [MapLibre Native](https://github.com/maplibre/maplibre-native) and the libraries in
