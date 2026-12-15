@@ -110,7 +110,7 @@ private fun OverallCard(pack: MapPack, counted: List<Collection>, collected: Set
     val done = keys.count { it in collected }
     val complete = counted.count { c -> c.total > 0 && c.found(collected) == c.total }
     Surface(
-        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +152,7 @@ private fun OverallCard(pack: MapPack, counted: List<Collection>, collected: Set
 private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, onClick: () -> Unit) {
     val shape = tileShape(index, count)
     Surface(
-        shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = shape, color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp).clip(shape).clickable(onClick = tapped(onClick = onClick)),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -206,7 +206,7 @@ internal fun CountHeader(title: String, done: Int, total: Int, modifier: Modifie
 @Composable
 internal fun CollectionHeader(col: Collection, done: Int) {
     Surface(
-        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
     ) {
         Column(Modifier.padding(20.dp)) {
