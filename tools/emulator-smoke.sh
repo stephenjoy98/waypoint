@@ -269,7 +269,7 @@ tap text "Map"
 shot 15-map-light 8
 tap text "Settings"
 tap text "Dark"
-tap text "Backup"
+tap_scrolling text "Backup"
 shot 16-backup 3
 back
 tap_scrolling text "Updates"
