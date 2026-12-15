@@ -79,4 +79,7 @@ hold the shared rules. Change shared things there, push its `main`, then `git su
 
 `gradle.properties` → `appVersion` (SemVer); versionCode = MAJOR*10000 + MINOR*100 + PATCH; the build fails without a
 matching CHANGELOG entry. `.github/workflows/android.yml` builds every push, publishes a beta from `main` (stable on
-request), and runs `tools/emulator-smoke.sh` on an emulator, pushing its screenshots to the `ci-screenshots` branch.
+request), and on work branches (every pull request) runs `tools/emulator-smoke.sh` on an emulator, pushing its
+screenshots to the `ci-screenshots` branch; `main` skips it, since its pull request already passed. The script finds
+what it taps by text in a UI dump and brings the app back to the front if a step leaves it, so a renamed label costs
+one `MISSING` note, not the rest of the run.
