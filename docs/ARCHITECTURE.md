@@ -15,7 +15,8 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
 └── ui/                  MainActivity (tabs + pages), MapScreen, CollectionsScreen, Sheets (item, game picker,
                          filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
                          Haptics.kt (a vibration pattern for each action; mark()/tickAll() tick with one),
-                         Celebration.kt (confetti and toast when a category is finished)
+                         Celebration.kt (confetti and toast when a category is finished),
+                         SearchAll.kt (the bottom search bar of every Collections page: the page, then the game)
                          Theme.kt feeds the prefs to app-common's AppTheme
 app/src/main/assets/packs/<id>/pack.json   one per game, written by tools/build_packs.py
 app/src/main/assets/packs/<id>/logo.png    the game's logo for the game picker, made by tools/make_game_logos.py
@@ -77,14 +78,19 @@ pin layer. Tiles go through MapLibre's ambient cache (512 MB), item pictures thr
 `ui/MainActivity.kt` shows the Map, Collections and Settings tabs, and keeps a stack of `Page` keys above them
 (Collection, Search, Backup, About, Changelog, Features, Updates) in `rememberSaveable`. `open(page)` pushes, back
 pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and sets a `Focus` that flies there and
-opens the item's sheet.
+opens the item's sheet. It also remembers where it came from (`returnTo`: the tab and its pages, whose saved state
+is kept): Back on the item sheet (`SheetBackHandler`, added to the sheet dialog's own back dispatcher, so a swipe down
+or a tap outside still just closes it) or on the map goes back there. Changing tab forgets it.
 
-`ui/Haptics.kt` gives each action (`Haptic.ON`, `OFF`, `DONE`, `CONFIRM`, `REJECT`, `TAP`, `SELECT`) a vibration
-pattern of its own, written with multihaptic's `HapticEffect` DSL (the `VIBRATE` permission). multihaptic plays them
-as Hapticlabs' comparison of Android's haptics APIs advises: a `VibrationEffect.Composition` of the phone's tuned
-primitives where it has them (Android 11+), else envelopes (Android 16), else amplitude waveforms, else on/off
-buzzes. It's version 0.2.2, the last built with this project's Kotlin 2.2.21. Nothing plays when the phone's touch
-feedback setting or `Prefs.haptics` is off. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
+`ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
+names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game. `BottomSearch` is
+the bar every Collections page has at the bottom (`Scaffold` bottom bar, above the keyboard).
+
+The vibrations come from app-common's haptics engine (`io.github.stephenjoy98.common.haptics`): a `Haptic` kind per
+kind of action (TAP, SELECT, ON, OFF, LONG_PRESS, CONFIRM, WARNING, REJECT, DONE), each with its own pattern played by
+multihaptic with fallbacks for every phone, and the Vibration setting (`vibrationTile()`). `SettingRow` and the About
+parts buzz by themselves; the app wraps its own clicks with `tapped { }` and its switches with `haptic.switch(…)`.
+`ui/Haptics.kt` keeps only the progress helpers. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
 change finished the collection, a type or a kind, and if so buzz `DONE` and show `ui/Celebration.kt`: Konfetti
 confetti and a toast in a popup window that ignores touches. Bottom sheets are windows above the app's, so the item
 and stack sheets wrap their content in `SheetCelebrations`, which shows it above the sheet while it's open; the

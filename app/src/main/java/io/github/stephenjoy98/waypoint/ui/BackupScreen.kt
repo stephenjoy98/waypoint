@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -110,7 +111,7 @@ fun BackupScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
                         )
-                        Button(enabled = !busy, onClick = {
+                        Button(enabled = !busy, onClick = tapped {
                             busy = true
                             scope.launch {
                                 runCatching { Account.signIn(context as Activity) }
@@ -132,7 +133,7 @@ fun BackupScreen(onBack: () -> Unit) {
             }
             StorageCard(signedIn = u != null)
             if (u != null) {
-                TextButton(onClick = { scope.launch { Account.signOut(context) } }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                TextButton(onClick = tapped { scope.launch { Account.signOut(context) } }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text("Sign out")
                 }
             }
@@ -170,7 +171,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
         )
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = busy == null, onClick = {
+            Button(enabled = busy == null, onClick = tapped {
                 busy = "Backing up…"
                 scope.launch {
                     runCatching { Backup.backUp() }
@@ -188,7 +189,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
                     busy = null
                 }
             }) { Text("Back up now") }
-            OutlinedButton(enabled = busy == null, onClick = {
+            OutlinedButton(enabled = busy == null, onClick = tapped {
                 busy = "Checking your backup…"
                 scope.launch {
                     runCatching { Backup.preview() }
@@ -215,7 +216,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
                 options.forEachIndexed { i, (hours, label) ->
                     SegmentedButton(
                         selected = every == hours,
-                        onClick = { Prefs.setBackupEveryHours(hours); SyncWorker.schedule(context) },
+                        onClick = { haptic(Haptic.SELECT); Prefs.setBackupEveryHours(hours); SyncWorker.schedule(context) },
                         shape = SegmentedButtonDefaults.itemShape(i, options.size),
                     ) { Text(label, maxLines = 1) }
                 }
@@ -238,7 +239,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
                 )
             },
             confirm = {
-                TextButton(enabled = p.total > 0, onClick = {
+                TextButton(enabled = p.total > 0, onClick = tapped {
                     preview = null
                     busy = "Restoring…"
                     scope.launch {
@@ -249,7 +250,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
                     }
                 }) { Text("Restore") }
             },
-            dismiss = { TextButton(onClick = { preview = null }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { preview = null }) { Text("Cancel") } },
         )
     }
 }

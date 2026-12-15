@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,12 +99,9 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
     // What the page holds: the search looks in it, and tick / un-tick all act on what's shown of it.
     val scope: List<Item> = type?.items ?: col.items
     val q = query.trim()
-    val results = remember(scope, q) {
-        if (q.isEmpty()) emptyList()
-        else scope.filter { it.title.contains(q, true) || it.description?.contains(q, true) == true }.distinctBy { it.title + it.group }
-    }
+    val found = remember(scope, q) { pack.search(q, scope) }
     val shown: List<Item> = when {
-        q.isNotEmpty() -> results
+        q.isNotEmpty() -> found.here
         kind != null -> kind.items
         else -> scope
     }
@@ -126,7 +124,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
             bottomBar = {
                 BottomSearch(
                     query, { query = it },
-                    if (type == null) "Search ${col.total} ${col.name.lowercase()}" else "Search ${type.keys.size} ${type.name.lowercase()}",
+                    searchHint(pack, type?.name ?: col.name),
                 )
             },
         ) { inner ->
@@ -143,18 +141,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
                     }
                 }
                 when {
-                    q.isNotEmpty() -> {
-                        item(key = "count") {
-                            Text(
-                                if (results.isEmpty()) "Nothing matches “$q”" else "${results.size} found for “$q”",
-                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                            )
-                        }
-                        items(results, key = { "r:" + it.key }) { item ->
-                            ItemRow(pack, col, item, item.done(collected), subtitle = item.group.joinToString(" › ")) { onShow(item) }
-                        }
-                    }
+                    q.isNotEmpty() -> searchResults(pack, q, found, type?.name ?: col.name, collected, onShow)
                     type == null -> {
                         item(key = "header") { CollectionHeader(col, col.found(collected)) }
                         for (t in col.groups) {
@@ -182,7 +169,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
             title = if (tick) "Tick off all ${shownKeys.size}?" else "Un-tick all ${shownKeys.size}?",
             text = {
                 Text(
-                    (if (q.isNotEmpty()) "Every one found for “$q”" else "Every one in ${shownName.lowercase()}") +
+                    (if (q.isNotEmpty()) "Every one in ${shownName.lowercase()} matching “$q”" else "Every one in ${shownName.lowercase()}") +
                         if (tick) " will be marked as found." else " will be marked as not found.",
                 )
             },
@@ -191,7 +178,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
                     Text(if (tick) "Tick all" else "Un-tick all")
                 }
             },
-            dismiss = { TextButton(onClick = { confirmAll = null }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { confirmAll = null }) { Text("Cancel") } },
         )
     }
 }
@@ -236,7 +223,7 @@ private fun KindTiles(col: Collection, kinds: List<ItemGroup>, collected: Set<St
                     val total = k.keys.size
                     Surface(
                         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onOpen(k) },
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = tapped { onOpen(k) }),
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             MaterialIcon(kindIcon(k.name), null, Modifier.size(22.dp), Color(col.color))
@@ -257,25 +244,3 @@ private fun KindTiles(col: Collection, kinds: List<ItemGroup>, collected: Set<St
     }
 }
 
-/** The search bar at the bottom of the page: always in the same place, and above the keyboard while typing. */
-@Composable
-private fun BottomSearch(query: String, onQuery: (String) -> Unit, hint: String) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        TextField(
-            value = query, onValueChange = onQuery,
-            placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            singleLine = true,
-            leadingIcon = { MaterialIcon(R.drawable.ic_search, null) },
-            trailingIcon = if (query.isNotEmpty()) ({
-                IconButton(onClick = { onQuery("") }) { MaterialIcon(R.drawable.ic_close, "Clear search") }
-            }) else null,
-            shape = RoundedCornerShape(28.dp),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp),
-        )
-    }
-}

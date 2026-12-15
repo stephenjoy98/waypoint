@@ -2,6 +2,7 @@ package io.github.stephenjoy98.waypoint.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.stephenjoy98.common.haptics.Haptics
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -43,14 +44,6 @@ object Prefs {
     /** About how much the backup holds, counted as it's written (Firestore can't be asked). */
     val cloudBytes: StateFlow<Long> = _cloudBytes
 
-    // Feel.
-    private val _haptics = MutableStateFlow(true)
-    /** Whether actions buzz (see ui/Haptics); the phone's own touch feedback setting applies as well. */
-    val haptics: StateFlow<Boolean> = _haptics
-    private val _hapticsTried = MutableStateFlow(false)
-    /** Whether the Vibration row has been switched once, which retires its NEW badge. */
-    val hapticsTried: StateFlow<Boolean> = _hapticsTried
-
     val BACKUP_FREQUENCIES = listOf(6, 12, 24, 168)
 
     // The map (see ui/MapScreen).
@@ -80,8 +73,11 @@ object Prefs {
         _lastBackup.value = prefs.getLong("last_backup", 0L)
         _backupCount.value = prefs.getInt("backup_count", 0)
         _cloudBytes.value = prefs.getLong("cloud_bytes", 0L)
-        _haptics.value = prefs.getBoolean("haptics", true)
-        _hapticsTried.value = prefs.getBoolean("haptics_tried", false)
+        // 1.7.0 kept the Vibration setting here; it now lives in app-common's haptics engine.
+        if (prefs.contains("haptics")) {
+            Haptics.migrate(context, prefs.getBoolean("haptics", true), prefs.getBoolean("haptics_tried", false))
+            prefs.edit().remove("haptics").remove("haptics_tried").apply()
+        }
         _pack.value = prefs.getString("pack", "gta6") ?: "gta6"
         _showCollected.value = prefs.getBoolean("show_collected", true)
         _hidden.value = prefs.all.filterKeys { it.startsWith("hidden_") }
@@ -101,10 +97,6 @@ object Prefs {
     fun setUpdateFrequency(v: UpdateFrequency) { _updateFrequency.value = v; prefs.edit().putString("update_frequency", v.name).apply() }
     fun setAutoBackup(v: Boolean) { _autoBackup.value = v; prefs.edit().putBoolean("auto_backup", v).apply() }
     fun setBackupEveryHours(v: Int) { _backupEveryHours.value = v; prefs.edit().putInt("backup_every_hours", v).apply() }
-    fun setHaptics(v: Boolean) {
-        _haptics.value = v; _hapticsTried.value = true
-        prefs.edit().putBoolean("haptics", v).putBoolean("haptics_tried", true).apply()
-    }
     fun setPack(v: String) { _pack.value = v; prefs.edit().putString("pack", v).apply() }
     fun setShowCollected(v: Boolean) { _showCollected.value = v; prefs.edit().putBoolean("show_collected", v).apply() }
     fun setLayer(pack: String, layer: String) {

@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -52,8 +53,6 @@ fun SettingsScreen(open: (Page) -> Unit) {
     val dynamic by Prefs.dynamicColor.collectAsStateWithLifecycle()
     val expressive by Prefs.expressive.collectAsStateWithLifecycle()
     val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
-    val haptics by Prefs.haptics.collectAsStateWithLifecycle()
-    val hapticsTried by Prefs.hapticsTried.collectAsStateWithLifecycle()
     val haptic = rememberHaptic()
     val packId by Prefs.pack.collectAsStateWithLifecycle()
     val user by Account.user.collectAsStateWithLifecycle()
@@ -102,31 +101,22 @@ fun SettingsScreen(open: (Page) -> Unit) {
                         if (dynamicColorSupported) "Match your phone's colours" else "Needs Android 12 or later",
                         checked = dynamic && dynamicColorSupported,
                         enabled = dynamicColorSupported,
-                        onChecked = haptic.switch(Prefs::setDynamicColor),
+                        onChecked = Prefs::setDynamicColor,
                     )
                 }
                 tile {
                     SettingRow(
                         R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes, bolder type and springier motion",
-                        checked = expressive, onChecked = haptic.switch(Prefs::setExpressive),
+                        checked = expressive, onChecked = Prefs::setExpressive,
                     )
                 }
             }
-            SettingsGroup("Feel") {
-                tile(highlight = !hapticsTried) {
-                    SettingRow(
-                        R.drawable.ic_touch_app, "Vibration", "A little buzz when you tick things off, tap a pin or switch a setting",
-                        checked = haptics, new = !hapticsTried,
-                        // Buzz after switching on, so the buzz itself shows it works; nothing after switching off.
-                        onChecked = { Prefs.setHaptics(it); if (it) haptic(Haptic.ON) },
-                    )
-                }
-            }
+            SettingsGroup("Feel") { vibrationTile() }
             SettingsGroup("Map") {
                 tile {
                     SettingRow(
                         R.drawable.ic_visibility, "Show found items", "Greyed out with a tick, instead of hidden",
-                        checked = showCollected, onChecked = haptic.switch(Prefs::setShowCollected),
+                        checked = showCollected, onChecked = Prefs::setShowCollected,
                     )
                 }
             }
@@ -154,7 +144,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                 tile {
                     SettingRow(
                         R.drawable.ic_restore, "Start ${pack.short} again", "Un-tick everything in ${pack.name}",
-                        onClick = { confirmReset = true },
+                        onClick = { haptic(Haptic.WARNING); confirmReset = true },
                     )
                 }
             }
@@ -181,7 +171,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     Text("Start again")
                 }
             },
-            dismiss = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { confirmReset = false }) { Text("Cancel") } },
         )
     }
     importing?.let { imp ->
@@ -210,7 +200,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     scope.launch { snackbar.showSnackbar(if (n == 1) "Ticked off 1 item" else "Ticked off $n items") }
                 }) { Text("Import") }
             },
-            dismiss = { TextButton(onClick = { importing = null }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { importing = null }) { Text("Cancel") } },
         )
     }
 }

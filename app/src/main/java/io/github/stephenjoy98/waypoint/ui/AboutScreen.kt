@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,8 @@ private val FEATURES = listOf(
     R.drawable.ic_checklist to "Checklists for pins with several things to do: a contact's missions, a friend's activities, a mission's parts",
     R.drawable.ic_image to "A collectible's sheet shows a picture of where it is or of the car (GTA VI and IV), what it is, and the nearest one you haven't found",
     R.drawable.ic_checklist to "Collections: how much you've found in each game, section and collection, and which collections are complete",
-    R.drawable.ic_directions_car to "Each collection says what it is; GTA VI's standout vehicles open on a tile for every kind, with chips to switch and a search bar at the bottom",
+    R.drawable.ic_directions_car to "Each collection says what it is; GTA VI's standout vehicles open on a tile for every kind, with chips to switch",
+    R.drawable.ic_search to "A search bar at the bottom of every Collections page: the page first, then the whole game",
     R.drawable.ic_layers to "Choose what the map shows, collection by collection, and whether found items stay on it",
     R.drawable.ic_search to "Search a game's items by name",
     R.drawable.ic_sports_esports to "Several games in one app, each with its own progress and logo in the game picker; more come as map packs",
@@ -93,7 +95,9 @@ private fun Release.dateLabel(): String? =
     date?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrDefault(it) }
 
 @Composable
-fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
+fun AboutScreen(onBack: () -> Unit, openPage: (Page) -> Unit) {
+    // LinkRow, FeaturesCard, CreditsCard and MadeWith buzz by themselves (app-common).
+    fun open(page: Page) = openPage(page)
     val context = LocalContext.current
     fun browse(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     PageScaffold("About", onBack) { padding ->
@@ -269,7 +273,7 @@ fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
         Column(Modifier.padding(horizontal = 24.dp).verticalScroll(rememberScrollState())) {
             Text("What's new", style = MaterialTheme.typography.headlineSmall)
             releases.forEach { ReleaseNotes(it) }
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) { Text("Got it") }
+            Button(onClick = tapped(onClick = onDismiss), modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) { Text("Got it") }
         }
     }
 }

@@ -38,6 +38,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.fillMaxWidth
+import io.github.stephenjoy98.common.theme.LocalExpressive
 import androidx.compose.ui.window.PopupProperties
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.pack.Collection
@@ -49,8 +57,10 @@ import nl.dionsegijn.konfetti.core.Position
 import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
 
-/** A category just finished: what to say in the toast, and the collection's colour for the confetti. */
-data class Celebration(val title: String, val subtitle: String, val color: Int, val id: Long = System.nanoTime())
+/** A category just finished: what to say in the toast, and its collection (badge and confetti colour). */
+class Celebration(val title: String, val subtitle: String, val collection: Collection, val id: Long = System.nanoTime()) {
+    val color: Int get() = collection.color
+}
 
 /**
  * Celebrations waiting to be shown, and which overlay shows them. The item sheet and other bottom sheets are windows
@@ -72,14 +82,13 @@ object Celebrations {
     fun finished(pack: MapPack, col: Collection, before: Set<String>, after: Set<String>): Celebration? {
         fun complete(keys: Set<String>, s: Set<String>) = keys.isNotEmpty() && keys.all { it in s }
         fun newly(keys: Set<String>) = complete(keys, after) && !complete(keys, before)
-        if (newly(col.keys)) {
-            return Celebration("${col.name} complete!", "All ${col.total} found in ${pack.short}", col.color)
-        }
+        fun found(n: Int) = if (n == 1) "Found the only one" else "All $n found"
+        if (newly(col.keys)) return Celebration("${col.name} complete", "${found(col.total)} in ${pack.short}", col)
         for (type in col.groups) {
-            if (newly(type.keys)) return Celebration("${type.name} complete!", "All ${type.keys.size} ${col.name.lowercase()} of this type found", col.color)
+            if (newly(type.keys)) return Celebration("${type.name} complete", "${found(type.keys.size)} · ${col.name}", col)
         }
         for (type in col.groups) for (kind in type.subgroups) {
-            if (newly(kind.keys)) return Celebration("${kind.name} complete!", "All ${kind.keys.size} found", col.color)
+            if (newly(kind.keys)) return Celebration("${kind.name} complete", "${found(kind.keys.size)} · ${type.name}", col)
         }
         return null
     }
@@ -123,6 +132,14 @@ fun CelebrationOverlay() {
         Celebrations.done(c)
     }
     Popup(
+        // Always the whole window from its top left: in a bottom sheet the anchor sits below the sheet's content.
+        popupPositionProvider = remember {
+            object : PopupPositionProvider {
+                override fun calculatePosition(
+                    anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
+                ) = IntOffset.Zero
+            }
+        },
         properties = PopupProperties(
             flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -145,7 +162,7 @@ fun CelebrationOverlay() {
                 visible = toast,
                 enter = slideInVertically { -it } + fadeIn(),
                 exit = slideOutVertically { -it } + fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = top + 12.dp, start = 24.dp, end = 24.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = top + 12.dp, start = 16.dp, end = 16.dp),
             ) {
                 CelebrationToast(c)
             }
@@ -153,23 +170,27 @@ fun CelebrationOverlay() {
     }
 }
 
+/** The toast: a card like the app's own, with the collection's badge, what's complete and a green tick. */
 @Composable
 private fun CelebrationToast(c: Celebration) {
+    val corner = if (LocalExpressive.current) 24.dp else 16.dp
     Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shadowElevation = 6.dp,
-        modifier = Modifier.widthIn(max = 420.dp),
+        shape = RoundedCornerShape(corner),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
+        modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 24.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(50), color = Color(c.color)) {
-                MaterialIcon(R.drawable.ic_emoji_events, null, Modifier.padding(8.dp).size(24.dp), Color.White)
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            CollectionBadge(c.collection, 40)
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    c.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(c.title, style = MaterialTheme.typography.titleMedium)
-                Text(c.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f))
-            }
+            MaterialIcon(R.drawable.ic_check_circle, "Complete", Modifier.padding(start = 8.dp).size(24.dp), DONE_GREEN)
         }
     }
 }

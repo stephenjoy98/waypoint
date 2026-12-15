@@ -224,11 +224,22 @@ adb shell input text "Infernus"
 sleep 2
 tap prefix "'96 Pegassi Infernus"
 shot 09b-vehicle-sheet 8
+# Back from a sheet opened from a page goes back to that page (1.8.0): the search, with its results.
+back 1
+shot 09c-back-to-search 2
+back 1
 back 1
 
 front
 tap text "Collections"
 shot 10-collections 3
+# One search bar at the bottom of every Collections page; on the tab it searches the whole game.
+tap prefix "Search all of"
+adb shell input text "gauntlet"
+sleep 2
+shot 10b-collections-search 2
+back 1
+back
 tap_scrolling text "Cocaine Flamingos"
 shot 11-collection 3
 back
@@ -245,12 +256,17 @@ sleep 5
 tap desc "Un-tick them all"
 tap text "Un-tick all"
 sleep 2
+# An item opens on the map with its sheet; Back closes the sheet and comes back to this page.
+tap prefix "Cheetah (1010"
+shot 11c3-item-from-list 6
+back 1
+shot 11c4-back-to-list 3
 back
 tap_scrolling text "Helicopters"
 shot 11d-standout-helicopters 3
 back
-# The search bar at the bottom searches every standout vehicle from the tiles.
-tap prefix "Search 2"
+# The search bar searches the page first, then the whole game.
+tap prefix "Search standout"
 adb shell input text "volatus"
 sleep 2
 shot 11e-standout-search 2
