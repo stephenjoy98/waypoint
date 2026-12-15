@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -380,7 +381,10 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                 }
             }
             if (q.isEmpty()) item(key = "found") {
-                Row(Modifier.fillMaxWidth().clickable { haptic.switch(Prefs::setShowCollected)(!showCollected) }.padding(horizontal = 24.dp, vertical = 8.dp),
+                // A card of its own, like the collections' below.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(tileShape(0, 1))
+                    .background(sheetCard()).clickable { haptic.switch(Prefs::setShowCollected)(!showCollected) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     MaterialIcon(if (showCollected) R.drawable.ic_visibility else R.drawable.ic_visibility_off, null)
                     Column(Modifier.weight(1f).padding(start = 16.dp)) {
@@ -400,7 +404,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                 item(key = "s:" + section.id) {
                     // The section's switch: on when every collection listed in it shows.
                     val allOn = cols.all { Prefs.isVisible(hidden, pack.id, it.id, it.visibleByDefault) }
-                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(end = 32.dp), verticalAlignment = Alignment.CenterVertically) {
                         SectionHeader(section.name, Modifier.weight(1f))
                         Switch(
                             checked = allOn,
@@ -409,17 +413,20 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                         )
                     }
                 }
-                items(cols, key = { it.id }) { col ->
+                // Each section's collections as tiled cards, as on the Collections tab.
+                itemsIndexed(cols, key = { _, c -> c.id }) { i, col ->
                     val on = Prefs.isVisible(hidden, pack.id, col.id, col.visibleByDefault)
                     // When the search matched one of its types, say which.
                     val types = if (q.isEmpty() || col.name.contains(q, true) || section.name.contains(q, true)) emptyList()
                     else col.groups.flatMap { g -> listOf(g) + g.subgroups }.filter { it.name.contains(q, true) }.map { it.name }.distinct()
+                    val shape = tileShape(i, cols.size)
                     Row(
-                        Modifier.fillMaxWidth().clickable { haptic.switch { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) }(!on) }
-                            .padding(horizontal = 24.dp, vertical = 6.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp).clip(shape).background(sheetCard())
+                            .clickable { haptic.switch { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) }(!on) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CollectionBadge(col, 32)
+                        CollectionBadge(col, 40)
                         Column(Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(col.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
@@ -436,6 +443,10 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Cards in a sheet: a step up from the sheet's own colour, so they show as they do on the page. */
+@Composable
+private fun sheetCard() = MaterialTheme.colorScheme.surfaceContainerHigh
 
 /** Whether this type's name or one of its kinds' names contains [q] ("Other" doesn't count). */
 private fun io.github.stephenjoy98.waypoint.pack.ItemGroup.matchesName(q: String): Boolean =

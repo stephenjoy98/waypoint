@@ -11,6 +11,8 @@ Everything that changes in Waypoint, newest first. The format follows
 - **Predictive back, Material 3 expressive style**: swiping back from a page shrinks it, rounds its corners and leans
   it with your finger, with the page you're going back to already showing behind it. Let go and it finishes from
   there; change your mind and it springs back. The search card shrinks and fades with the gesture too.
+- "On the map" lists each section's collections as cards, like the Collections tab, with "Show found items" on a
+  card of its own.
 
 ## [1.11.0] - 2026-12-15
 
