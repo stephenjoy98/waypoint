@@ -241,7 +241,7 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
             title = if (tick) "Tick off all ${col.total}?" else "Un-tick all ${col.total}?",
             text = { Text(if (tick) "Every ${col.name.lowercase()} will be marked as found." else "Every ${col.name.lowercase()} will be marked as not found.") },
             confirm = {
-                TextButton(onClick = { haptic(if (tick) Haptic.CONFIRM else Haptic.REJECT); Progress.setAll(pack.id, col.keys, tick); confirmAll = null }) {
+                TextButton(onClick = { tickAll(pack, col.keys, tick, col.id, haptic); confirmAll = null }) {
                     Text(if (tick) "Tick all" else "Un-tick all")
                 }
             },

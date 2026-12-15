@@ -103,8 +103,12 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - `docs/design/waypoint-1.0-mockup.png` (drawn by `docs/design/mock.py`): Map, Collections, Item sheet, Game picker,
   About. The user went ahead with it (2026-12-13) and asked for the disclaimer to go; the built About page has the
   shared parts (features, links, Maps and data credits, libraries, apps list, MadeWith).
-- **Haptics (user, 2026-12-15: "Add haptic feedbacks to actions"), 1.7.0:** `ui/Haptics.kt`. Every action that
-  changes something buzzes: tick/un-tick feel different (`ON`/`OFF`), the last of a collection `DONE`, tick-all,
-  backups, restores and a new game `CONFIRM`, un-tick-all, start again and failures `REJECT`, pin taps `TAP`, chips,
-  layers and the theme `SELECT`. Tick through `mark()`, wrap switches in `haptic.switch(...)`. Plain navigation
-  (opening a page, back) doesn't buzz. Settings → Feel → Vibration (on by default, NEW until switched once).
+- **Haptics (user, 2026-12-15: "Add haptic feedbacks to actions", then "Use distinct vibration so it makes a task
+  easily recognizable"), 1.7.0:** `ui/Haptics.kt`, a pattern per kind through the `Vibrator`: tick one click, un-tick
+  a low tick, `DONE` rise + three clicks, `CONFIRM` (tick all, backups, restores, new game) two clicks, `REJECT`
+  (un-tick all, start again, failures) two thuds, `TAP` pins, `SELECT` chips/layers/theme. Tick through `mark()` or
+  `tickAll()`, wrap switches in `haptic.switch(...)`. Plain navigation doesn't buzz. Settings → Feel → Vibration (on
+  by default, NEW until switched once).
+- **Celebrations (user, 2026-12-15: "Use confetti when a particular category is completed with a toast", Konfetti),
+  1.7.0:** `ui/Celebration.kt`. The biggest newly finished category wins (collection > type > kind). Shown in a
+  touch-through popup; bottom sheets need `SheetCelebrations` around their content to show it above themselves.

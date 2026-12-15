@@ -119,6 +119,9 @@ dependencies {
     // The map: MapLibre Native reads the packs' PMTiles map files and draws the pins.
     implementation("org.maplibre.gl:android-sdk:13.8.0")
 
+    // Confetti when a category is complete (ui/Celebration).
+    implementation("nl.dionsegijn:konfetti-compose:2.0.5")
+
     // Backup: Google sign-in and Firestore (only used when the build has a google-services.json). Progress only,
     // so the backup is small.
     implementation(platform("com.google.firebase:firebase-bom:34.4.0"))

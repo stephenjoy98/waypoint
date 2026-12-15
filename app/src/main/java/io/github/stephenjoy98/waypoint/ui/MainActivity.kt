@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
             WaypointTheme {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     App(requested.value) { requested.value = null }
+                    CelebrationOverlay()
                 }
             }
         }

@@ -187,7 +187,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
                 )
             },
             confirm = {
-                TextButton(onClick = { haptic(if (tick) Haptic.CONFIRM else Haptic.REJECT); Progress.setAll(pack.id, shownKeys, tick); confirmAll = null }) {
+                TextButton(onClick = { tickAll(pack, shownKeys, tick, col.id, haptic); confirmAll = null }) {
                     Text(if (tick) "Tick all" else "Un-tick all")
                 }
             },

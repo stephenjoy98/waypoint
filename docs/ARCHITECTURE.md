@@ -14,7 +14,8 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
 ├── update/              Self-update from GitHub releases
 └── ui/                  MainActivity (tabs + pages), MapScreen, CollectionsScreen, Sheets (item, game picker,
                          filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
-                         Haptics.kt (the buzz for each action, and mark(): tick with a buzz)
+                         Haptics.kt (a vibration pattern for each action; mark()/tickAll() tick with one),
+                         Celebration.kt (confetti and toast when a category is finished)
                          Theme.kt feeds the prefs to app-common's AppTheme
 app/src/main/assets/packs/<id>/pack.json   one per game, written by tools/build_packs.py
 app/src/main/assets/packs/<id>/logo.png    the game's logo for the game picker, made by tools/make_game_logos.py
@@ -78,11 +79,15 @@ pin layer. Tiles go through MapLibre's ambient cache (512 MB), item pictures thr
 pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and sets a `Focus` that flies there and
 opens the item's sheet.
 
-`ui/Haptics.kt` maps the app's actions (`Haptic.ON`, `OFF`, `DONE`, `CONFIRM`, `REJECT`, `TAP`, `SELECT`) to Android's
-`HapticFeedbackConstants`, newer ones (Android 11's confirm and reject, Android 14's toggles) falling back on older
-phones. `View.haptic()` skips everything when `Prefs.haptics` is off, and `performHapticFeedback` itself follows the
-phone's touch feedback setting. Ticking goes through `mark()`, which buzzes `DONE` when it finds a collection's last
-one. Switches use `haptic.switch(onChange)`.
+`ui/Haptics.kt` gives each action (`Haptic.ON`, `OFF`, `DONE`, `CONFIRM`, `REJECT`, `TAP`, `SELECT`) a vibration
+pattern of its own, played through the `Vibrator` (the `VIBRATE` permission): a `VibrationEffect.Composition` of
+primitives where the motor has them (Android 11+), else a predefined effect (Android 10) or a timed waveform. It uses
+the touch vibration usage, so the phone's touch feedback setting and strength apply, and `Prefs.haptics` turns it
+off. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
+change finished the collection, a type or a kind, and if so buzz `DONE` and show `ui/Celebration.kt`: Konfetti
+confetti and a toast in a popup window that ignores touches. Bottom sheets are windows above the app's, so the item
+and stack sheets wrap their content in `SheetCelebrations`, which shows it above the sheet while it's open; the
+app's own `CelebrationOverlay` (in `MainActivity`) shows it otherwise.
 
 ## Shared code (app-common)
 

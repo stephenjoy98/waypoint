@@ -8,10 +8,20 @@ Everything that changes in Waypoint, newest first. The format follows
 
 ### Added
 
-- **Vibration**: a little buzz as you act. Ticking something off and un-ticking it feel different, and finding the
-  last one of a collection gives a stronger one. Tapping a pin, picking a chip or a map layer, switching a setting,
-  ticking or un-ticking a whole list, changing game, a backup or restore that went through or failed all buzz too.
-  Settings → Feel → Vibration turns it off; it also follows your phone's own touch feedback setting.
+- **Confetti when you finish something**: tick off the last of a collection, a type (Cars) or a kind (Supercars)
+  and confetti falls in the collection's colours, with a toast saying what you finished. The biggest one wins:
+  finishing the last supercar that also finishes the cars says "Cars complete!". It shows over the item sheet too,
+  doesn't get in the way of your taps, and only the toast shows when the phone's animations are off. Made with
+  Konfetti.
+- **Vibration you can tell apart**: each kind of action has its own pattern, so you can feel what happened without
+  looking.
+  - Tick: one crisp click. Un-tick: a soft, low tick.
+  - Finished a category: a rising buzz and three quick clicks.
+  - Tick all, a new game, a backup, restore or import that went through: two clicks, the second stronger.
+  - Un-tick all, start again, or something failed: two long, heavy thuds.
+  - Opening a pin: a light tick. Picking a chip, map layer or theme: a faint tick. Switches: click on, tick off.
+  Phones with richer vibration motors (Android 11 and later) play them best; others get a simpler version of each.
+  Settings → Feel → Vibration turns it off, and it follows your phone's touch feedback setting.
 
 ## [1.6.0] - 2026-12-15
 
