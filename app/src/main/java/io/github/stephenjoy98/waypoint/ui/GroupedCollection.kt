@@ -237,16 +237,15 @@ private fun KindTiles(col: Collection, kinds: List<ItemGroup>, collected: Set<St
                         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onOpen(k) },
                     ) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             MaterialIcon(kindIcon(k.name), null, Modifier.size(22.dp), Color(col.color))
-                            Text(
-                                k.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(start = 10.dp),
-                            )
-                            if (done == total && total > 0) {
-                                MaterialIcon(R.drawable.ic_check_circle, "Complete", Modifier.padding(end = 4.dp).size(16.dp), DONE_GREEN)
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text(k.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("$done of $total", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("$done / $total", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (done == total && total > 0) {
+                                MaterialIcon(R.drawable.ic_check_circle, "Complete", Modifier.size(18.dp), DONE_GREEN)
+                            }
                         }
                     }
                 }
