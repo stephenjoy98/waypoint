@@ -5,7 +5,8 @@ Three ways to get to, say, the helicopters without scrolling past 189 cars:
   B  Type tiles: the page is a set of tiles, one per type and sub-type with its count; a tile opens its own list.
   C  Folded types: every type is a folded row with its count; open one, then its sub-types, to see the vehicles.
 
-Needs Pillow + cairosvg and ./package/round (npm @material-design-icons/svg). Writes standout-browse-mockups.png.
+Needs Pillow + cairosvg and ./package/round (npm @material-design-icons/svg). Writes standout-browse-mockups.png
+and standout-browse-ab-mockup.png (A and B together, the owner's pick, 2026-12-15).
 """
 import io
 import os
@@ -227,6 +228,110 @@ def screen_c():
     return img
 
 
+SUBS = {"Cars": [("Supercars", 3, 21), ("Sports cars", 0, 12), ("Muscle cars", 4, 44), ("Coupes", 2, 22),
+                 ("Sedans", 0, 12), ("SUVs", 0, 18), ("Pickup trucks", 0, 22), ("Off-road", 0, 9), ("Vans", 0, 16),
+                 ("Utility", 0, 13)],
+        "Motorcycles and bicycles": [("Motorcycles", 2, 47), ("Bicycles", 0, 6)],
+        "Boats": [("Boats", 0, 17)], "Aircraft": [("Planes", 0, 10), ("Helicopters", 1, 5)]}
+SUB_ICON = {"Boats": "directions_boat", "Planes": "flight", "Helicopters": "flight", "Bicycles": "pedal_bike",
+            "Motorcycles": "two_wheeler", "Pickup trucks": "local_shipping", "Vans": "airport_shuttle"}
+
+
+def search_field(img, d, y, text="Search 275 vehicles", typed=False):
+    R(d, 16, y, W - 32, 48, 24, TILE_HI)
+    icon(img, "search", 32, y + 12, 24, VAR)
+    T(d, 68, y + 14, text, 15, ON if typed else VAR)
+    if typed:
+        icon(img, "close", W - 56, y + 12, 24, VAR)
+    return y + 60
+
+
+def screen_ab_overview():
+    """The page as it opens: search, then a tile for every kind, grouped by type. No long list."""
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Standout vehicles")
+    y = summary(img, d, 108) + 12
+    y = search_field(img, d, y)
+    cw = (W - 32 - 6) / 2
+    groups = [("Cars", SUBS["Cars"]), ("Motorcycles and bicycles", SUBS["Motorcycles and bicycles"]),
+              ("Boats and aircraft", SUBS["Boats"] + SUBS["Aircraft"])]
+    for gname, subs in groups:
+        T(d, 16, y, gname, 14, ON, "SemiBold")
+        T(d, W - 16, y, f"{sum(a for _, a, _ in subs)} / {sum(b for _, _, b in subs)}", 13, VAR, "Medium", "ra")
+        y += 24
+        rows = (len(subs) + 1) // 2
+        for i, (sname, done, total) in enumerate(subs):
+            cx = 16 + (i % 2) * (cw + 6)
+            cy = y + (i // 2) * 50
+            R(d, cx, cy, cw, 46, 14, TILE_HI if sname == "Helicopters" else TILE)
+            icon(img, SUB_ICON.get(sname, "directions_car"), cx + 12, cy + 12, 22, YELLOW)
+            T(d, cx + 42, cy + 14, sname, 14, ON, "Medium")
+            T(d, cx + cw - 12, cy + 15, f"{done} / {total}", 12, VAR, "Medium", "ra")
+        y += rows * 50 + 10
+    T(d, W / 2, y + 2, "Tap a kind to see its vehicles", 12, VAR, anchor="ma")
+    return img
+
+
+def screen_ab_list():
+    """After tapping Helicopters: the vehicles, with chips at the top to switch type and kind."""
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Helicopters")
+    T(d, 60, 92, "Standout vehicles · 1 of 5 found", 13, VAR)
+    y = 124
+    x = 16
+    for lab, ic, cnt, sel in [("All", None, 275, False), ("Cars", "directions_car", 189, False),
+                              ("Bikes", "two_wheeler", 53, False), ("Boats", "directions_boat", 17, False),
+                              ("Aircraft", "flight", 15, True)]:
+        x = chip(img, d, x, y, lab, cnt, sel, ic)
+    y += 44
+    x = 16
+    for lab, cnt, sel in [("Both", 15, False), ("Planes", 10, False), ("Helicopters", 5, True)]:
+        x = chip(img, d, x, y, lab, cnt, sel, small=True)
+    y += 44
+    d.line([(16 * K, y * K), ((W - 16) * K, y * K)], fill=OUTV, width=K)
+    y += 8
+    for n, s_, done in HELIS:
+        y = row(img, d, y, n, s_, done)
+    T(d, W / 2, y + 14, "Chips stay at the top · Back returns to the tiles", 12, VAR, anchor="ma")
+    return img
+
+
+def screen_ab_search():
+    """Typing in the search field: every kind at once, each result with its kind."""
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Standout vehicles")
+    y = summary(img, d, 108) + 12
+    y = search_field(img, d, y, "volatus", typed=True)
+    T(d, 16, y, "2 vehicles", 13, VAR, "Medium")
+    y += 26
+    for n, kind in [("Buckingham Atlantic Volatus", "Helicopters"), ("Buckingham Dragonfly Volatus", "Helicopters")]:
+        y = row(img, d, y, n, f"Aircraft › {kind}")
+    y += 10
+    T(d, 16, y, "Tiles come back when the search is cleared", 12, VAR)
+    return img
+
+
+def main_ab():
+    shots = [("1 · Opens on tiles", "Search, then a tile for every kind", screen_ab_overview()),
+             ("2 · A kind's list", "Chips switch type and kind", screen_ab_list()),
+             ("3 · Search", "Finds a vehicle by name in any kind", screen_ab_search())]
+    gap, top = 40, 110
+    out = Image.new("RGBA", ((W * 3 + gap * 4) * K, (H + top + 40) * K), (12, 12, 12))
+    d = ImageDraw.Draw(out)
+    T(d, gap, 24, "Standout vehicles: tiles + chips (A and B together)", 26, ON, "SemiBold")
+    for i, (title, sub, img) in enumerate(shots):
+        x = gap + i * (W + gap)
+        T(d, x, 66, title, 18, ON, "SemiBold")
+        T(d, x + tw(title, 18, "SemiBold") + 12, 69, sub, 14, VAR)
+        mask = Image.new("L", img.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.width - 1, img.height - 1], 36 * K, fill=255)
+        out.paste(img, (x * K, top * K), mask)
+    out.convert("RGB").save(os.path.join(HERE, "standout-browse-ab-mockup.png"), optimize=True)
+
+
 def main():
     shots = [("A · Type chips", "Filter by type, then kind; search by name", screen_a()),
              ("B · Type tiles", "A tile for each kind opens its own list", screen_b()),
@@ -247,3 +352,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    main_ab()
