@@ -28,6 +28,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   yellow dots; the owner made it). Use the image itself. `tools/make_launcher_icon.py` makes the adaptive icon from it:
   the pin is **62% of the visible 72 dp** as in the owner's rounded-tile version `logo-tile.jpg` ("keep this ratio",
   after "larger" and "too big"), monochrome = pin only (ring and arrow cut out), `icon-256.png`, `icon-preview.png`.
+- **Game logos in the game picker (owner's pictures, 2026-12-15):** `docs/design/game-logos/gta{4,5,6}-source.*`.
+  `tools/make_game_logos.py` keys out the plain background, cuts GTA IV's corner mark, trims and writes
+  `assets/packs/<id>/logo.png` (≤ 256 x 192); the episodes use GTA IV's. The picker draws it on a dark 64 x 48 dp tile
+  (`GameLogo` in Sheets.kt); a pack without one gets the map tile. A new game: add its source and a `LOGOS` line.
 - **GTA VI icons: GTAVIMap's own marker icons ("blips")** (owner, 2026-12-13: closest to the game's).
   `build_packs.py` reads the site's blip table from its script (found by shape, the names are minified), composes
   each like the site (background tile tinted by brightness, black sprite, 96 px) into `assets/packs/gta6/blips/` and
@@ -52,8 +56,8 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   (user, 2026-12-14). The permission itself is recorded only here.
 - **gtadb.org**: credit it (user). Its data, photos and tiles are CC BY 4.0, "gtadb.org and all contributors"; its
   readme asks **not to fetch live data or media from gtadb.org** but to use https://github.com/rolux/gtadb.org (so
-  the app never calls gtadb.org; landmarks are bundled, GTA IV/V tiles are repacked into this repo's release).
-  Landmark photos are not used (they'd be live fetches).
+  the app never calls gtadb.org; GTA IV/V tiles are repacked into this repo's release).
+  **No landmarks** (owner, 2026-12-15: "remove the landmarks entirely from all games"); only gtadb's map tiles are used.
 - **GTABase** (https://www.gtabase.com/gta-6/map/): permission asked, **no reply yet**. Its marker data is
   deliberately obfuscated: don't decode or use it until they agree; ask them for a clean export then.
 

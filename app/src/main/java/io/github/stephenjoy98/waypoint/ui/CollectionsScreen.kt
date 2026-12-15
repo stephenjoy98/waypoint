@@ -50,7 +50,7 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
-    // The overall count follows the map: collections hidden there (landmarks, by default) don't count.
+    // The overall count follows the map: collections hidden there don't count.
     val counted = remember(hidden, pack.id) {
         pack.collections.filter { Prefs.isVisible(hidden, pack.id, it.id, it.visibleByDefault) }.ifEmpty { pack.collections }
     }

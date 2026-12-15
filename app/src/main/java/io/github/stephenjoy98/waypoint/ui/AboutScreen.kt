@@ -69,14 +69,15 @@ import io.github.stephenjoy98.common.about.*
 /** Everything Waypoint currently does. Keep this in step with every release (see CLAUDE.md). */
 private val FEATURES = listOf(
     R.drawable.ic_map to "Game maps you can zoom and pan: GTA VI's Leonida by day or night, GTA V's satellite and road maps, and GTA IV's Liberty City",
-    R.drawable.ic_place to "Every collectible and place as a pin, with the icons of jeanropke's maps: GTA VI, GTA V, GTA IV, The Lost and Damned and The Ballad of Gay Tony, and thousands of landmarks",
+    R.drawable.ic_place to "Every collectible as a pin, with the icons of jeanropke's maps: GTA VI, GTA V, GTA IV, The Lost and Damned and The Ballad of Gay Tony",
     R.drawable.ic_check_circle to "Tick things off as you find them: from the pin's sheet, with a long-press on the pin, or from a collection's list",
+    R.drawable.ic_place to "The pin you open grows and the others turn grey, so you can see which one the sheet is about",
     R.drawable.ic_checklist to "Checklists for pins with several things to do: a contact's missions, a friend's activities, a mission's parts",
     R.drawable.ic_image to "A collectible's sheet shows a picture of where it is (GTA VI and IV), what it is, and the nearest one you haven't found",
     R.drawable.ic_checklist to "Collections: how much you've found in each game and each collection, and which collections are complete",
     R.drawable.ic_layers to "Choose what the map shows, collection by collection, and whether found items stay on it",
-    R.drawable.ic_search to "Search a game's items and places by name",
-    R.drawable.ic_sports_esports to "Several games in one app, each with its own progress; more come as map packs",
+    R.drawable.ic_search to "Search a game's items by name",
+    R.drawable.ic_sports_esports to "Several games in one app, each with its own progress and logo in the game picker; more come as map packs",
     R.drawable.ic_backup to "Backs up your progress to your Google account, automatically or by hand, and keeps phones signed in to it in step",
     R.drawable.ic_file_download to "Saves your progress to a file and imports it again, or imports GTAVIMap's own export",
     R.drawable.ic_wifi to "Maps and pictures you've looked at stay on your phone, so they open without a connection",
@@ -125,7 +126,7 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                 }
             }
             Text(
-                "Waypoint keeps track of what you've found in your games: every collectible and place on the game's map, " +
+                "Waypoint keeps track of what you've found in your games: every collectible on the game's map, " +
                     "ticked off as you go, with your progress kept on your phone and in your own backup.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -162,7 +163,7 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     LinkRow(R.drawable.ic_sports_esports, "GTAVMap", "by jeanropke · GTA V: collectibles, missions and icons") {
                         browse("https://jeanropke.github.io/GTAVMap/")
                     }
-                    LinkRow(R.drawable.ic_public, "gtadb.org", "Landmarks, and the GTA IV and GTA V maps · CC BY 4.0, gtadb.org and all contributors") {
+                    LinkRow(R.drawable.ic_public, "gtadb.org", "The GTA IV and GTA V maps · CC BY 4.0, gtadb.org and all contributors") {
                         browse("https://gtadb.org/")
                     }
                 }

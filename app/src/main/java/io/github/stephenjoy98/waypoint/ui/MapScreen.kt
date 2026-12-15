@@ -110,9 +110,9 @@ private fun styleJson(pack: MapPack, layerId: String): String {
 
 /**
  * A collection's own marker picture as a pin; once ticked off, greyed and faded with a small tick in its corner, so
- * which kind it was still shows.
+ * which kind it was still shows. [dim]: greyed and faded without the tick, for the other pins while one is open.
  */
-private fun blipPin(context: Context, blip: Bitmap, done: Boolean): Bitmap {
+private fun blipPin(context: Context, blip: Bitmap, done: Boolean, dim: Boolean = false): Bitmap {
     val d = context.resources.displayMetrics.density
     // Square icons fill BLIP_DP; a tall pin (GTAIVMap's teardrops) keeps its shape and is a little taller.
     val tall = blip.height > blip.width
@@ -122,9 +122,9 @@ private fun blipPin(context: Context, blip: Bitmap, done: Boolean): Bitmap {
     val bmp = createBitmap(w, h)
     val c = Canvas(bmp)
     val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    if (done) {
+    if (done || dim) {
         p.colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
-        p.alpha = 150
+        p.alpha = if (dim) 120 else 150
     }
     c.drawBitmap(blip, null, android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()), p)
     if (done) {
@@ -145,8 +145,11 @@ private fun blipPin(context: Context, blip: Bitmap, done: Boolean): Bitmap {
     return bmp
 }
 
-/** A round pin: the collection's colour (grey once ticked off) with its icon (a tick once ticked off) in white. */
-private fun pinBitmap(context: Context, icon: Int, color: Int, done: Boolean): Bitmap {
+/**
+ * A round pin: the collection's colour (grey once ticked off) with its icon (a tick once ticked off) in white.
+ * [dim]: grey with its own icon, faded, for the other pins while one is open.
+ */
+private fun pinBitmap(context: Context, icon: Int, color: Int, done: Boolean, dim: Boolean = false): Bitmap {
     val d = context.resources.displayMetrics.density
     val size = (PIN_DP * d).toInt()
     val bmp = createBitmap(size, size)
@@ -155,10 +158,12 @@ private fun pinBitmap(context: Context, icon: Int, color: Int, done: Boolean): B
     val r = size / 2f
     p.color = 0xFF121212.toInt()
     c.drawCircle(r, r, r, p)
-    p.color = if (done) 0xFF6B6B6B.toInt() else color
+    p.color = if (done || dim) 0xFF6B6B6B.toInt() else color
+    if (dim) p.alpha = 120
     c.drawCircle(r, r, r - 2.5f * d, p)
     val drawable = ContextCompat.getDrawable(context, if (done) R.drawable.ic_check else icon)!!.mutate()
-    drawable.setTint(if (done) 0xFFD0D0D0.toInt() else 0xFFFFFFFF.toInt())
+    drawable.setTint(if (done || dim) 0xFFD0D0D0.toInt() else 0xFFFFFFFF.toInt())
+    if (dim) drawable.alpha = 140
     val inset = (size * 0.22f).toInt()
     drawable.setBounds(inset, inset, size - inset, size - inset)
     drawable.draw(c)
@@ -176,7 +181,10 @@ private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boo
             val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
             val f = Feature.fromGeometry(Point.fromLngLat(lng, lat))
             f.addStringProperty("k", item.key)
-            f.addStringProperty("img", if (done) (if (col.blip != null) "d:${col.id}" else "done") else "c:${col.id}")
+            val img = if (done) (if (col.blip != null) "d:${col.id}" else "done") else "c:${col.id}"
+            f.addStringProperty("img", img)
+            // While another pin is open: greyed (a found pin is grey already).
+            f.addStringProperty("g", if (done) img else "g:${col.id}")
             // Ticked-off pins draw under the others.
             f.addNumberProperty("o", if (done) 0 else 1)
             f.addStringProperty("a", if (col.anchorBottom && col.blip != null) "bottom" else "center")
@@ -184,6 +192,29 @@ private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boo
         }
     }
     return FeatureCollection.fromFeatures(features)
+}
+
+/**
+ * The pins' picture, order and size. With [selected] (the item whose sheet is open) that pin is 1.6 times as big and
+ * drawn on top, and every other pin shows its grey picture ("g"), so it's clear which one the sheet is about.
+ */
+private fun pinLook(pack: MapPack, selected: String?): Array<org.maplibre.android.style.layers.PropertyValue<*>> {
+    fun size(base: Double): Expression =
+        if (selected == null) Expression.literal(base)
+        else Expression.switchCase(Expression.eq(Expression.get("k"), Expression.literal(selected)), Expression.literal(base * 1.6), Expression.literal(base))
+    val sizeByZoom = Expression.interpolate(Expression.linear(), Expression.zoom(),
+        Expression.stop(pack.minZoom, size(0.45)), Expression.stop(pack.minZoom + 3, size(0.8)), Expression.stop(pack.maxZoom, size(1.0)))
+    if (selected == null) return arrayOf(
+        PropertyFactory.iconImage(Expression.get("img")),
+        PropertyFactory.symbolSortKey(Expression.get("o")),
+        PropertyFactory.iconSize(sizeByZoom),
+    )
+    val isSelected = Expression.eq(Expression.get("k"), Expression.literal(selected))
+    return arrayOf(
+        PropertyFactory.iconImage(Expression.switchCase(isSelected, Expression.get("img"), Expression.get("g"))),
+        PropertyFactory.symbolSortKey(Expression.switchCase(isSelected, Expression.literal(2), Expression.get("o"))),
+        PropertyFactory.iconSize(sizeByZoom),
+    )
 }
 
 @Composable
@@ -196,6 +227,8 @@ fun MapScreen(
     onFilters: () -> Unit,
     onOpenItem: (Item) -> Unit,
     onToggleItem: (Item) -> Unit,
+    /** The item whose sheet is open: its pin is drawn bigger and on top, the others in grey. */
+    selectedKey: String? = null,
 ) {
     val context = LocalContext.current
     val marks by Progress.marks.collectAsStateWithLifecycle()
@@ -260,22 +293,19 @@ fun MapScreen(
                 if (blip != null) {
                     s.addImage("c:${col.id}", blipPin(context, blip, false))
                     s.addImage("d:${col.id}", blipPin(context, blip, true))
+                    s.addImage("g:${col.id}", blipPin(context, blip, false, dim = true))
                 } else {
                     s.addImage("c:${col.id}", pinBitmap(context, iconRes(context, col.icon), col.color, false))
+                    s.addImage("g:${col.id}", pinBitmap(context, iconRes(context, col.icon), col.color, false, dim = true))
                 }
             }
             s.addSource(GeoJsonSource(PINS_SOURCE))
             s.addLayer(
                 SymbolLayer(PINS, PINS_SOURCE).withProperties(
-                    PropertyFactory.iconImage(Expression.get("img")),
                     PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconAnchor(Expression.get("a")),
                     PropertyFactory.iconIgnorePlacement(true),
-                    PropertyFactory.symbolSortKey(Expression.get("o")),
-                    PropertyFactory.iconSize(
-                        Expression.interpolate(Expression.linear(), Expression.zoom(),
-                            Expression.stop(pack.minZoom, 0.45), Expression.stop(pack.minZoom + 3, 0.8), Expression.stop(pack.maxZoom, 1.0)),
-                    ),
+                    *pinLook(pack, null),
                 ),
             )
             style = s
@@ -285,6 +315,11 @@ fun MapScreen(
     LaunchedEffect(style, collected, visible, showCollected) {
         val s = style ?: return@LaunchedEffect
         (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected))
+    }
+    // The open item's pin: bigger and on top, the others grey.
+    LaunchedEffect(style, selectedKey) {
+        val s = style ?: return@LaunchedEffect
+        s.getLayer(PINS)?.setProperties(*pinLook(pack, selectedKey))
     }
     // The chosen map layer.
     LaunchedEffect(style, layerId) {

@@ -4,6 +4,20 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-15
+
+### Added
+
+- **Game logos in the game picker**: GTA VI, GTA V and GTA IV show their own logo instead of a plain map tile. The
+  Lost and Damned and The Ballad of Gay Tony use GTA IV's.
+- **The open pin stands out**: while an item's sheet is open, its pin is bigger and on top, and every other pin turns
+  grey, so it's clear which one the sheet is about.
+
+### Removed
+
+- **Landmarks**, from every game: the map and the counts are collectibles only. GTA VI's WAINK landmarks, a
+  collection in the game, stay.
+
 ## [1.2.1] - 2026-12-14
 
 ### Changed

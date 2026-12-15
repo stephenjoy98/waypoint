@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -161,7 +164,7 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
             Text("Your games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, bottom = 16.dp))
             val packs = remember { Packs.all(context) }
             packs.forEachIndexed { i, p ->
-                // As on the map and in Collections: what the shown collections have (landmarks are hidden by default).
+                // As on the map and in Collections: what the shown collections have.
                 val keys = remember(hidden, p.id) {
                     p.collections.filter { Prefs.isVisible(hidden, p.id, it.id, it.visibleByDefault) }.ifEmpty { p.collections }
                         .flatMapTo(HashSet()) { it.keys }
@@ -174,10 +177,7 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
                     modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(tileShape(i, packs.size)).clickable { onPick(p.id) },
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(packColor(p.layers.first().background)),
-                            contentAlignment = Alignment.Center,
-                        ) { MaterialIcon(R.drawable.ic_map, null, tint = Color.White) }
+                        GameLogo(p)
                         Column(Modifier.padding(start = 16.dp).weight(1f)) {
                             Text(p.name, style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -209,6 +209,29 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
                 )
             }
         }
+    }
+}
+
+/**
+ * The game's logo (assets/packs/<id>/logo.png, made by tools/make_game_logos.py) on a dark tile, or the map tile
+ * in the pack's colour when the pack has no logo.
+ */
+@Composable
+private fun GameLogo(pack: MapPack) {
+    val context = LocalContext.current
+    val logo = remember(pack.id) {
+        runCatching { context.assets.open("packs/${pack.id}/logo.png").use(BitmapFactory::decodeStream)?.asImageBitmap() }.getOrNull()
+    }
+    if (logo != null) {
+        Box(
+            Modifier.size(width = 64.dp, height = 48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF141414)),
+            contentAlignment = Alignment.Center,
+        ) { Image(logo, pack.short, Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp), contentScale = ContentScale.Fit) }
+    } else {
+        Box(
+            Modifier.size(width = 64.dp, height = 48.dp).clip(RoundedCornerShape(12.dp)).background(packColor(pack.layers.first().background)),
+            contentAlignment = Alignment.Center,
+        ) { MaterialIcon(R.drawable.ic_map, null, tint = Color.White) }
     }
 }
 

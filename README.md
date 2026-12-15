@@ -1,6 +1,6 @@
 # Waypoint
 
-An Android app for keeping track of what you've found in your games. Every collectible and place sits on the game's
+An Android app for keeping track of what you've found in your games. Every collectible sits on the game's
 map, and you tick them off as you go. Your progress stays on your phone, works offline and can be backed up to your
 Google account. Each game is a **map pack**: its maps (for example day and night), where game coordinates fall on
 them, and its lists of things to find. More games come as packs.
@@ -11,11 +11,11 @@ them, and its lists of things to find. More games come as packs.
 
 | Game | Maps | To find |
 | --- | --- | --- |
-| Grand Theft Auto VI (Leonida) | Day, Night | 2,527 collectibles in 68 collections (cards, flamingos, doubloons, stunt jumps, watches, scoop containers, races…), with pictures; 5,700 landmarks |
-| Grand Theft Auto V (Los Santos and Blaine County) | Satellite, Map | 681 to tick off in 103 collections (letter scraps, spaceship parts, monkey mosaics, under the bridges, story missions, strangers and freaks, random events, activities…), with GTAVMap's icons; 2,336 landmarks |
-| Grand Theft Auto IV (Liberty City) | Map | 517 to tick off in 42 collections (pigeons, stunt jumps, friends' activities, missions, entertainment…), with pictures; 2,634 landmarks |
-| GTA IV: The Lost and Damned | Map | 192 to tick off in 27 collections (seagulls, gang wars, bike races, missions…); 2,634 landmarks |
-| GTA IV: The Ballad of Gay Tony | Map | 213 to tick off in 29 collections (seagulls, base jumps, drug wars, club management, missions…); 2,634 landmarks |
+| Grand Theft Auto VI (Leonida) | Day, Night | 2,527 collectibles in 68 collections (cards, flamingos, doubloons, stunt jumps, watches, scoop containers, races…), with pictures |
+| Grand Theft Auto V (Los Santos and Blaine County) | Satellite, Map | 681 to tick off in 103 collections (letter scraps, spaceship parts, monkey mosaics, under the bridges, story missions, strangers and freaks, random events, activities…), with GTAVMap's icons |
+| Grand Theft Auto IV (Liberty City) | Map | 517 to tick off in 42 collections (pigeons, stunt jumps, friends' activities, missions, entertainment…), with pictures |
+| GTA IV: The Lost and Damned | Map | 192 to tick off in 27 collections (seagulls, gang wars, bike races, missions…) |
+| GTA IV: The Ballad of Gay Tony | Map | 213 to tick off in 29 collections (seagulls, base jumps, drug wars, club management, missions…) |
 
 The episodes are games of their own here, each with its own progress, as each has its own save.
 
@@ -27,8 +27,9 @@ The episodes are games of their own here, each with its own progress, as each ha
 - **Checklists:** a pin with several things to do (a contact's missions, a friend's activities, a mission's parts)
   has a tick box for each; the pin counts as found once they're all ticked. Ticks shared between pins (the same
   friend at another diner) follow everywhere, and counts take each one once, as the sites count them.
-- **Item sheet:** the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
+- **Item sheet:** the open pin grows and the others turn grey; the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
   collection you haven't found). Long-press a pin to tick it off without opening it.
+- **Games:** pick a game from a list with its logo, map count and how much you've found.
 - **Collections:** overall progress per game, a progress bar for every collection, complete ones marked; tick or
   un-tick a whole collection.
 - **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
@@ -71,7 +72,7 @@ the GTA IV and GTA V map files from gtadb.org's tiles and publishes them as the 
 - **[GTAIVMap](https://jeanropke.github.io/GTAIVMap/) and [GTAVMap](https://jeanropke.github.io/GTAVMap/) by
   jeanropke:** the GTA IV, The Lost and Damned, The Ballad of Gay Tony and GTA V collectibles, activities, missions,
   checklists, marker icons and pictures.
-- **[gtadb.org](https://gtadb.org/):** landmarks of GTA IV, V and VI, and the GTA IV and GTA V map tiles, CC BY 4.0,
+- **[gtadb.org](https://gtadb.org/):** the GTA IV and GTA V map tiles, CC BY 4.0,
   gtadb.org and all contributors.
 - Built with [MapLibre Native](https://github.com/maplibre/maplibre-native) and the libraries in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

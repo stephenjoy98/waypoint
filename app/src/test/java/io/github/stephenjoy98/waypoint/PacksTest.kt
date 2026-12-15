@@ -42,14 +42,16 @@ class PacksTest {
         val six = pack("gta6")
         assertEquals("GTA VI", six.short)
         assertEquals(2, six.layers.size)
-        assertTrue(six.items.size > 8000)
+        assertTrue(six.items.size > 2500)
         assertEquals(six.items.size, six.items.map { it.key }.toSet().size)
+        assertTrue(six.collections.none { it.id == "gtadb_landmarks" })
         val flamingo = six.item("flamingo_001")!!
         assertEquals("native_cocaine_flamingos", flamingo.collectionId)
         assertEquals("https://map-tiles.b-cdn.net/media/gtavi/flamingo_001.webp", six.pictureUrl(flamingo))
         for (id in listOf("gta5", "gta4", "gta4-tlad", "gta4-tbogt")) {
             val p = pack(id)
-            assertTrue(p.items.size > 2000)
+            assertTrue(p.items.size > 150)
+            assertTrue(p.collections.none { it.id == "gtadb_landmarks" })
             assertEquals(p.items.size, p.items.map { it.key }.toSet().size)
         }
     }

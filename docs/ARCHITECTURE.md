@@ -16,6 +16,8 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
                          filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
                          Theme.kt feeds the prefs to app-common's AppTheme
 app/src/main/assets/packs/<id>/pack.json   one per game, written by tools/build_packs.py
+app/src/main/assets/packs/<id>/logo.png    the game's logo for the game picker, made by tools/make_game_logos.py
+                                           from docs/design/game-logos/ (optional: without it, a map tile)
 
 app-common/              Git submodule (https://github.com/stephenjoy98/app-common), Gradle module :common:
                          theme, settings tiles, About parts, apps list, every ic_* icon, shared by all the apps

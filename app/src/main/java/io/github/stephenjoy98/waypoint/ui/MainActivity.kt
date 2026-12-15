@@ -275,6 +275,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                     onFilters = { filters = true },
                                     onOpenItem = { sheetKey = it.key },
                                     onToggleItem = ::toggle,
+                                    selectedKey = sheetKey,
                                 )
                             },
                             collections = {
