@@ -51,7 +51,7 @@ internal val DONE_GREEN = Color(0xFF81C784)
 
 /** The Collections tab: overall progress for the game, then every collection by section, as tiles. */
 @Composable
-fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onShow: (Item) -> Unit, onOpen: (Collection) -> Unit) {
+fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection) -> Unit) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
@@ -59,10 +59,7 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onShow: (Item) -> U
     val counted = remember(hidden, pack.id) {
         pack.collections.filter { Prefs.isVisible(hidden, pack.id, it.id, it.visibleByDefault) }.ifEmpty { pack.collections }
     }
-    var query by rememberSaveable(pack.id) { mutableStateOf("") }
-    val q = query.trim()
-    val found = remember(pack.id, q) { pack.search(q, emptyList()) }
-    BackHandler(enabled = query.isNotEmpty()) { query = "" }
+    SearchScopeEffect(null, emptyList())
     PageScaffold(
         "Collections", onBack = {},
         navIcon = {},
@@ -73,15 +70,8 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onShow: (Item) -> U
             }
         },
     ) { padding ->
-        Scaffold(
-            modifier = Modifier.padding(top = padding.calculateTopPadding()),
-            bottomBar = { BottomSearch(query, { query = it }, searchHint(pack, null)) },
-        ) { inner ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = inner.calculateBottomPadding() + 16.dp)) {
-                if (q.isNotEmpty()) {
-                    searchResults(pack, q, found, null, collected, onShow)
-                    return@LazyColumn
-                }
+        Box(Modifier.padding(top = padding.calculateTopPadding())) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
                 item { OverallCard(pack, counted, collected, counted.size < pack.collections.size) }
                 for (section in pack.sections) {
                     item(key = "s:" + section.id) {
@@ -242,26 +232,16 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
     val haptic = rememberHaptic()
     val done = col.found(collected)
-    var query by rememberSaveable(col.id) { mutableStateOf("") }
-    val q = query.trim()
-    val found = remember(col.id, q) { pack.search(q, col.items) }
-    // With a search, tick / un-tick all act on what it found here.
-    val shownKeys = remember(found, q) { if (q.isEmpty()) col.keys else found.here.flatMapTo(LinkedHashSet()) { it.keys } }
-    BackHandler(enabled = query.isNotEmpty()) { query = "" }
+    val shownKeys = col.keys
+    SearchScopeEffect(col.name, col.items)
     PageScaffold(col.name, onBack, actions = {
         TipIconButton(R.drawable.ic_check_circle, "Tick them all", { confirmAll = true })
         TipIconButton(R.drawable.ic_undo, "Un-tick them all", { confirmAll = false })
     }) { padding ->
-        Scaffold(
-            modifier = Modifier.padding(top = padding.calculateTopPadding()),
-            bottomBar = { BottomSearch(query, { query = it }, searchHint(pack, col.name)) },
-        ) { inner ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = inner.calculateBottomPadding() + 16.dp)) {
-                if (q.isNotEmpty()) searchResults(pack, q, found, col.name, collected, onShow)
-                else {
-                    item(key = "header") { CollectionHeader(col, done) }
-                    items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
-                }
+        Box(Modifier.padding(top = padding.calculateTopPadding())) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
+                item(key = "header") { CollectionHeader(col, done) }
+                items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
             }
         }
     }

@@ -337,56 +337,6 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
     }
 }
 
-/** Search the pack's items by name, collection and description; a result opens on the map. */
-@Composable
-fun SearchScreen(pack: MapPack, onBack: () -> Unit, onPick: (Item) -> Unit) {
-    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    val marks by Progress.marks.collectAsStateWithLifecycle()
-    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
-    val results = remember(query, pack.id) {
-        val q = query.trim()
-        if (q.length < 2) emptyList()
-        else pack.collections.flatMap { c ->
-            val colHit = c.name.contains(q, true)
-            c.items.filter { item ->
-                colHit || item.title.contains(q, true) || item.description?.contains(q, true) == true ||
-                    item.checks.any { g -> g.entries.any { it.label.contains(q, true) } }
-            }.map { c to it }
-        }.take(300)
-    }
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
-    androidx.compose.material3.Scaffold(
-        topBar = {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BackButton(onBack)
-                androidx.compose.material3.TextField(
-                    value = query, onValueChange = { query = it },
-                    placeholder = { Text("Search ${pack.region}") },
-                    singleLine = true,
-                    colors = androidx.compose.material3.TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f).focusRequester(focus),
-                )
-            }
-        },
-    ) { padding ->
-        LazyColumn(contentPadding = padding, modifier = Modifier.navigationBarsPadding()) {
-            if (query.trim().length >= 2 && results.isEmpty()) {
-                item {
-                    Text("Nothing matches “${query.trim()}”", style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
-                }
-            }
-            items(results, key = { it.second.key }) { (col, item) ->
-                ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
-            }
-        }
-    }
-}
-
 /**
  * Several pins on the same spot (a vehicle and a mission start at one garage): one row for each, so every one of
  * them can be opened or ticked off, not only the one drawn on top.

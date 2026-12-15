@@ -21,7 +21,7 @@ The episodes are games of their own here, each with its own progress, as each ha
 
 ## Features
 
-- **Map:** zoom and pan, switch between the game's maps, filter by collection or section, search by name.
+- **Map:** zoom and pan, switch between the game's maps, filter by collection or section, search by name in a floating card.
 - **Pins:** each collection has its own icon (GTAVIMap's for GTA VI, GTAVMap's for GTA V, GTAIVMap's pins for GTA IV
   and its episodes). Found pins turn grey with a tick, or hide. A tap opens the pin nearest your finger; pins on
   the same spot open a short list to pick from.
@@ -35,7 +35,7 @@ The episodes are games of their own here, each with its own progress, as each ha
   tick or un-tick a whole collection. A collection's page says what it is, and
   GTA VI's standout vehicles open on a tile for every kind (Supercars, Muscle cars, Pickup trucks, Helicopters…) under
   Cars, Motorcycles and bicycles, and Boats and aircraft; a tile opens its type's page with chips to switch kinds,
-  and a search bar at the bottom of every Collections page finds things on the page first, then in the whole game.
+  and the search button on the floating dock finds things on the page first, then in the whole game.
   An item opened from a list shows on the map, and Back returns to the list.
 - **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.

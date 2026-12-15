@@ -428,10 +428,10 @@ fun MapScreen(
         val shown = pack.collections.filter { visible(it.id) }
         val shownKeys = remember(pack.id, visible) { shown.flatMapTo(HashSet()) { it.keys } }
         val done = shownKeys.count { it in collected }
-        ProgressPill(done, shownKeys.size, Modifier.align(Alignment.BottomStart).padding(16.dp))
+        ProgressPill(done, shownKeys.size, Modifier.align(Alignment.BottomStart).padding(bottom = LocalDockInset.current).padding(16.dp))
 
         Column(
-            Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            Modifier.align(Alignment.BottomEnd).padding(bottom = LocalDockInset.current).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End,
         ) {

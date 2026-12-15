@@ -78,33 +78,6 @@ fun LazyListScope.searchResults(
     }
 }
 
-/**
- * The search bar at the bottom of every Collections page: always in the same place, above the keyboard while typing.
- * It searches the page first, then the whole game.
- */
-@Composable
-fun BottomSearch(query: String, onQuery: (String) -> Unit, hint: String) {
-    val haptic = rememberHaptic()
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        TextField(
-            value = query, onValueChange = onQuery,
-            placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            singleLine = true,
-            leadingIcon = { MaterialIcon(R.drawable.ic_search, null) },
-            trailingIcon = if (query.isNotEmpty()) ({
-                IconButton(onClick = { haptic(Haptic.TAP); onQuery("") }) { MaterialIcon(R.drawable.ic_close, "Clear search") }
-            }) else null,
-            shape = RoundedCornerShape(28.dp),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp),
-        )
-    }
-}
-
-/** The search bar's hint: the page and the game, or only the game on the Collections tab. */
+/** The search field's hint: the page and the game, or only the game (the Collections tab, the map, Settings). */
 fun searchHint(pack: MapPack, here: String?): String =
     if (here == null) "Search all of ${pack.short}" else "Search ${here.lowercase()} and all of ${pack.short}"

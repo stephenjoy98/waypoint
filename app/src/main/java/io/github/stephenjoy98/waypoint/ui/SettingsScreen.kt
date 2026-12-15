@@ -157,7 +157,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     )
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp + LocalDockInset.current))
         }
     }
 

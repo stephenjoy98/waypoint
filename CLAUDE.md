@@ -66,7 +66,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   (`VEHICLE_GROUPS`) from each vehicle page's "Vehicle Class", cached in `tools/data/gtabase-vehicle-classes.json`.
   Types: Cars, Motorcycles and bicycles, Boats and aircraft. The page (owner's design, 2026-12-15,
   `docs/design/standout-browse-v2-mockup.png`): tiles per kind; a tile opens its type's page with only that type's
-  kinds as chips, the tapped kind picked; search bar at the bottom of every page, searching what the page holds.
+  kinds as chips, the tapped kind picked; search (since 1.9.0 the dock's search card) looks in what the page holds first.
 - Collections have a `desc` (the sites' own, or `DESCRIPTIONS` in build_packs.py: facts only) shown on the collection
   page. No rarity tags and no progress bars under headings, only counts (owner removed them, 2026-12-15). Pictures load from gtabase.com at run time (full URLs in
   `picture`). Same game units as GTAVIMap. Credit "GTABase" (About, README, NOTICE, notices).
@@ -119,6 +119,12 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   with the haptics. Different type of actions must have different haptic feel to it.")**: `common.haptics` holds the
   kinds, patterns, helpers and the Vibration setting (migrated from `Prefs` once). Don't wrap `SettingRow`/`LinkRow`/
   `CreditsCard`/`MadeWith` clicks: they buzz themselves. `ui/Haptics.kt` only has `mark()`, `tickAll()`, `celebrate()`.
+- **1.9.0 (user, 2026-12-15, videos):** "make the dock floating … add a search icon on the floating dock which on
+  click opens the search panel with the keyboard" (option B of `docs/design/floating-dock-mockup.png`), and "let the
+  search open in a floating container like Nova Launcher's search … rather than its own page": `ui/FloatingSearch.kt`
+  (`FloatingDock`, `SearchPanel`, `SearchScopeEffect`, `LocalDockInset`); Page.Search and the bottom search bars
+  are gone. Confetti: each celebration is its own touch-through window added to the activity (above an open sheet),
+  fresh Konfetti every time.
 - **1.8.0 (user, 2026-12-15, screen recordings):** "one searchbar on every page with search all feature"
   (`ui/SearchAll.kt`, on the Collections tab and every collection page: the page first, then the game); Back from an
   item sheet opened from a list returns to the list (`returnTo` in MainActivity, `SheetBackHandler`); the toast
