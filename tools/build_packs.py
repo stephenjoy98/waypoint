@@ -28,6 +28,7 @@ of https://github.com/rolux/gtadb.org (PATH), as gtadb asks, never from the live
     git -C PATH sparse-checkout set map/data maps/tiles/4/original maps/tiles/5/satellite maps/tiles/5/radar
 """
 import argparse
+import html as htmllib
 import json
 import os
 import re
@@ -199,6 +200,78 @@ def r1(v):
     return round(float(v), 1)
 
 
+# Standout vehicles by type and sub-type, from the "Vehicle Class" on each vehicle's GTABase page (kept in
+# tools/data/gtabase-vehicle-classes.json, page slug -> class; only new vehicles are fetched). In this order.
+VEHICLE_GROUPS = {
+    "Super": ("Cars", "Supercars"), "Sports": ("Cars", "Sports cars"), "Muscle": ("Cars", "Muscle cars"),
+    "Coupes": ("Cars", "Coupes"), "Sedans": ("Cars", "Sedans"), "SUVs": ("Cars", "SUVs"),
+    "Pickups": ("Cars", "Pickup trucks"), "Off-Road": ("Cars", "Off-road"), "Vans": ("Cars", "Vans"),
+    "Utility": ("Cars", "Utility and work"), "Commercial": ("Cars", "Utility and work"),
+    "Motorcycles": ("Motorcycles and bicycles", "Motorcycles"), "Cycles": ("Motorcycles and bicycles", "Bicycles"),
+    "Boats": ("Boats", None),
+    "Planes": ("Aircraft", "Planes"), "Helicopters": ("Aircraft", "Helicopters"),
+}
+VEHICLE_CLASSES = os.path.join(ROOT, "tools", "data", "gtabase-vehicle-classes.json")
+
+# A line or two under a collection's name. GTAVIMap's and GTAVMap's own ("base.<id>.desc") are used when they have
+# one; these fill the gaps and replace the ones that only make sense on those sites. Facts only, nothing guessed.
+DESCRIPTIONS = {
+    "gta6": {
+        "native_doubloons": "Gold doubloons hidden around Leonida. Pawn shops buy them.",
+        "native_meteorites": "Meteorites scattered across Leonida. Pawn shops buy them.",
+        "native_cocaine_flamingos": "Cocaine Flamingos hidden around Leonida.",
+        "native_luxury_watches": "Luxury watches to find around Leonida.",
+        "native_kenton_relics": "Relics for Kenton's collection.",
+        "native_world_basketball_hoops": "Basketball hoops around Leonida.",
+        "native_world_pool_tables": "Pool tables around Leonida.",
+        "randy_vehicles": "Vehicles Randy asks you to bring him.",
+        "moses_vehicles": "Vehicles Moses asks you to bring him.",
+        "native_base_jumps": "Base jumps around Leonida.",
+        "native_stunt_jumps": "Stunt jumps around Leonida: land the jump to complete it.",
+        "gtabase_standout_vehicles": "Unique vehicles parked around Leonida, by type. One that turns up at one of "
+                                     "several spots counts once: tick it at any of them.",
+    },
+    "gta5": {
+        "stunt_jumps": "Perform the jump and land correctly.",
+    },
+    "gta4": {
+        "pigeons": "Pigeons (the \"flying rats\") to shoot around Liberty City.",
+        "stunts": "Unique stunt jumps: land the jump to complete it.",
+        "base_under_bridges": "Fly a helicopter under each bridge. Optional; not needed for 100%.",
+    },
+    "gta4-tlad": {"stunts": "Unique stunt jumps: land the jump to complete it.",
+                  "seagulls": "Seagulls to shoot around Liberty City."},
+    "gta4-tbogt": {"stunts": "Unique stunt jumps: land the jump to complete it.",
+                   "seagulls": "Seagulls to shoot around Liberty City."},
+}
+CARD_SET_DESC = "A set of trading cards to collect around Leonida. Pawn shops buy cards."
+
+
+def site_desc(text):
+    """A site's collection text without what only applies there (importing a save, marking by hand)."""
+    text = re.sub(r"\s*(Import your save[^.]*\.|Mark this point manually[^.]*\.)", "", clean(text))
+    return text.strip() or None
+
+
+def describe(pack_id, sections, en=None):
+    """Sets each collection's "desc": ours from DESCRIPTIONS, else the site's own (en: its English locale)."""
+    ours = DESCRIPTIONS.get(pack_id, {})
+    for sec in sections:
+        for col in sec["collections"]:
+            desc = ours.get(col["id"])
+            if not desc and col["id"].startswith("native_cards_"):
+                desc = CARD_SET_DESC
+            if not desc and en:
+                desc = site_desc(en.get(f"base.{col['id']}.desc"))
+                if desc and desc.lower().rstrip(".") == col["name"].lower():
+                    desc = None
+            if desc:
+                col["desc"] = desc
+            else:
+                col.pop("desc", None)
+    return sections
+
+
 def gtavimap_sections():
     """GTAVIMap's collectibles, grouped as on the site, with their English names and marker icons."""
     blips = Blips(os.path.join(ASSETS, "gta6", "blips"))
@@ -238,7 +311,8 @@ def gtavimap_sections():
                     col["blip"] = blips.path(g["icon"])
                 sec["collections"].append(col)
     order = list(SECTIONS)
-    return sorted(sections.values(), key=lambda s: order.index(s["id"]) if s["id"] in order else len(order))
+    out = sorted(sections.values(), key=lambda s: order.index(s["id"]) if s["id"] in order else len(order))
+    return describe("gta6", out, en)
 
 
 class GtaBase:
@@ -281,8 +355,16 @@ class GtaBase:
         spots = {}
         for m in found:
             spots.setdefault(m.get("vid") or m["id"], []).append(m)
+        classes = self.vehicle_classes(found)
+        order = list(dict.fromkeys(VEHICLE_GROUPS.values()))
+        def group(m):
+            g = VEHICLE_GROUPS.get(classes.get(self.slug(m)))
+            return [g[0]] + ([g[1]] if g[1] else []) if g else ["Other"]
+        def rank(m):
+            g = VEHICLE_GROUPS.get(classes.get(self.slug(m)))
+            return order.index(g) if g else len(order)
         items = []
-        for m in sorted(found, key=lambda m: (m["name"].lower(), m["id"])):
+        for m in sorted(found, key=lambda m: (rank(m), m["name"].lower(), m["id"])):
             desc = clean(m.get("description"))
             if desc and desc.startswith("Set:") and ";" in desc:
                 set_name, rest = desc.split(";", 1)
@@ -293,6 +375,9 @@ class GtaBase:
             if len(same) > 1:
                 item[4] = ((item[4] + " ") if item[4] else "") + f"It turns up at one of {len(same)} spots."
                 item.append([[None, [[f"standout_vehicle_v{m['vid']}", item[3]]]]])
+            else:
+                item.append(None)
+            item.append(group(m))
             items.append(item)
         os.makedirs(blips_dir, exist_ok=True)
         from io import BytesIO
@@ -300,7 +385,41 @@ class GtaBase:
         icon = Image.open(BytesIO(self.get("icons/game-icon-standout-vehicle.webp"))).convert("RGBA")
         icon.resize((96, 96), Image.LANCZOS).save(os.path.join(blips_dir, "gtabase_standout_vehicle.png"), optimize=True)
         return {"id": "gtabase_standout_vehicles", "name": "Standout vehicles", "icon": "directions_car",
-                "color": "#FFD54F", "visible": True, "blip": "blips/gtabase_standout_vehicle.png", "items": items}
+                "color": "#FFD54F", "visible": True, "blip": "blips/gtabase_standout_vehicle.png",
+                "desc": DESCRIPTIONS["gta6"]["gtabase_standout_vehicles"], "items": items}
+
+    @staticmethod
+    def slug(m):
+        """The vehicle's GTABase page name ("marthas-vamos"), or None when the marker has no page."""
+        return (m.get("url") or "").rstrip("/").rsplit("/", 1)[-1] or None
+
+    def vehicle_classes(self, found):
+        """Page slug -> "Vehicle Class" for the markers' vehicles: the saved ones, and new ones read from their pages
+        (then saved), so a rebuild fetches only vehicles GTABase added."""
+        known = json.load(open(VEHICLE_CLASSES)) if os.path.exists(VEHICLE_CLASSES) else {}
+        added = False
+        for m in found:
+            slug = self.slug(m)
+            if not slug or slug in known:
+                continue
+            url = m["url"] if m["url"].startswith("http") else GTABASE + m["url"]
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (waypoint-build-packs)"})
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    page = r.read().decode("utf-8", "replace")
+            except OSError as e:
+                print(f"GTABase: {url}: {e}", file=sys.stderr)
+                continue
+            text = re.sub(r"\s*\|[\s|]*", "|", re.sub(r"<[^>]+>", "|", page))
+            c = re.search(r"\|Vehicle Class\|([^|]+)\|", text)
+            if c:
+                known[slug] = htmllib.unescape(c.group(1))
+                added = True
+        if added:
+            os.makedirs(os.path.dirname(VEHICLE_CLASSES), exist_ok=True)
+            with open(VEHICLE_CLASSES, "w") as f:
+                json.dump(known, f, indent=1, sort_keys=True)
+        return known
 
     def add_pictures(self, collection, category, reach=200.0):
         """Gives the collection's items without a picture the picture of the GTABase marker of [category] with the
@@ -446,7 +565,7 @@ class GtaIvMap:
                 cols.append({"id": g["key"], "name": name, "icon": "place", "color": self.colour_hex(colour),
                              "visible": True, "blip": self.pin(out_dir, icon, colour), "anchor": "bottom",
                              "items": items})
-        return [s for s in sections.values() if s["collections"]]
+        return describe(pack_id, [s for s in sections.values() if s["collections"]])
 
 
 def one_check(item):
@@ -539,7 +658,7 @@ class GtaVMap:
                 sections[g["group"]]["collections"].append({
                     "id": g["key"], "name": name, "icon": "place", "color": (colour or "#FEFEFE").upper(),
                     "visible": True, "blip": self.blip(out_dir, g.get("icon") or "districts", colour), "items": items})
-        return [s for s in sections.values() if s["collections"]]
+        return describe(pack_id, [s for s in sections.values() if s["collections"]], self.en)
 
 
 def gtaiv_packs():

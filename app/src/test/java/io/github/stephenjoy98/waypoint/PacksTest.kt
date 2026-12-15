@@ -1,6 +1,7 @@
 package io.github.stephenjoy98.waypoint
 
 import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.Rarity
 import io.github.stephenjoy98.waypoint.pack.Projection
 import io.github.stephenjoy98.waypoint.progress.Progress
 import org.json.JSONObject
@@ -52,6 +53,19 @@ class PacksTest {
         val shared = standouts.items.first { it.checks.isNotEmpty() }
         assertTrue(!shared.hasChecklist)
         assertEquals(2, standouts.items.count { shared.keys.single() in it.keys }.coerceAtMost(2))
+        // By type, then sub-type (GTABase's vehicle classes), each item once, and with a description.
+        assertEquals("Cars", standouts.groups.first().name)
+        assertTrue(listOf("Boats", "Aircraft", "Motorcycles and bicycles").all { t -> standouts.groups.any { it.name == t } })
+        val cars = standouts.groups.first()
+        assertTrue(cars.subgroups.any { it.name == "Muscle cars" } && cars.subgroups.any { it.name == "Pickup trucks" })
+        assertEquals(standouts.items.size, standouts.groups.sumOf { it.items.size })
+        assertEquals(cars.items.size, cars.subgroups.sumOf { it.items.size })
+        assertTrue(standouts.groups.first { it.name == "Boats" }.subgroups.isEmpty())
+        assertTrue(standouts.description!!.isNotBlank())
+        assertTrue(six.collection("native_doubloons")!!.description!!.contains("doubloons", ignoreCase = true))
+        assertTrue(six.collection("native_doubloons")!!.groups.isEmpty())
+        assertTrue(
+            "Import your save" !in pack("gta5").collection("letter_scraps")!!.description!!)
         val infernus = six.collection("randy_vehicles")!!.items.first { it.title.contains("Infernus") }
         assertTrue(six.pictureUrl(infernus)!!.startsWith("https://www.gtabase.com/"))
         val flamingo = six.item("flamingo_001")!!
@@ -63,6 +77,14 @@ class PacksTest {
             assertTrue(p.collections.none { it.id == "gtadb_landmarks" })
             assertEquals(p.items.size, p.items.map { it.key }.toSet().size)
         }
+    }
+
+    @Test
+    fun rarityFollowsHowManyThereAre() {
+        assertEquals(Rarity.VERY_RARE, Rarity.of(7))
+        assertEquals(Rarity.RARE, Rarity.of(25))
+        assertEquals(Rarity.UNCOMMON, Rarity.of(99))
+        assertEquals(Rarity.COMMON, Rarity.of(312))
     }
 
     /** The counts GTAIVMap and GTAVMap show in their sidebars: checklist entries, shared ones once. */
