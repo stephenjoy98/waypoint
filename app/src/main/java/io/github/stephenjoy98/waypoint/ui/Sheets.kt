@@ -141,9 +141,12 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 12.dp),
             )
-            pack.credits.firstOrNull()?.let {
+            // Where it comes from: GTABase's own collections, or a picture from GTABase on another source's item.
+            val fromGtaBase = col.id.startsWith("gtabase_")
+            val pictureByGtaBase = !fromGtaBase && pack.pictureUrl(item)?.startsWith("https://www.gtabase.com/") == true
+            (if (fromGtaBase) "GTABase" else pack.credits.firstOrNull()?.name)?.let { source ->
                 Text(
-                    "From ${it.name}",
+                    "From $source" + if (pictureByGtaBase) " · picture from GTABase" else "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
                 )
