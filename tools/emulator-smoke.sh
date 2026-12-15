@@ -200,7 +200,21 @@ tap text "Collectible cards"
 tap text "Exploration"
 shot 05a-filters-one-section 2
 # A short section keeps the sheet at full height. Stunts is off-screen on a narrow phone: scroll the chips first.
-read -r cx cy <<< "$(centre_match text 'Exploration')"
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+read -r cx cy <<< "$(python3 -I - "$OUT/.ui.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+for n in root.iter("node"):
+    if n.get("text") == "Exploration":
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)"
 if [ -n "${cx:-}" ]; then adb shell input swipe "$cx" "$cy" 100 "$cy" 400; sleep 1; fi
 tap text "Stunts"
 shot 05a2-filters-short-section 2
