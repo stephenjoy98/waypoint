@@ -114,10 +114,11 @@ fun SearchScopeEffect(name: String?, items: List<Item>, hint: String? = null) {
 
 /**
  * The dock's colour: a step lighter than the cards it floats over (they're surfaceContainer, as Settings' tiles), so
- * it stands out from them without the contrast of black; in a light theme a step darker than the page.
+ * it stands out from them without the contrast of black; in a light theme a step darker than the page. Everything
+ * floating on the map uses it too (cards, chips, buttons), with the dock's selected colour, secondaryContainer.
  */
 @Composable
-private fun dockColor(): Color {
+fun dockColor(): Color {
     val c = MaterialTheme.colorScheme
     return if (c.background.luminance() < 0.5f) c.surfaceContainerHigh else c.surfaceContainerHighest
 }
