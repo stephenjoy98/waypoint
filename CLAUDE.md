@@ -28,6 +28,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   yellow dots; the owner made it). Use the image itself. `tools/make_launcher_icon.py` makes the adaptive icon from it:
   the pin is **62% of the visible 72 dp** as in the owner's rounded-tile version `logo-tile.jpg` ("keep this ratio",
   after "larger" and "too big"), monochrome = pin only (ring and arrow cut out), `icon-256.png`, `icon-preview.png`.
+- **Game logos in the game picker (owner's pictures, 2026-12-15):** `docs/design/game-logos/gta{4,5,6}-source.*`.
+  `tools/make_game_logos.py` keys out the plain background, cuts GTA IV's corner mark, trims and writes
+  `assets/packs/<id>/logo.png` (≤ 256 x 192); the episodes use GTA IV's. The picker draws it on a dark 64 x 48 dp tile
+  (`GameLogo` in Sheets.kt); a pack without one gets the map tile. A new game: add its source and a `LOGOS` line.
 - **GTA VI icons: GTAVIMap's own marker icons ("blips")** (owner, 2026-12-13: closest to the game's).
   `build_packs.py` reads the site's blip table from its script (found by shape, the names are minified), composes
   each like the site (background tile tinted by brightness, black sprite, 96 px) into `assets/packs/gta6/blips/` and

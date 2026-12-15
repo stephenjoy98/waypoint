@@ -24,4 +24,10 @@ Waypoint is licensed under GPL-3.0-or-later (see LICENSE and NOTICE). It include
 | [GTAVMap](https://jeanropke.github.io/GTAVMap/) by jeanropke | By jeanropke | GTA V story mode: collectibles, missions, strangers and freaks, random events, activities, secrets and properties with their checklists, and its marker icons in their HUD colours (bundled in `assets/packs/gta5`) |
 | [gtadb.org](https://gtadb.org/) ([github.com/rolux/gtadb.org](https://github.com/rolux/gtadb.org)) | CC BY 4.0, "gtadb.org and all contributors" | Landmarks of GTA IV, V and VI (bundled), and the GTA IV and GTA V map tiles (repacked as PMTiles in this repo's `maps-1` release) |
 
+## Game logos
+
+| Source | Terms | Use |
+| --- | --- | --- |
+| Grand Theft Auto VI, V and IV logos (pictures supplied by the owner, in `docs/design/game-logos`) | Trademarks of their owners | Telling the games apart in the game picker (`assets/packs/*/logo.png`) |
+
 The Apache License 2.0 is available at <https://www.apache.org/licenses/LICENSE-2.0>.

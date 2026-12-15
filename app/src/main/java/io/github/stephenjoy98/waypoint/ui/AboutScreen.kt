@@ -76,7 +76,7 @@ private val FEATURES = listOf(
     R.drawable.ic_checklist to "Collections: how much you've found in each game and each collection, and which collections are complete",
     R.drawable.ic_layers to "Choose what the map shows, collection by collection, and whether found items stay on it",
     R.drawable.ic_search to "Search a game's items and places by name",
-    R.drawable.ic_sports_esports to "Several games in one app, each with its own progress; more come as map packs",
+    R.drawable.ic_sports_esports to "Several games in one app, each with its own progress and logo in the game picker; more come as map packs",
     R.drawable.ic_backup to "Backs up your progress to your Google account, automatically or by hand, and keeps phones signed in to it in step",
     R.drawable.ic_file_download to "Saves your progress to a file and imports it again, or imports GTAVIMap's own export",
     R.drawable.ic_wifi to "Maps and pictures you've looked at stay on your phone, so they open without a connection",
