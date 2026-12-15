@@ -4,6 +4,24 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-15
+
+### Added
+
+- **Search finds categories**: type a section, a collection or a kind of item ("cars", "landmarks", "vehicles") and
+  it's listed under Categories above the items, with its count. Tap a section to go to it on the Collections tab, or
+  a collection or kind to open its page (Cars opens Standout vehicles on its Cars page).
+- **Search in "On the map"**: a search field finds a collection by its name, its section's or its kinds' (searching
+  "cars" lists Standout vehicles, and says it has Cars), and chips show only the sections you pick. Each section has
+  a switch to show or hide all of it; All and None act on what's listed.
+
+### Changed
+
+- The map's search bar at the top is gone: the dock's search button says "Search Leonida" there (or the game's
+  region). The game switcher is now the first chip above the map.
+- The dock is a step darker, with a thin edge, so it stands out from the cards under it, and the search button now
+  has the same shadow as the rest of the dock.
+
 ## [1.9.0] - 2026-12-15
 
 ### Added

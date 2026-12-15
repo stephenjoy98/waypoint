@@ -22,6 +22,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Scaffold
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,7 +53,9 @@ internal val DONE_GREEN = Color(0xFF81C784)
 
 /** The Collections tab: overall progress for the game, then every collection by section, as tiles. */
 @Composable
-fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection) -> Unit) {
+fun CollectionsScreen(
+    pack: MapPack, onPickGame: () -> Unit, jumpTo: String? = null, onJumped: () -> Unit = {}, onOpen: (Collection) -> Unit,
+) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
@@ -71,7 +75,19 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection
         },
     ) { padding ->
         Box(Modifier.padding(top = padding.calculateTopPadding())) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
+            val listState = rememberLazyListState()
+            // A section picked in the search: scrolled to the top.
+            LaunchedEffect(jumpTo, pack.id) {
+                val id = jumpTo ?: return@LaunchedEffect
+                var index = 1
+                for (s in pack.sections) {
+                    if (s.id == id) break
+                    index += 1 + s.collections.size
+                }
+                listState.animateScrollToItem(index)
+                onJumped()
+            }
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
                 item { OverallCard(pack, counted, collected, counted.size < pack.collections.size) }
                 for (section in pack.sections) {
                     item(key = "s:" + section.id) {
@@ -225,8 +241,10 @@ internal fun CollectionHeader(col: Collection, done: Int) {
  * is browsed by tiles and a page per type instead ([GroupedCollectionScreen]). Tapping an item shows it on the map.
  */
 @Composable
-fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow: (Item) -> Unit) {
-    if (col.groups.isNotEmpty()) return GroupedCollectionScreen(pack, col, onBack, onShow)
+fun CollectionScreen(
+    pack: MapPack, col: Collection, onBack: () -> Unit, onShow: (Item) -> Unit, type: String? = null, kind: String? = null,
+) {
+    if (col.groups.isNotEmpty()) return GroupedCollectionScreen(pack, col, onBack, onShow, type, kind)
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }

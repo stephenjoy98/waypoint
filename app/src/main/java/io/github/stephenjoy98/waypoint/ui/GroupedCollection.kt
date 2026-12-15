@@ -76,11 +76,14 @@ private fun kindIcon(name: String): Int = when (name) {
  * the whole collection on the tiles, the type on its page. Tick / un-tick all act on what the page shows.
  */
 @Composable
-fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow: (Item) -> Unit) {
+fun GroupedCollectionScreen(
+    pack: MapPack, col: Collection, onBack: () -> Unit, onShow: (Item) -> Unit, startType: String? = null, startKind: String? = null,
+) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
-    var typeName by rememberSaveable(col.id) { mutableStateOf<String?>(null) }
-    var kindName by rememberSaveable(col.id) { mutableStateOf<String?>(null) }
+    // Opened from the search on a type (Cars) or kind (Muscle cars): that page first; Back goes to the collection.
+    var typeName by rememberSaveable(col.id) { mutableStateOf(startType) }
+    var kindName by rememberSaveable(col.id) { mutableStateOf(startKind) }
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
     val haptic = rememberHaptic()
     val type = col.groups.firstOrNull { it.name == typeName }

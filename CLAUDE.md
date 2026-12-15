@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.8.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.10.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -125,6 +125,12 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   (`FloatingDock`, `SearchPanel`, `SearchScopeEffect`, `LocalDockInset`); Page.Search and the bottom search bars
   are gone. Confetti: each celebration is its own touch-through window added to the activity (above an open sheet),
   fresh Konfetti every time.
+- **1.10.0 (user, 2026-12-15, screenshot):** search button shadow like the dock's (no `clip` on its Surface: it cut
+  the shadow off; `Surface(onClick)`); no search bar at the top of the map, the dock's search says "Search Leonida"
+  there (`SearchScope.hint`), game switcher as the first map chip; dock a step darker than the cards
+  (`surfaceContainerLowest` in dark, `…Highest` in light, thin outline); search in the layers sheet with section
+  chips and a switch per section, matching section/collection/type names ("cars" → Standout vehicles); the dock
+  search lists matching categories (section → Collections tab scrolled to it, collection/type → its page).
 - **1.8.0 (user, 2026-12-15, screen recordings):** "one searchbar on every page with search all feature"
   (`ui/SearchAll.kt`, on the Collections tab and every collection page: the page first, then the game); Back from an
   item sheet opened from a list returns to the list (`returnTo` in MainActivity, `SheetBackHandler`); the toast

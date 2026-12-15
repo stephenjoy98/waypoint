@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -68,8 +70,11 @@ import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
 import io.github.stephenjoy98.waypoint.progress.Progress
 
-/** What the page on screen holds, for the search: its name ("Cars") and items. Null name: the whole game. */
-class SearchScope(val name: String?, val items: List<Item>)
+/**
+ * What the page on screen holds, for the search: its name ("Cars") and items. Null name: the whole game. [hint] is the
+ * field's hint when the page wants its own ("Search Leonida" on the map).
+ */
+class SearchScope(val name: String?, val items: List<Item>, val hint: String? = null)
 
 /** The pages' search scopes, newest last; the search uses the last one (the page on top). */
 val LocalSearchScopes = compositionLocalOf<SnapshotStateList<SearchScope>?> { null }
@@ -87,13 +92,23 @@ fun dockInset(): Dp = DOCK_HEIGHT + DOCK_GAP * 2 + WindowInsets.navigationBars.a
 
 /** Tells the search what this page holds while it's on screen. */
 @Composable
-fun SearchScopeEffect(name: String?, items: List<Item>) {
+fun SearchScopeEffect(name: String?, items: List<Item>, hint: String? = null) {
     val scopes = LocalSearchScopes.current ?: return
-    DisposableEffect(scopes, name, items) {
-        val scope = SearchScope(name, items)
+    DisposableEffect(scopes, name, items, hint) {
+        val scope = SearchScope(name, items, hint)
         scopes.add(scope)
         onDispose { scopes.remove(scope) }
     }
+}
+
+/**
+ * The dock's colour: a step darker than the cards it floats over (they're surfaceContainerHigh), so it stands out from
+ * them; in a light theme a step darker than the page.
+ */
+@Composable
+private fun dockColor(): Color {
+    val c = MaterialTheme.colorScheme
+    return if (c.background.luminance() < 0.5f) c.surfaceContainerLowest else c.surfaceContainerHighest
 }
 
 /**
@@ -103,14 +118,15 @@ fun SearchScopeEffect(name: String?, items: List<Item>) {
 @Composable
 fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
     val haptic = rememberHaptic()
-    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val container = dockColor()
+    val edge = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     Row(
         modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = DOCK_GAP),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            shape = RoundedCornerShape(32.dp), color = container, tonalElevation = 3.dp, shadowElevation = 6.dp,
+            shape = RoundedCornerShape(32.dp), color = container, shadowElevation = 8.dp, border = edge,
             modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).height(DOCK_HEIGHT),
         ) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -131,10 +147,11 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
                 }
             }
         }
+        // The shadow is the Surface's own: clipping the Surface (as a clickable modifier would need) cuts it off.
         Surface(
-            shape = CircleShape, color = container, tonalElevation = 3.dp, shadowElevation = 6.dp,
-            modifier = Modifier.size(DOCK_HEIGHT).clip(CircleShape).clickable(onClick = tapped(onClick = onSearch))
-                .semantics { contentDescription = "Search" },
+            onClick = tapped(onClick = onSearch),
+            shape = CircleShape, color = container, shadowElevation = 8.dp, border = edge,
+            modifier = Modifier.size(DOCK_HEIGHT).semantics { contentDescription = "Search" },
         ) {
             Box(contentAlignment = Alignment.Center) { MaterialIcon(R.drawable.ic_search, null) }
         }
@@ -148,7 +165,10 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
  * card, the back arrow or Back closes it.
  */
 @Composable
-fun SearchPanel(visible: Boolean, pack: MapPack, scope: SearchScope?, onClose: () -> Unit, onShow: (Item) -> Unit) {
+fun SearchPanel(
+    visible: Boolean, pack: MapPack, scope: SearchScope?, onClose: () -> Unit, onShow: (Item) -> Unit,
+    onCategory: (CategoryHit) -> Unit,
+) {
     val keyboard = LocalSoftwareKeyboardController.current
     // Closing takes the keyboard with it, so the next Back acts on the page.
     val close = { keyboard?.hide(); onClose() }
@@ -164,18 +184,21 @@ fun SearchPanel(visible: Boolean, pack: MapPack, scope: SearchScope?, onClose: (
         enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.96f) + slideInVertically(tween(180)) { -it / 12 },
         exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.96f) + slideOutVertically(tween(120)) { -it / 12 },
     ) {
-        SearchCard(pack, scope, close, onShow)
+        SearchCard(pack, scope, close, onShow) { keyboard?.hide(); onCategory(it) }
     }
 }
 
 @Composable
-private fun SearchCard(pack: MapPack, scope: SearchScope?, onClose: () -> Unit, onShow: (Item) -> Unit) {
+private fun SearchCard(
+    pack: MapPack, scope: SearchScope?, onClose: () -> Unit, onShow: (Item) -> Unit, onCategory: (CategoryHit) -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim()
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val here = scope?.takeIf { it.name != null }
     val found = remember(pack.id, q, here) { pack.search(q, here?.items.orEmpty()) }
+    val categories = remember(pack.id, q, collected) { pack.searchCategories(q, collected) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val haptic = rememberHaptic()
@@ -191,7 +214,7 @@ private fun SearchCard(pack: MapPack, scope: SearchScope?, onClose: () -> Unit, 
             Column {
                 TextField(
                     value = query, onValueChange = { query = it },
-                    placeholder = { Text(searchHint(pack, here?.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    placeholder = { Text(scope?.hint ?: searchHint(pack, here?.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     singleLine = true,
                     leadingIcon = {
                         IconButton(onClick = tapped(onClick = onClose)) { MaterialIcon(R.drawable.ic_arrow_back, "Close search") }
@@ -208,6 +231,7 @@ private fun SearchCard(pack: MapPack, scope: SearchScope?, onClose: () -> Unit, 
                 if (q.isNotEmpty()) {
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                     LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 8.dp)) {
+                        categoryResults(categories, onCategory)
                         searchResults(pack, q, found, here?.name, collected) { item -> keyboard?.hide(); onShow(item) }
                     }
                 }

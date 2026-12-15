@@ -30,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -240,7 +239,6 @@ fun MapScreen(
     focus: Focus?,
     onFocusHandled: () -> Unit,
     onPickGame: () -> Unit,
-    onSearch: () -> Unit,
     onFilters: () -> Unit,
     onOpenItem: (Item) -> Unit,
     onToggleItem: (Item) -> Unit,
@@ -257,6 +255,8 @@ fun MapScreen(
     val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val layerId = layers[pack.id] ?: pack.layers.first().id
+    // The dock's search says where it looks: the whole map ("Search Leonida").
+    SearchScopeEffect(null, emptyList(), hint = "Search ${pack.region}")
     val visible = remember(hidden, pack.id) {
         { id: String -> Prefs.isVisible(hidden, pack.id, id, pack.collection(id)?.visibleByDefault ?: true) }
     }
@@ -420,8 +420,7 @@ fun MapScreen(
         )
 
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
-            SearchBar(pack, onPickGame, onSearch)
-            FilterChips(pack, visible, onFilters)
+            FilterChips(pack, visible, onFilters, onPickGame)
         }
 
         // Counts what's on the map: the collections that are shown.
@@ -462,39 +461,7 @@ fun MapScreen(
 }
 
 @Composable
-private fun SearchBar(pack: MapPack, onPickGame: () -> Unit, onSearch: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 3.dp,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.clip(RoundedCornerShape(28.dp)).clickableRow(onPickGame).padding(start = 16.dp, end = 8.dp).height(56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MaterialIcon(R.drawable.ic_sports_esports, null)
-                Text(pack.short, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
-                MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            VerticalDivider(Modifier.height(32.dp))
-            Row(
-                Modifier.weight(1f).clickableRow(onSearch).padding(horizontal = 12.dp).height(56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MaterialIcon(R.drawable.ic_search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    "Search ${pack.region}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit) {
+private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit, onPickGame: () -> Unit) {
     val shown = pack.collections.count { visible(it.id) }
     val haptic = rememberHaptic()
     Row(
@@ -504,6 +471,13 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         val colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+        )
+        // The game, to change it: the search is the dock's search button, which says "Search Leonida" here.
+        FilterChip(
+            selected = false, onClick = tapped(onClick = onPickGame), colors = colors,
+            label = { Text(pack.short) },
+            leadingIcon = { MaterialIcon(R.drawable.ic_sports_esports, null, Modifier.size(18.dp)) },
+            trailingIcon = { MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(18.dp)) },
         )
         FilterChip(
             selected = true, onClick = tapped(onClick = onFilters), colors = colors,
@@ -537,9 +511,6 @@ private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
         }
     }
 }
-
-@Composable
-private fun Modifier.clickableRow(onClick: () -> Unit) = this.clickable(onClick = tapped(onClick = onClick))
 
 /** A colour from a pack (ARGB int) for Compose. */
 fun packColor(argb: Int) = Color(argb)

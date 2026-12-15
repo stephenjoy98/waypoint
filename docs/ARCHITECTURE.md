@@ -84,11 +84,16 @@ or a tap outside still just closes it) or on the map goes back there. Changing t
 
 `ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
 names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game.
+`searchCategories(q)` finds sections, collections, types and kinds by name (two letters or more, best first, at most
+6) and `categoryResults()` lists them above the items; `App` opens a section by switching to the Collections tab and
+scrolling to it (`CollectionsScreen(jumpTo)`), a collection or type with `Page.Collection(pack, id, type, kind)`
+(`GroupedCollectionScreen` starts on that type and kind). `FilterSheet` (Sheets.kt) has its own search over
+collection, section and type names, section chips and a switch per section.
 
 `ui/FloatingSearch.kt`: `FloatingDock` (the tabs in a floating pill and a round search button, drawn by `App` over
 the tabs and collection pages; pages leave `LocalDockInset` free at the bottom so their last rows scroll clear of
 it) and `SearchPanel` (search in a floating card at the top over the current screen, keyboard up, results under the
-field, the card only as tall as its results). Each page says what it holds with `SearchScopeEffect(name, items)`
+field, the card only as tall as its results). Each page says what it holds with `SearchScopeEffect(name, items, hint)`
 (a list in `LocalSearchScopes`, newest last); the card searches the last one first, then the whole game.
 
 The vibrations come from app-common's haptics engine (`io.github.stephenjoy98.common.haptics`): a `Haptic` kind per
