@@ -224,6 +224,10 @@ adb shell input text "Infernus"
 sleep 2
 tap prefix "'96 Pegassi Infernus"
 shot 09b-vehicle-sheet 8
+# Back from a sheet opened from a page goes back to that page (1.8.0): the search, with its results.
+back 1
+shot 09c-back-to-search 2
+back 1
 back 1
 
 front
