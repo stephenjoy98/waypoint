@@ -199,7 +199,9 @@ shot 05-filters 2
 tap text "Collectible cards"
 tap text "Exploration"
 shot 05a-filters-one-section 2
-# A short section keeps the sheet at full height.
+# A short section keeps the sheet at full height. Stunts is off-screen on a narrow phone: scroll the chips first.
+read -r cx cy <<< "$(centre_match text 'Exploration')"
+if [ -n "${cx:-}" ]; then adb shell input swipe "$cx" "$cy" 100 "$cy" 400; sleep 1; fi
 tap text "Stunts"
 shot 05a2-filters-short-section 2
 tap text "Stunts"
