@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.12.1**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.13.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -131,6 +131,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   not segmented buttons); motion is M3 expressive springs: app-common's `spatialSpring()` / `fastSpatialSpring()` /
   `effectsSpring()` (no tweens); haptic strengths raised a step in app-common. Next (user): the same motion in every
   app, after Waypoint.
+- **1.13.0 top cards (user: "move the game picker pill on top of the filter line and the progress card next to it",
+  mockup `docs/design/map-top-row-mockup.png`, "40-60 ratio"):** `MapScreen` top `Row` of `GameCard` (weight 0.4) and
+  `ProgressCard` (0.6), `IntrinsicSize.Min` height, then `FilterChips` (no game chip); no bottom-left progress pill.
 - **1.12.1 (user: "progress trackers on both pages always show the total number of collectibles"):** the map's
   progress pill and the Collections overall card count every collection in the pack, not just the visible ones. "On the map" section pills are single-select (user: "single-select instead of
   multi"); tapping the picked one goes back to All sections.

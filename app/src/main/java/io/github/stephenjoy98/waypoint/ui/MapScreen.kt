@@ -11,6 +11,8 @@ import android.os.Bundle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -451,14 +453,20 @@ fun MapScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
-            FilterChips(pack, visible, onFilters, onPickGame)
-        }
-
         // Counts every collectible in the game, whatever the map is showing.
         val allKeys = remember(pack.id) { pack.collections.flatMapTo(HashSet()) { it.keys } }
         val done = allKeys.count { it in collected }
-        ProgressPill(done, allKeys.size, Modifier.align(Alignment.BottomStart).padding(bottom = LocalDockInset.current).padding(16.dp))
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
+            // The game (40%) and the progress (60%) on one row, the same height, above the filter chips.
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GameCard(pack, onPickGame, Modifier.weight(0.4f).fillMaxHeight())
+                ProgressCard(done, allKeys.size, Modifier.weight(0.6f).fillMaxHeight())
+            }
+            FilterChips(pack, visible, onFilters)
+        }
 
         Column(
             Modifier.align(Alignment.BottomEnd).padding(bottom = LocalDockInset.current).padding(16.dp),
@@ -496,7 +504,7 @@ fun MapScreen(
 }
 
 @Composable
-private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit, onPickGame: () -> Unit) {
+private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit) {
     val shown = pack.collections.count { visible(it.id) }
     val haptic = rememberHaptic()
     Row(
@@ -506,13 +514,6 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         val colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-        )
-        // The game, to change it: the search is the dock's search button, which says "Search Leonida" here.
-        FilterChip(
-            selected = false, onClick = tapped(onClick = onPickGame), colors = colors,
-            label = { Text(pack.short) },
-            leadingIcon = { MaterialIcon(R.drawable.ic_sports_esports, null, Modifier.size(18.dp)) },
-            trailingIcon = { MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(18.dp)) },
         )
         FilterChip(
             selected = true, onClick = tapped(onClick = onFilters), colors = colors,
@@ -531,10 +532,29 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
     }
 }
 
+/** The game, to change it: the search is the dock's search button, which says "Search Leonida" here. */
 @Composable
-private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
+private fun GameCard(pack: MapPack, onPickGame: () -> Unit, modifier: Modifier) {
+    Surface(
+        onClick = tapped(onClick = onPickGame), shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp, modifier = modifier,
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            MaterialIcon(R.drawable.ic_sports_esports, null, Modifier.size(20.dp))
+            Text(
+                pack.short, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            )
+            MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(20.dp))
+        }
+    }
+}
+
+/** Found of every collectible in the game, with a bar. */
+@Composable
+private fun ProgressCard(done: Int, total: Int, modifier: Modifier) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp, modifier = modifier) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).width(180.dp)) {
+        Column(Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
             Text("%,d of %,d found".format(done, total), style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
                 progress = { if (total == 0) 0f else done.toFloat() / total },
