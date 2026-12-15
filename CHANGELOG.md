@@ -4,6 +4,34 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-15
+
+### Added
+
+- **Search finds categories**: type a section, a collection or a kind of item ("cars", "landmarks", "vehicles") and
+  it's listed under Categories above the items, with its count. Tap a section to go to it on the Collections tab, or
+  a collection or kind to open its page (Cars opens Standout vehicles on its Cars page).
+- **Search in "On the map"**: a search field finds a collection by its name, its section's or its kinds' (searching
+  "cars" lists Standout vehicles, and says it has Cars), and chips show only the sections you pick. Each section has
+  a switch to show or hide all of it; All and None act on what's listed.
+- **Zoom buttons on the map**: zoom in and zoom out in one pill above the map buttons, as in Location Ticker.
+
+### Changed
+
+- The map's search bar at the top is gone: the dock's search button says "Search Leonida" there (or the game's
+  region). The game switcher is now the first chip above the map.
+- Every list of items is in alphabetical order: a collection's items, each kind's list, the search results and
+  the list for pins on one spot. Numbers go in number order ("#2" before "#10"); a leading "The" is ignored.
+- The dock is a step darker, with a thin edge, so it stands out from the cards under it, and the search button now
+  has the same shadow as the rest of the dock.
+
+### Fixed
+
+- An item opened from a list, the search or Next nearby was centred on the screen, under its sheet. It now sits in
+  the free part of the map above the sheet.
+- An item whose collection is hidden on the map (or that's found while found items are hidden) had no pin when its
+  sheet opened, so the map showed another one. Its pin now shows, big, while the sheet is open.
+
 ## [1.9.0] - 2026-12-15
 
 ### Added

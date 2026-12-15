@@ -46,6 +46,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,6 +80,7 @@ import io.github.stephenjoy98.waypoint.pack.Blips
 import io.github.stephenjoy98.waypoint.pack.Collection
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.alphabetical
 import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
 import io.github.stephenjoy98.common.theme.LocalExpressive
@@ -284,7 +300,11 @@ private fun GameLogo(pack: MapPack) {
 fun tileShape(index: Int, count: Int): RoundedCornerShape =
     io.github.stephenjoy98.common.settings.tileShape(index, count, if (LocalExpressive.current) 24.dp else 16.dp)
 
-/** What the map shows: every collection with a switch, by section, and "Show found items". */
+/**
+ * What the map shows: every collection with a switch, by section, and "Show found items". A search field finds a
+ * collection by its name, its section's or its types' (searching "cars" lists Standout vehicles, which has Cars; "vehicles"
+ * lists the whole Vehicles section), and chips limit the list to some sections. Each section has a switch for all of it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
@@ -293,16 +313,73 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
     val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
+    var query by rememberSaveable { mutableStateOf("") }
+    // The sections the list is limited to; empty: all of them.
+    var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val q = query.trim()
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Each section with the collections that match the search (all of them when its own name matches).
+    val listed = remember(pack.id, q, picked) {
+        pack.sections.filter { picked.isEmpty() || it.id in picked }.mapNotNull { s ->
+            val cols = if (q.isEmpty() || s.name.contains(q, true)) s.collections
+            else s.collections.filter { c -> c.name.contains(q, true) || c.groups.any { g -> g.matchesName(q) } }
+            if (cols.isEmpty()) null else s to cols
+        }
+    }
+    fun setVisible(cols: List<Collection>, on: Boolean) = cols.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, on) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        LazyColumn(Modifier.navigationBarsPadding()) {
+        LazyColumn(Modifier.navigationBarsPadding().imePadding()) {
             item {
                 Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("On the map", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { haptic(Haptic.ON); pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, true) } }) { Text("All") }
-                    TextButton(onClick = { haptic(Haptic.OFF); pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, false) } }) { Text("None") }
+                    // All / None act on what's listed: after a search, only the matches.
+                    val cols = listed.flatMap { it.second }
+                    TextButton(onClick = { haptic(Haptic.ON); setVisible(cols, true) }) { Text("All") }
+                    TextButton(onClick = { haptic(Haptic.OFF); setVisible(cols, false) }) { Text("None") }
                 }
             }
-            item {
+            item(key = "search") {
+                TextField(
+                    value = query, onValueChange = { query = it },
+                    placeholder = { Text("Search collections and types", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    singleLine = true,
+                    leadingIcon = { MaterialIcon(R.drawable.ic_search, null) },
+                    trailingIcon = if (query.isNotEmpty()) ({
+                        IconButton(onClick = { haptic(Haptic.TAP); query = ""; keyboard?.hide() }) { MaterialIcon(R.drawable.ic_close, "Clear search") }
+                    }) else null,
+                    shape = RoundedCornerShape(28.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            item(key = "sections") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item(key = "all") {
+                        FilterChip(
+                            picked.isEmpty(), { haptic(Haptic.SELECT); picked = emptyList() }, label = { Text("All sections") },
+                            leadingIcon = if (picked.isEmpty()) ({ MaterialIcon(R.drawable.ic_check, null, Modifier.size(18.dp)) }) else null,
+                        )
+                    }
+                    items(pack.sections, key = { it.id }) { s ->
+                        val on = s.id in picked
+                        FilterChip(
+                            on, { haptic(if (on) Haptic.OFF else Haptic.ON); picked = if (on) picked - s.id else picked + s.id },
+                            label = { Text(s.name) },
+                            leadingIcon = if (on) ({ MaterialIcon(R.drawable.ic_check, null, Modifier.size(18.dp)) }) else null,
+                        )
+                    }
+                }
+            }
+            if (q.isEmpty()) item(key = "found") {
                 Row(Modifier.fillMaxWidth().clickable { haptic.switch(Prefs::setShowCollected)(!showCollected) }.padding(horizontal = 24.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     MaterialIcon(if (showCollected) R.drawable.ic_visibility else R.drawable.ic_visibility_off, null)
@@ -313,10 +390,30 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                     Switch(checked = showCollected, onCheckedChange = haptic.switch(Prefs::setShowCollected))
                 }
             }
-            for (section in pack.sections) {
-                item(key = "s:" + section.id) { SectionHeader(section.name, Modifier.padding(start = 8.dp)) }
-                items(section.collections, key = { it.id }) { col ->
+            if (listed.isEmpty()) item(key = "none") {
+                Text(
+                    "No collection or type matches “$q”", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+            for ((section, cols) in listed) {
+                item(key = "s:" + section.id) {
+                    // The section's switch: on when every collection listed in it shows.
+                    val allOn = cols.all { Prefs.isVisible(hidden, pack.id, it.id, it.visibleByDefault) }
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SectionHeader(section.name, Modifier.weight(1f))
+                        Switch(
+                            checked = allOn,
+                            onCheckedChange = haptic.switch { setVisible(cols, it) },
+                            modifier = Modifier.padding(top = 14.dp).semantics { contentDescription = "Show all of ${section.name}" },
+                        )
+                    }
+                }
+                items(cols, key = { it.id }) { col ->
                     val on = Prefs.isVisible(hidden, pack.id, col.id, col.visibleByDefault)
+                    // When the search matched one of its types, say which.
+                    val types = if (q.isEmpty() || col.name.contains(q, true) || section.name.contains(q, true)) emptyList()
+                    else col.groups.flatMap { g -> listOf(g) + g.subgroups }.filter { it.name.contains(q, true) }.map { it.name }.distinct()
                     Row(
                         Modifier.fillMaxWidth().clickable { haptic.switch { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) }(!on) }
                             .padding(horizontal = 24.dp, vertical = 6.dp),
@@ -325,8 +422,11 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                         CollectionBadge(col, 32)
                         Column(Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(col.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${col.found(collected)} of ${col.total} found",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                (if (types.isEmpty()) "" else "Has ${types.take(3).joinToString(", ")} · ") + "${col.found(collected)} of ${col.total} found",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
                         }
                         Switch(checked = on, onCheckedChange = haptic.switch { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) })
                     }
@@ -336,6 +436,10 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Whether this type's name or one of its kinds' names contains [q] ("Other" doesn't count). */
+private fun io.github.stephenjoy98.waypoint.pack.ItemGroup.matchesName(q: String): Boolean =
+    (name != "Other" && name.contains(q, true)) || subgroups.any { it.name != "Other" && it.name.contains(q, true) }
 
 /**
  * Several pins on the same spot (a vehicle and a mission start at one garage): one row for each, so every one of
@@ -356,7 +460,7 @@ fun StackSheet(pack: MapPack, items: List<Item>, onPick: (Item) -> Unit, onDismi
                 "These pins are on the same spot. Pick one.", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
-            items.forEach { item ->
+            items.alphabetical().forEach { item ->
                 val col = pack.collection(item.collectionId) ?: return@forEach
                 ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
             }

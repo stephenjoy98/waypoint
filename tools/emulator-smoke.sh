@@ -161,6 +161,13 @@ shot 01-map-gta6 12
 # Zoom in on the centre (double tap), then tap pins near the middle until one opens its sheet.
 adb shell input tap $((SW / 2)) $((SH / 2)); adb shell input tap $((SW / 2)) $((SH / 2))
 shot 02-map-zoomed 6
+# The zoom buttons (1.10.0).
+tap desc "Zoom in"
+tap desc "Zoom in"
+shot 02b-zoom-buttons 3
+tap desc "Zoom out"
+tap desc "Zoom out"
+sleep 1
 # Taps around the middle of the map until a pin opens its sheet (or a chooser for pins on one spot).
 open_a_pin() {
     local dx dy
@@ -188,6 +195,12 @@ fi
 
 tap prefix "Showing "
 shot 05-filters 2
+# The sheet's search finds collections by their types too: "cars" lists Standout vehicles (1.10.0).
+tap prefix "Search collections"
+sleep 1
+adb shell input text "cars"
+shot 05b-filters-search-cars 2
+back
 back
 
 tap text "GTA VI"
@@ -209,8 +222,9 @@ tap text "GTA IV"
 tap text "Grand Theft Auto VI"
 sleep 4
 
-tap prefix "Search "
-sleep 2
+# The map has no search bar of its own any more: the dock's search button says "Search Leonida" there (1.10.0).
+tap desc "Search"
+shot 09a-map-search-hint 2
 adb shell input text "flamingo"
 shot 09-search 3
 # The search is a floating card over the map (1.9.0); its back arrow closes it.
@@ -218,7 +232,7 @@ tap desc "Close search"
 
 # A car's sheet with its picture (GTABase's): search, open the result on the map.
 front
-tap prefix "Search "
+tap desc "Search"
 sleep 2
 adb shell input text "Infernus"
 sleep 2
@@ -228,7 +242,7 @@ back 1
 
 # Finishing a category from an open sheet: the toast (and, with animations on, the confetti) shows above the sheet.
 front
-tap prefix "Search "
+tap desc "Search"
 sleep 2
 adb shell input text "Akane"
 sleep 2
@@ -250,6 +264,16 @@ adb shell input text "gauntlet"
 sleep 2
 shot 10b-collections-search 2
 tap desc "Close search"
+# Categories are searchable too (1.10.0): "cars" lists the Cars type, which opens Standout vehicles' Cars page.
+tap desc "Search"
+sleep 1
+adb shell input text "cars"
+sleep 2
+shot 10c-category-search 2
+tap text "Cars"
+shot 10d-category-cars 3
+back
+back
 tap_scrolling text "Cocaine Flamingos"
 shot 11-collection 3
 back
@@ -286,6 +310,13 @@ back
 tap_scrolling text "Landmarks"
 shot 12-collection-landmarks 3
 back
+# A section opens the Collections tab scrolled to it.
+tap desc "Search"
+sleep 1
+adb shell input text "vehicles"
+sleep 2
+tap text "Vehicles"
+shot 10e-category-section 3
 
 tap desc "Settings"
 shot 13-settings 2

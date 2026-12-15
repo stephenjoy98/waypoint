@@ -126,6 +126,9 @@ class Collection(
     /** A line or two about what these are, shown under the collection's name; null when the pack has none. */
     val description: String? = null,
 ) {
+    /** The items in alphabetical order ([ItemOrder]), for lists. */
+    val sortedItems: List<Item> by lazy { items.alphabetical() }
+
     /** The progress keys counted for this collection, once each. */
     val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
 
@@ -150,6 +153,8 @@ class Collection(
 
 /** A type or sub-type of a collection's items (Cars, then Muscle cars), with its own progress. */
 class ItemGroup(val name: String, val items: List<Item>, val subgroups: List<ItemGroup> = emptyList()) {
+    /** The items in alphabetical order ([ItemOrder]), for lists. */
+    val sortedItems: List<Item> by lazy { items.alphabetical() }
     val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
     fun found(collected: Set<String>): Int = keys.count { it in collected }
 }
@@ -283,3 +288,35 @@ internal fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { ge
 internal fun JSONArray.arrays(): List<JSONArray> = (0 until length()).map { getJSONArray(it) }
 internal fun JSONArray.optStringOrNull(i: Int): String? = if (isNull(i) || i >= length()) null else optString(i).ifEmpty { null }
 internal fun JSONObject.optStringOrNull(name: String): String? = if (isNull(name)) null else optString(name).ifEmpty { null }
+
+/**
+ * Items in alphabetical order for lists, ignoring case and a leading "The", with numbers in number order ("Card 2"
+ * before "Card 10"). The pack's own order stays for types and kinds; only lists of items are sorted.
+ */
+val ItemOrder: Comparator<Item> = Comparator { a, b -> naturalCompare(sortName(a.title), sortName(b.title)).takeIf { it != 0 } ?: a.key.compareTo(b.key) }
+
+/** [items] in [ItemOrder]. */
+fun List<Item>.alphabetical(): List<Item> = sortedWith(ItemOrder)
+
+private fun sortName(title: String): String = title.trim().removePrefix("The ").removePrefix("the ").trimStart('\'', '"', '‘', '“', '#')
+
+/** Compares two strings ignoring case, with runs of digits compared as numbers. */
+internal fun naturalCompare(a: String, b: String): Int {
+    var i = 0; var j = 0
+    while (i < a.length && j < b.length) {
+        val ca = a[i]; val cb = b[j]
+        if (ca.isDigit() && cb.isDigit()) {
+            var ei = i; while (ei < a.length && a[ei].isDigit()) ei++
+            var ej = j; while (ej < b.length && b[ej].isDigit()) ej++
+            val na = a.substring(i, ei).trimStart('0'); val nb = b.substring(j, ej).trimStart('0')
+            if (na.length != nb.length) return na.length - nb.length
+            val c = na.compareTo(nb); if (c != 0) return c
+            i = ei; j = ej
+        } else {
+            val c = ca.lowercaseChar().compareTo(cb.lowercaseChar())
+            if (c != 0) return c
+            i++; j++
+        }
+    }
+    return (a.length - i) - (b.length - j)
+}

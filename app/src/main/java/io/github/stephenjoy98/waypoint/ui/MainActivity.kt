@@ -62,7 +62,8 @@ import kotlinx.coroutines.launch
 
 /** The pages above the three tabs. */
 sealed interface Page {
-    data class Collection(val packId: String, val id: String) : Page
+    /** A collection's page; opened on one of its types ([type], then [kind]) when the search asked for it. */
+    data class Collection(val packId: String, val id: String, val type: String? = null, val kind: String? = null) : Page
     data object Backup : Page
     data object About : Page
     data object Changelog : Page
@@ -70,7 +71,7 @@ sealed interface Page {
     data object Updates : Page
 
     fun key(): String = when (this) {
-        is Collection -> "collection:$packId:$id"
+        is Collection -> "collection:$packId:$id" + if (type != null) "\n$type\n${kind.orEmpty()}" else ""
         Backup -> "backup"
         About -> "about"
         Changelog -> "changelog"
@@ -80,8 +81,12 @@ sealed interface Page {
 
     companion object {
         fun fromKey(key: String): Page? = when {
-            key.startsWith("collection:") -> key.removePrefix("collection:").split(":", limit = 2)
-                .takeIf { it.size == 2 }?.let { Collection(it[0], it[1]) }
+            key.startsWith("collection:") -> {
+                val parts = key.removePrefix("collection:").split("\n")
+                parts[0].split(":", limit = 2).takeIf { it.size == 2 }?.let {
+                    Collection(it[0], it[1], parts.getOrNull(1), parts.getOrNull(2)?.ifEmpty { null })
+                }
+            }
             key == "backup" -> Backup
             key == "about" -> About
             key == "changelog" -> Changelog
@@ -189,6 +194,8 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // The floating search card, and what the page on screen holds for it.
     var searching by rememberSaveable { mutableStateOf(false) }
     val searchScopes = remember { mutableStateListOf<SearchScope>() }
+    // A section the Collections tab scrolls to, picked in the search.
+    var jumpToSection by remember { mutableStateOf<String?>(null) }
     // Where "show on the map" came from (a collection, the search…): Back on the item sheet or the map goes there.
     var returnTo by remember { mutableStateOf<Pair<Tab, List<Page>>?>(null) }
     val packId by Prefs.pack.collectAsStateWithLifecycle()
@@ -302,7 +309,6 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                     focus = focus,
                                     onFocusHandled = { focus = null },
                                     onPickGame = { picking = true },
-                                    onSearch = { searching = true },
                                     onFilters = { filters = true },
                                     onOpenItem = { sheetKey = it.key },
                                     onToggleItem = ::toggle,
@@ -311,14 +317,16 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                 )
                             },
                             collections = {
-                                CollectionsScreen(pack, onPickGame = { picking = true }) { open(Page.Collection(pack.id, it.id)) }
+                                CollectionsScreen(
+                                    pack, onPickGame = { picking = true }, jumpTo = jumpToSection, onJumped = { jumpToSection = null },
+                                ) { open(Page.Collection(pack.id, it.id)) }
                             },
                             settings = { SettingsScreen(::open) },
                         )
                         is Page.Collection -> {
                             val p = remember(page.packId) { Packs.get(context, page.packId) }
                             p.collection(page.id)?.let { col ->
-                                CollectionScreen(p, col, { if (stack.lastOrNull() == page) pop() }, ::showOnMap)
+                                CollectionScreen(p, col, { if (stack.lastOrNull() == page) pop() }, ::showOnMap, page.type, page.kind)
                             }
                         }
                         Page.Backup -> BackupScreen(::pop)
@@ -356,6 +364,24 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         visible = searching, pack = pack, scope = searchScopes.lastOrNull(),
         onClose = { searching = false },
         onShow = { item -> searching = false; showOnMap(item) },
+        onCategory = { hit ->
+            searching = false
+            forgetReturn()
+            val col = hit.collection
+            if (col == null) {
+                // A section: the Collections tab, scrolled to it.
+                if (stack.isNotEmpty()) {
+                    stack.toList().forEach { saved.removeState(it.key()) }
+                    stack.clear()
+                }
+                tab = Tab.COLLECTIONS
+                jumpToSection = hit.section.id
+            } else {
+                // A collection, or one of its types: its page, on top of the Collections tab.
+                if (stack.isEmpty()) tab = Tab.COLLECTIONS
+                open(Page.Collection(pack.id, col.id, hit.type, hit.kind))
+            }
+        },
     )
 
     sheetKey?.let { key ->

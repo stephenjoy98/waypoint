@@ -27,10 +27,11 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -101,6 +102,21 @@ private fun pinScale(zoom: Double, pack: MapPack): Float {
         else -> 1.0
     }
     return s.toFloat()
+}
+
+/** Where an item shown from a list or the search goes on screen, from the top: above the sheet that opens. */
+private const val ITEM_AT = 0.3
+
+/**
+ * The latitude [dp] density-independent pixels south of [lat] at [zoom] (MapLibre's world is 512 dp wide at zoom 0,
+ * in Web Mercator): centring the camera there puts [lat] that far above the middle of the screen.
+ */
+private fun latBelow(lat: Double, dp: Double, zoom: Double): Double {
+    val world = 512.0 * Math.pow(2.0, zoom)
+    val rad = Math.toRadians(lat)
+    val y = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * world + dp
+    val n = Math.PI * (1 - 2 * y / world)
+    return Math.toDegrees(Math.atan(Math.sinh(n)))
 }
 
 /** The drawable for an icon name in a pack (app-common's ic_* icons), with a plain pin when it's missing. */
@@ -187,14 +203,21 @@ private fun pinBitmap(context: Context, icon: Int, color: Int, done: Boolean, di
     return bmp
 }
 
-/** The pins as GeoJSON: visible collections only, ticked-off ones too unless they're hidden. */
-private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boolean, showCollected: Boolean): FeatureCollection {
+/**
+ * The pins as GeoJSON: visible collections only, ticked-off ones too unless they're hidden. The open item ([open]) is
+ * always there, even when its collection is hidden or it's found, so the map shows where the sheet's item is.
+ */
+private fun pins(
+    pack: MapPack, collected: Set<String>, visible: (String) -> Boolean, showCollected: Boolean, open: String? = null,
+): FeatureCollection {
     val features = ArrayList<Feature>(pack.items.size)
     for (col in pack.collections) {
-        if (!visible(col.id)) continue
+        val shown = visible(col.id)
+        if (!shown && (open == null || col.items.none { it.key == open })) continue
         for (item in col.items) {
+            if (!shown && item.key != open) continue
             val done = item.done(collected)
-            if (done && !showCollected) continue
+            if (done && !showCollected && item.key != open) continue
             val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
             val f = Feature.fromGeometry(Point.fromLngLat(lng, lat))
             f.addStringProperty("k", item.key)
@@ -240,7 +263,6 @@ fun MapScreen(
     focus: Focus?,
     onFocusHandled: () -> Unit,
     onPickGame: () -> Unit,
-    onSearch: () -> Unit,
     onFilters: () -> Unit,
     onOpenItem: (Item) -> Unit,
     onToggleItem: (Item) -> Unit,
@@ -257,6 +279,8 @@ fun MapScreen(
     val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val layerId = layers[pack.id] ?: pack.layers.first().id
+    // The dock's search says where it looks: the whole map ("Search Leonida").
+    SearchScopeEffect(null, emptyList(), hint = "Search ${pack.region}")
     val visible = remember(hidden, pack.id) {
         { id: String -> Prefs.isVisible(hidden, pack.id, id, pack.collection(id)?.visibleByDefault ?: true) }
     }
@@ -367,9 +391,14 @@ fun MapScreen(
         }
     }
     // Pins follow progress and filters.
-    LaunchedEffect(style, collected, visible, showCollected) {
+    // Only an open item that would be left out changes them (its collection hidden, or found and found ones hidden).
+    val openExtra = selectedKey?.takeIf { k ->
+        val it = pack.item(k)
+        it != null && (!visible(it.collectionId) || (!showCollected && it.done(collected)))
+    }
+    LaunchedEffect(style, collected, visible, showCollected, openExtra) {
         val s = style ?: return@LaunchedEffect
-        (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected))
+        (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected, openExtra))
     }
     // The open item's pin: bigger and on top, the others grey.
     LaunchedEffect(style, selectedKey) {
@@ -395,7 +424,10 @@ fun MapScreen(
         val item = pack.item(f.key) ?: return@LaunchedEffect onFocusHandled()
         val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
         val zoom = maxOf(m.cameraPosition.zoom, pack.zoom + 2).coerceAtMost(pack.maxZoom - 1)
-        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lng), zoom), 600)
+        // The sheet covers the lower part of the screen: put the item in the free part above it, under the chips.
+        val heightDp = mapView.height / context.resources.displayMetrics.density
+        val target = latBelow(lat, heightDp * (0.5 - ITEM_AT), zoom)
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target, lng), zoom), 600)
         openItem(item)
         onFocusHandled()
     }
@@ -420,8 +452,7 @@ fun MapScreen(
         )
 
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
-            SearchBar(pack, onPickGame, onSearch)
-            FilterChips(pack, visible, onFilters)
+            FilterChips(pack, visible, onFilters, onPickGame)
         }
 
         // Counts what's on the map: the collections that are shown.
@@ -435,6 +466,10 @@ fun MapScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End,
         ) {
+            ZoomButtons(
+                onZoomIn = { map?.animateCamera(CameraUpdateFactory.zoomBy(1.0), 250) },
+                onZoomOut = { map?.animateCamera(CameraUpdateFactory.zoomBy(-1.0), 250) },
+            )
             if (pack.layers.size > 1) {
                 val i = pack.layers.indexOfFirst { it.id == layerId }.coerceAtLeast(0)
                 val next = pack.layers[(i + 1) % pack.layers.size]
@@ -462,39 +497,7 @@ fun MapScreen(
 }
 
 @Composable
-private fun SearchBar(pack: MapPack, onPickGame: () -> Unit, onSearch: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 3.dp,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.clip(RoundedCornerShape(28.dp)).clickableRow(onPickGame).padding(start = 16.dp, end = 8.dp).height(56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MaterialIcon(R.drawable.ic_sports_esports, null)
-                Text(pack.short, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
-                MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            VerticalDivider(Modifier.height(32.dp))
-            Row(
-                Modifier.weight(1f).clickableRow(onSearch).padding(horizontal = 12.dp).height(56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MaterialIcon(R.drawable.ic_search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    "Search ${pack.region}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit) {
+private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit, onPickGame: () -> Unit) {
     val shown = pack.collections.count { visible(it.id) }
     val haptic = rememberHaptic()
     Row(
@@ -504,6 +507,13 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         val colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+        )
+        // The game, to change it: the search is the dock's search button, which says "Search Leonida" here.
+        FilterChip(
+            selected = false, onClick = tapped(onClick = onPickGame), colors = colors,
+            label = { Text(pack.short) },
+            leadingIcon = { MaterialIcon(R.drawable.ic_sports_esports, null, Modifier.size(18.dp)) },
+            trailingIcon = { MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(18.dp)) },
         )
         FilterChip(
             selected = true, onClick = tapped(onClick = onFilters), colors = colors,
@@ -538,8 +548,17 @@ private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
     }
 }
 
+/** Zoom in above zoom out, in one pill, as in Location Ticker (heat-map). */
 @Composable
-private fun Modifier.clickableRow(onClick: () -> Unit) = this.clickable(onClick = tapped(onClick = onClick))
+private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp) {
+        Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            IconButton(onClick = tapped(onClick = onZoomIn), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_add, "Zoom in") }
+            HorizontalDivider(Modifier.width(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            IconButton(onClick = tapped(onClick = onZoomOut), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_remove, "Zoom out") }
+        }
+    }
+}
 
 /** A colour from a pack (ARGB int) for Compose. */
 fun packColor(argb: Int) = Color(argb)
