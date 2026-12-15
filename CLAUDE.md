@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.5.1**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.6.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -64,6 +64,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   reads markers.js with the `?v=` from the map page, as the file without it is a stale cached copy, and undoes the
   letter swap with the key in the site's own map.js). Standout vehicles are grouped by type → sub-type
   (`VEHICLE_GROUPS`) from each vehicle page's "Vehicle Class", cached in `tools/data/gtabase-vehicle-classes.json`.
+  Types: Cars, Motorcycles and bicycles, Boats and aircraft. The page (owner's design, 2026-12-15,
+  `docs/design/standout-browse-v2-mockup.png`): tiles per kind; a tile opens its type's page with only that type's
+  kinds as chips, the tapped kind picked; search bar at the bottom of every page, searching what the page holds.
 - Collections have a `desc` (the sites' own, or `DESCRIPTIONS` in build_packs.py: facts only) shown on the collection
   page. No rarity tags and no progress bars under headings, only counts (owner removed them, 2026-12-15). Pictures load from gtabase.com at run time (full URLs in
   `picture`). Same game units as GTAVIMap. Credit "GTABase" (About, README, NOTICE, notices).

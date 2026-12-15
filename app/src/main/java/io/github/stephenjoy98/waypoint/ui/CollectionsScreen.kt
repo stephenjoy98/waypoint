@@ -42,7 +42,7 @@ import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
 import io.github.stephenjoy98.waypoint.progress.Progress
 
-private val DONE_GREEN = Color(0xFF81C784)
+internal val DONE_GREEN = Color(0xFF81C784)
 
 /** The Collections tab: overall progress for the game, then every collection by section, as tiles. */
 @Composable
@@ -162,7 +162,7 @@ private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, o
  * grouped collection ([small] for its sub-types).
  */
 @Composable
-private fun CountHeader(title: String, done: Int, total: Int, modifier: Modifier = Modifier, small: Boolean = false) {
+internal fun CountHeader(title: String, done: Int, total: Int, modifier: Modifier = Modifier, small: Boolean = false) {
     Row(
         modifier.padding(start = 16.dp, end = 16.dp, top = if (small) 12.dp else 20.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -181,7 +181,7 @@ private fun CountHeader(title: String, done: Int, total: Int, modifier: Modifier
 
 /** The top of a collection's page: what they are and how many are found. */
 @Composable
-private fun CollectionHeader(col: Collection, done: Int) {
+internal fun CollectionHeader(col: Collection, done: Int) {
     Surface(
         shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
@@ -214,11 +214,12 @@ private fun CollectionHeader(col: Collection, done: Int) {
 }
 
 /**
- * One collection: what it is, then its items with tick boxes, by type and sub-type when it has them (standout
- * vehicles: Cars, then Muscle cars…), each with its own progress. Tapping an item shows it on the map.
+ * One collection: what it is, then its items with tick boxes. One with types and kinds (GTA VI's standout vehicles)
+ * is browsed by tiles and a page per type instead ([GroupedCollectionScreen]). Tapping an item shows it on the map.
  */
 @Composable
 fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow: (Item) -> Unit) {
+    if (col.groups.isNotEmpty()) return GroupedCollectionScreen(pack, col, onBack, onShow)
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
@@ -229,21 +230,7 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "header") { CollectionHeader(col, done) }
-            if (col.groups.isEmpty()) {
-                items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
-            } else {
-                for (type in col.groups) {
-                    item(key = "g:" + type.name) { CountHeader(type.name, type.found(collected), type.keys.size) }
-                    for (sub in type.subgroups.ifEmpty { listOf(type) }) {
-                        if (sub !== type) {
-                            item(key = "g:" + type.name + "/" + sub.name) {
-                                CountHeader(sub.name, sub.found(collected), sub.keys.size, Modifier.padding(start = 8.dp), small = true)
-                            }
-                        }
-                        items(sub.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
-                    }
-                }
-            }
+            items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }

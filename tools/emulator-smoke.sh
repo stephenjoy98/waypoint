@@ -233,9 +233,21 @@ tap_scrolling text "Cocaine Flamingos"
 shot 11-collection 3
 back
 tap_scrolling text "Standout vehicles"
-shot 11b-standout-vehicles 3
-adb shell input swipe 540 1800 540 300 600
-shot 11c-standout-vehicles-scrolled 2
+shot 11b-standout-tiles 3
+# A kind's tile opens its type's page with that kind picked; Back returns to the tiles.
+tap text "Supercars"
+shot 11c-standout-cars-supercars 3
+back
+tap_scrolling text "Helicopters"
+shot 11d-standout-helicopters 3
+back
+# The search bar at the bottom searches every standout vehicle from the tiles.
+tap prefix "Search 2"
+adb shell input text "volatus"
+sleep 2
+shot 11e-standout-search 2
+back 1
+back
 back
 tap_scrolling text "Landmarks"
 shot 12-collection-landmarks 3

@@ -374,7 +374,12 @@ fun StackSheet(pack: MapPack, items: List<Item>, onPick: (Item) -> Unit, onDismi
 
 /** One item in a list: its collection's badge, name, a tick box. */
 @Composable
-fun ItemRow(pack: MapPack, col: Collection, item: Item, done: Boolean, showCollection: Boolean = false, onClick: () -> Unit) {
+fun ItemRow(
+    pack: MapPack, col: Collection, item: Item, done: Boolean, showCollection: Boolean = false,
+    /** The grey line under the name, in place of its description (a search result's kind). */
+    subtitle: String? = null,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -382,7 +387,7 @@ fun ItemRow(pack: MapPack, col: Collection, item: Item, done: Boolean, showColle
         CollectionBadge(col, 36)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = if (showCollection) col.name else item.description ?: item.checks.takeIf { item.hasChecklist }
+            val sub = subtitle ?: if (showCollection) col.name else item.description ?: item.checks.takeIf { item.hasChecklist }
                 ?.flatMap { g -> g.entries.map { it.label } }?.distinct()?.joinToString(" · ")
             sub?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

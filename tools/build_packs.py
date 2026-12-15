@@ -206,10 +206,10 @@ VEHICLE_GROUPS = {
     "Super": ("Cars", "Supercars"), "Sports": ("Cars", "Sports cars"), "Muscle": ("Cars", "Muscle cars"),
     "Coupes": ("Cars", "Coupes"), "Sedans": ("Cars", "Sedans"), "SUVs": ("Cars", "SUVs"),
     "Pickups": ("Cars", "Pickup trucks"), "Off-Road": ("Cars", "Off-road"), "Vans": ("Cars", "Vans"),
-    "Utility": ("Cars", "Utility and work"), "Commercial": ("Cars", "Utility and work"),
+    "Utility": ("Cars", "Utility"), "Commercial": ("Cars", "Utility"),
     "Motorcycles": ("Motorcycles and bicycles", "Motorcycles"), "Cycles": ("Motorcycles and bicycles", "Bicycles"),
-    "Boats": ("Boats", None),
-    "Planes": ("Aircraft", "Planes"), "Helicopters": ("Aircraft", "Helicopters"),
+    "Boats": ("Boats and aircraft", "Boats"),
+    "Planes": ("Boats and aircraft", "Planes"), "Helicopters": ("Boats and aircraft", "Helicopters"),
 }
 VEHICLE_CLASSES = os.path.join(ROOT, "tools", "data", "gtabase-vehicle-classes.json")
 
