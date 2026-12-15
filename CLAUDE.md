@@ -131,7 +131,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   (`surfaceContainerLowest` in dark, `…Highest` in light, thin outline); search in the layers sheet with section
   chips and a switch per section, matching section/collection/type names ("cars" → Standout vehicles); the dock
   search lists matching categories (section → Collections tab scrolled to it, collection/type → its page).
-  Zoom in / out pill on the map like heat-map's `ZoomButtons` (user: "like heat-map").
+  Zoom in / out pill on the map like heat-map's `ZoomButtons` (user: "like heat-map"). An item shown on the map
+  goes 30 % from the top (`ITEM_AT`, `latBelow()`: Web Mercator, 512 dp world), above its sheet; the open item's pin
+  is drawn even when its collection is hidden (`pins(open)`).
 - **1.8.0 (user, 2026-12-15, screen recordings):** "one searchbar on every page with search all feature"
   (`ui/SearchAll.kt`, on the Collections tab and every collection page: the page first, then the game); Back from an
   item sheet opened from a list returns to the list (`returnTo` in MainActivity, `SheetBackHandler`); the toast

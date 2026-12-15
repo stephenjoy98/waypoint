@@ -104,6 +104,21 @@ private fun pinScale(zoom: Double, pack: MapPack): Float {
     return s.toFloat()
 }
 
+/** Where an item shown from a list or the search goes on screen, from the top: above the sheet that opens. */
+private const val ITEM_AT = 0.3
+
+/**
+ * The latitude [dp] density-independent pixels south of [lat] at [zoom] (MapLibre's world is 512 dp wide at zoom 0,
+ * in Web Mercator): centring the camera there puts [lat] that far above the middle of the screen.
+ */
+private fun latBelow(lat: Double, dp: Double, zoom: Double): Double {
+    val world = 512.0 * Math.pow(2.0, zoom)
+    val rad = Math.toRadians(lat)
+    val y = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * world + dp
+    val n = Math.PI * (1 - 2 * y / world)
+    return Math.toDegrees(Math.atan(Math.sinh(n)))
+}
+
 /** The drawable for an icon name in a pack (app-common's ic_* icons), with a plain pin when it's missing. */
 @SuppressLint("DiscouragedApi") // Packs name their icons; the names are app-common's drawables.
 fun iconRes(context: Context, name: String): Int =
@@ -188,14 +203,21 @@ private fun pinBitmap(context: Context, icon: Int, color: Int, done: Boolean, di
     return bmp
 }
 
-/** The pins as GeoJSON: visible collections only, ticked-off ones too unless they're hidden. */
-private fun pins(pack: MapPack, collected: Set<String>, visible: (String) -> Boolean, showCollected: Boolean): FeatureCollection {
+/**
+ * The pins as GeoJSON: visible collections only, ticked-off ones too unless they're hidden. The open item ([open]) is
+ * always there, even when its collection is hidden or it's found, so the map shows where the sheet's item is.
+ */
+private fun pins(
+    pack: MapPack, collected: Set<String>, visible: (String) -> Boolean, showCollected: Boolean, open: String? = null,
+): FeatureCollection {
     val features = ArrayList<Feature>(pack.items.size)
     for (col in pack.collections) {
-        if (!visible(col.id)) continue
+        val shown = visible(col.id)
+        if (!shown && (open == null || col.items.none { it.key == open })) continue
         for (item in col.items) {
+            if (!shown && item.key != open) continue
             val done = item.done(collected)
-            if (done && !showCollected) continue
+            if (done && !showCollected && item.key != open) continue
             val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
             val f = Feature.fromGeometry(Point.fromLngLat(lng, lat))
             f.addStringProperty("k", item.key)
@@ -369,9 +391,14 @@ fun MapScreen(
         }
     }
     // Pins follow progress and filters.
-    LaunchedEffect(style, collected, visible, showCollected) {
+    // Only an open item that would be left out changes them (its collection hidden, or found and found ones hidden).
+    val openExtra = selectedKey?.takeIf { k ->
+        val it = pack.item(k)
+        it != null && (!visible(it.collectionId) || (!showCollected && it.done(collected)))
+    }
+    LaunchedEffect(style, collected, visible, showCollected, openExtra) {
         val s = style ?: return@LaunchedEffect
-        (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected))
+        (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected, openExtra))
     }
     // The open item's pin: bigger and on top, the others grey.
     LaunchedEffect(style, selectedKey) {
@@ -397,7 +424,10 @@ fun MapScreen(
         val item = pack.item(f.key) ?: return@LaunchedEffect onFocusHandled()
         val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
         val zoom = maxOf(m.cameraPosition.zoom, pack.zoom + 2).coerceAtMost(pack.maxZoom - 1)
-        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lng), zoom), 600)
+        // The sheet covers the lower part of the screen: put the item in the free part above it, under the chips.
+        val heightDp = mapView.height / context.resources.displayMetrics.density
+        val target = latBelow(lat, heightDp * (0.5 - ITEM_AT), zoom)
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target, lng), zoom), 600)
         openItem(item)
         onFocusHandled()
     }

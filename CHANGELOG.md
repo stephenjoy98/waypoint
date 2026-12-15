@@ -23,6 +23,13 @@ Everything that changes in Waypoint, newest first. The format follows
 - The dock is a step darker, with a thin edge, so it stands out from the cards under it, and the search button now
   has the same shadow as the rest of the dock.
 
+### Fixed
+
+- An item opened from a list, the search or Next nearby was centred on the screen, under its sheet. It now sits in
+  the free part of the map above the sheet.
+- An item whose collection is hidden on the map (or that's found while found items are hidden) had no pin when its
+  sheet opened, so the map showed another one. Its pin now shows, big, while the sheet is open.
+
 ## [1.9.0] - 2026-12-15
 
 ### Added
