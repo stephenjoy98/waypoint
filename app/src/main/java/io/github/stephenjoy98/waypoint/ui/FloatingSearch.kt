@@ -149,11 +149,14 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
  */
 @Composable
 fun SearchPanel(visible: Boolean, pack: MapPack, scope: SearchScope?, onClose: () -> Unit, onShow: (Item) -> Unit) {
-    BackHandler(enabled = visible) { onClose() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Closing takes the keyboard with it, so the next Back acts on the page.
+    val close = { keyboard?.hide(); onClose() }
+    BackHandler(enabled = visible) { close() }
     AnimatedVisibility(visible, enter = fadeIn(tween(150)), exit = fadeOut(tween(150))) {
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close),
         )
     }
     AnimatedVisibility(
@@ -161,7 +164,7 @@ fun SearchPanel(visible: Boolean, pack: MapPack, scope: SearchScope?, onClose: (
         enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.96f) + slideInVertically(tween(180)) { -it / 12 },
         exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.96f) + slideOutVertically(tween(120)) { -it / 12 },
     ) {
-        SearchCard(pack, scope, onClose, onShow)
+        SearchCard(pack, scope, close, onShow)
     }
 }
 
