@@ -4,6 +4,14 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.12.1] - 2026-12-15
+
+### Changed
+
+- The progress on the map and at the top of Collections always counts every collectible in the game, whatever
+  you've chosen to show on the map.
+- The section pills in "On the map" pick one section at a time; tap it again for all sections.
+
 ## [1.12.0] - 2026-12-15
 
 ### Changed

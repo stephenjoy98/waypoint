@@ -58,11 +58,6 @@ fun CollectionsScreen(
 ) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
-    val hidden by Prefs.hidden.collectAsStateWithLifecycle()
-    // The overall count follows the map: collections hidden there don't count.
-    val counted = remember(hidden, pack.id) {
-        pack.collections.filter { Prefs.isVisible(hidden, pack.id, it.id, it.visibleByDefault) }.ifEmpty { pack.collections }
-    }
     SearchScopeEffect(null, emptyList())
     PageScaffold(
         "Collections", onBack = {},
@@ -88,7 +83,7 @@ fun CollectionsScreen(
                 onJumped()
             }
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
-                item { OverallCard(pack, counted, collected, counted.size < pack.collections.size) }
+                item { OverallCard(pack, collected) }
                 for (section in pack.sections) {
                     item(key = "s:" + section.id) {
                         val keys = remember(section) { section.collections.flatMapTo(HashSet()) { it.keys } }
@@ -104,8 +99,10 @@ fun CollectionsScreen(
 }
 
 @Composable
-private fun OverallCard(pack: MapPack, counted: List<Collection>, collected: Set<String>, someHidden: Boolean) {
-    val keys = remember(counted) { counted.flatMapTo(HashSet()) { it.keys } }
+private fun OverallCard(pack: MapPack, collected: Set<String>) {
+    // Every collectible in the game, whatever the map is showing.
+    val counted = pack.collections
+    val keys = remember(pack.id) { counted.flatMapTo(HashSet()) { it.keys } }
     val total = keys.size
     val done = keys.count { it in collected }
     val complete = counted.count { c -> c.total > 0 && c.found(collected) == c.total }
@@ -133,12 +130,6 @@ private fun OverallCard(pack: MapPack, counted: List<Collection>, collected: Set
                     if (complete == 1) "1 collection complete" else "$complete collections complete",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (someHidden) {
-                    Text(
-                        "Collections on the map",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 Text(
                     "${pack.name} · ${pack.region}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

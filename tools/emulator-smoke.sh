@@ -195,6 +195,11 @@ fi
 
 tap prefix "Showing "
 shot 05-filters 2
+# Section pills pick one section at a time (1.12.1): Collectible cards, then Exploration replaces it.
+tap text "Collectible cards"
+tap text "Exploration"
+shot 05a-filters-one-section 2
+tap text "Exploration"
 # The sheet's search finds collections by their types too: "cars" lists Standout vehicles (1.10.0).
 tap prefix "Search collections"
 sleep 1
