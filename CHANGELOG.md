@@ -4,6 +4,23 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] - 2026-12-15
+
+### Changed
+
+- **Predictive back, Material 3 expressive style**: swiping back from a page shrinks it, rounds its corners and leans
+  it with your finger, with the page you're going back to already showing behind it. Let go and it finishes from
+  there; change your mind and it springs back. The search card shrinks and fades with the gesture too.
+- "On the map" lists each section's collections as cards, like the Collections tab, with "Show found items" on a
+  card of its own.
+- **Stronger vibration**: every kind of haptic now plays at full strength; taps are a light click rather than a
+  faint tick.
+
+### Fixed
+
+- Searching a category name letter by letter ("vehicles") could leave the results scrolled past the Categories,
+  as if there were none. The results go back to the top as you type.
+
 ## [1.11.0] - 2026-12-15
 
 ### Changed
