@@ -39,7 +39,8 @@ class MapPack(
 
     fun item(key: String): Item? = byKey[key]
     fun collection(id: String): Collection? = collectionById[id]
-    fun pictureUrl(item: Item): String? = item.picture?.let { p -> pictureBase?.let { it + p } }
+    /** The item's picture: a full URL as it is (GTABase's), else [pictureBase] + its path. */
+    fun pictureUrl(item: Item): String? = item.picture?.let { p -> if (p.startsWith("https://")) p else pictureBase?.let { it + p } }
 
     companion object {
         fun parse(json: JSONObject): MapPack {
@@ -161,7 +162,12 @@ class Item(
     /** Done when every one of its [keys] is collected. */
     fun done(collected: Set<String>): Boolean = keys.all { it in collected }
     fun found(collected: Set<String>): Int = keys.count { it in collected }
-    val hasChecklist: Boolean get() = keys.size > 1 || (checks.isNotEmpty() && keys.single() != key)
+    /**
+     * Several things to tick, or one with a name of its own. A single check named like the item (a vehicle that
+     * turns up at one of several spots, all sharing its key) is just the item: Mark found ticks it.
+     */
+    val hasChecklist: Boolean
+        get() = keys.size > 1 || checks.flatMap { it.entries }.singleOrNull()?.let { it.key != key && it.label != title } == true
 }
 
 /** Part of an item's checklist, with an optional heading. */

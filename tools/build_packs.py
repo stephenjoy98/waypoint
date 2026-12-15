@@ -8,6 +8,9 @@
             locales/en.json). Each collection keeps GTAVIMap's own marker icon (its
             "blip", the closest to the game's), composed the way the site composes it and written to
             assets/packs/gta6/blips/<icon>.png;
+            Plus, from GTABase's GTA VI map (https://www.gtabase.com/gta-6/map/, with GTABase's permission on
+            condition that we use our own maps, 2026-12-15): its standout vehicles as a collection of their own,
+            and its pictures of the vehicles Randy and Moses ask for and of Wyman's car parts;
           - GTA IV, The Lost and Damned and The Ballad of Gay Tony (one pack each, as GTAIVMap's game modes): the
             collectables, activities, missions and entertainment of GTAIVMap by jeanropke
             (https://jeanropke.github.io/GTAIVMap/), with its checklists (a marker with several things to tick, as
@@ -38,6 +41,8 @@ GTAVIMAP_MEDIA = "https://map-tiles.b-cdn.net/"
 GTAIVMAP = "https://jeanropke.github.io/GTAIVMap/"
 GTAIVMAP_MEDIA = "https://jeanropke.b-cdn.net/assets/maps/gta4/"
 GTAVMAP = "https://jeanropke.github.io/GTAVMap/"
+GTABASE = "https://www.gtabase.com"
+GTABASE_MAP = GTABASE + "/images/gta-6/maps/gtab-map/"
 # The release that holds the map files built with --tiles.
 MAPS_RELEASE = "https://github.com/stephenjoy98/waypoint/releases/download/maps-1/"
 
@@ -79,6 +84,8 @@ COLLECTION_ICONS = {
 
 GTADB_CREDIT = {"name": "gtadb.org", "text": "Map tiles · CC BY 4.0, gtadb.org and all contributors",
                 "url": "https://gtadb.org/"}
+GTABASE_CREDIT = {"name": "GTABase", "text": "Standout vehicles and vehicle pictures",
+                  "url": "https://www.gtabase.com/gta-6/map/"}
 GTAVIMAP_CREDIT = {"name": "GTAVIMap by jeanropke", "text": "Maps, collectibles and pictures",
                    "url": GTAVIMAP}
 
@@ -232,6 +239,101 @@ def gtavimap_sections():
                 sec["collections"].append(col)
     order = list(SECTIONS)
     return sorted(sections.values(), key=lambda s: order.index(s["id"]) if s["id"] in order else len(order))
+
+
+class GtaBase:
+    """GTABase's GTA VI map data: markers.js holds the markers as JSON with letters and digits swapped by a fixed key,
+    which the site's map.js applies when it loads (the key is found there by shape). Only the markers and their
+    pictures are used, never GTABase's map tiles (the condition of GTABase's permission). Markers use game units, the
+    same as GTAVIMap's (checked on the flamingos and doubloons both sites have)."""
+
+    PLAIN = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+    def __init__(self):
+        def get(url):
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (waypoint-build-packs)"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        # The files without the page's ?v= are stale cached copies, so take the links from the map page.
+        page = get(GTABASE + "/gta-6/map/").decode("utf-8", "replace")
+        markers_v = re.search(r"gtab-map/markers\.js\?v=(\w+)", page)
+        if not markers_v:
+            sys.exit("GTABase: the map page has no markers.js link")
+        key = re.search(r'"([0-9A-Za-z]{62})"\.charAt\(\w+\)\]\s*=\s*"' + self.PLAIN[:10],
+                        get(f"{GTABASE_MAP}map.js?v={markers_v.group(1)}").decode())
+        if not key:
+            sys.exit("GTABase: the marker key wasn't found in map.js")
+        js = get(f"{GTABASE_MAP}markers.js?v={markers_v.group(1)}").decode("utf-8")
+        data = json.loads(re.search(r'GTAB_MARKERS_DATA = (".*?");\n', js, re.S).group(1))
+        self.markers = json.loads(data.translate(str.maketrans(key.group(1), self.PLAIN)))
+        self.get = lambda name: get(GTABASE_MAP + name)
+
+    @staticmethod
+    def picture(m):
+        """The marker's main picture as a full URL, or None."""
+        p = m.get("image")
+        return (p if p.startswith("http") else GTABASE + p) if p else None
+
+    def standout_vehicles(self, blips_dir):
+        """Standout vehicles: one pin per spot. A vehicle that turns up in one of several spots has one progress key
+        for all of them (as GTABase counts it), so ticking it at one spot ticks the others."""
+        found = [m for m in self.markers if m.get("category") == "standout-vehicle"]
+        spots = {}
+        for m in found:
+            spots.setdefault(m.get("vid") or m["id"], []).append(m)
+        items = []
+        for m in sorted(found, key=lambda m: (m["name"].lower(), m["id"])):
+            desc = clean(m.get("description"))
+            if desc and desc.startswith("Set:") and ";" in desc:
+                set_name, rest = desc.split(";", 1)
+                rest = rest.strip()
+                desc = f"{rest}{'' if rest.endswith(('.', '!', '?')) else '.'} {set_name.strip()}."
+            item = [m["id"].replace("-", "_"), r1(m["x"]), r1(m["y"]), clean(m["name"]), desc or None, self.picture(m)]
+            same = spots[m.get("vid") or m["id"]]
+            if len(same) > 1:
+                item[4] = ((item[4] + " ") if item[4] else "") + f"It turns up at one of {len(same)} spots."
+                item.append([[None, [[f"standout_vehicle_v{m['vid']}", item[3]]]]])
+            items.append(item)
+        os.makedirs(blips_dir, exist_ok=True)
+        from io import BytesIO
+        from PIL import Image
+        icon = Image.open(BytesIO(self.get("icons/game-icon-standout-vehicle.webp"))).convert("RGBA")
+        icon.resize((96, 96), Image.LANCZOS).save(os.path.join(blips_dir, "gtabase_standout_vehicle.png"), optimize=True)
+        return {"id": "gtabase_standout_vehicles", "name": "Standout vehicles", "icon": "directions_car",
+                "color": "#FFD54F", "visible": True, "blip": "blips/gtabase_standout_vehicle.png", "items": items}
+
+    def add_pictures(self, collection, category, reach=200.0):
+        """Gives the collection's items without a picture the picture of the GTABase marker of [category] with the
+        same name (word for word, in any order: "'96 Pegassi Infernus" is "Pegassi '96 Infernus (Randy's request)"),
+        or else of the nearest one within [reach] game units."""
+        def words(name):
+            return frozenset(re.findall(r"[a-z0-9]+", re.sub(r"\(.*?\)", "", name.lower())))
+        cands = [m for m in self.markers if m.get("category") == category and m.get("image")]
+        by_name = {words(m["name"]): m for m in cands}
+        for item in collection["items"]:
+            if item[5] or not cands:
+                continue
+            if words(item[3]) in by_name:
+                item[5] = self.picture(by_name[words(item[3])])
+                continue
+            m = min(cands, key=lambda m: (m["x"] - item[1]) ** 2 + (m["y"] - item[2]) ** 2)
+            if (m["x"] - item[1]) ** 2 + (m["y"] - item[2]) ** 2 <= reach ** 2:
+                item[5] = self.picture(m)
+
+
+def with_gtabase(sections):
+    """GTA VI's sections with GTABase's standout vehicles added to Vehicles, and vehicle pictures filled in."""
+    gb = GtaBase()
+    for sec in sections:
+        for col in sec["collections"]:
+            if col["id"] in ("randy_vehicles", "moses_vehicles"):
+                gb.add_pictures(col, "vehicle-request", reach=400.0)
+            elif col["id"] == "native_wyman_cars":
+                gb.add_pictures(col, "wyman-car")
+        if sec["id"] == "vehicles":
+            sec["collections"] = [c for c in sec["collections"] if c["id"] != "gtabase_standout_vehicles"]
+            sec["collections"].append(gb.standout_vehicles(os.path.join(ASSETS, "gta6", "blips")))
+    return sections
 
 
 # GTAIVMap: what it counts (and so what Waypoint tracks), in this order.
@@ -469,8 +571,8 @@ def packs():
         ],
         "center": [-2000, 1500], "zoom": 11.5, "minZoom": 9, "maxZoom": 18.5,
         "pictureBase": GTAVIMAP_MEDIA,
-        "sections": gtavimap_sections(),
-        "credits": [GTAVIMAP_CREDIT],
+        "sections": with_gtabase(gtavimap_sections()),
+        "credits": [GTAVIMAP_CREDIT, GTABASE_CREDIT],
     }
     yield {
         "id": "gta5", "name": "Grand Theft Auto V", "short": "GTA V", "region": "Los Santos and Blaine County",

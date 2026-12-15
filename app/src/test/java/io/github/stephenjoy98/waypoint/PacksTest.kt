@@ -45,6 +45,15 @@ class PacksTest {
         assertTrue(six.items.size > 2500)
         assertEquals(six.items.size, six.items.map { it.key }.toSet().size)
         assertTrue(six.collections.none { it.id == "gtadb_landmarks" })
+        // GTABase: standout vehicles, one key per vehicle however many spots it has; car pictures as full URLs.
+        val standouts = six.collection("gtabase_standout_vehicles")!!
+        assertTrue(standouts.items.size > 250)
+        assertTrue(standouts.total in 250 until standouts.items.size)
+        val shared = standouts.items.first { it.checks.isNotEmpty() }
+        assertTrue(!shared.hasChecklist)
+        assertEquals(2, standouts.items.count { shared.keys.single() in it.keys }.coerceAtMost(2))
+        val infernus = six.collection("randy_vehicles")!!.items.first { it.title.contains("Infernus") }
+        assertTrue(six.pictureUrl(infernus)!!.startsWith("https://www.gtabase.com/"))
         val flamingo = six.item("flamingo_001")!!
         assertEquals("native_cocaine_flamingos", flamingo.collectionId)
         assertEquals("https://map-tiles.b-cdn.net/media/gtavi/flamingo_001.webp", six.pictureUrl(flamingo))
