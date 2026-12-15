@@ -44,34 +44,54 @@ for m in re.finditer(r'text=\"(Wait|Close app|OK)\"[^>]*bounds=\"\[(\d+),(\d+)\]
     fi
 }
 
-# Taps the centre of the first on-screen element whose text (mode text) or content description (mode desc)
-# is exactly $2. Saves the UI tree and notes it if there's no such element.
-# A slow emulator can still be drawing (or showing the launcher) at the first look, so it looks again for ~15 s.
+# True when the app's window has the focus (not the launcher, a system dialog or another app).
+in_front() { adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$PKG"; }
+
+# Taps the centre of the first on-screen element whose text is exactly $2 (mode text), starts with $2 (mode
+# prefix) or whose content description is $2 (mode desc). One UI dump per look, up to 4 looks ~1.5 s apart (a
+# slow emulator can still be drawing); a "not responding" dialog in the dump is dismissed, and if the app has
+# left the front it is brought back, so one stray Back can't spoil the rest of the run. Saves the UI tree and
+# notes it if there's no such element.
 tap() {
     local mode=$1 label=$2 xy="" try
-    for try in 1 2 3 4 5 6; do
-    dismiss_system_dialogs
-    # A failed dump would leave the previous tree behind; start from none.
-    adb shell rm -f /sdcard/ui.xml
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
-    xy=$(python3 -I - "$OUT/.ui.xml" "$mode" "$label" <<'PY'
+    for try in 1 2 3 4; do
+        # A failed dump would leave the previous tree behind; start from none.
+        adb shell rm -f /sdcard/ui.xml
+        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+        adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+        xy=$(python3 -I - "$OUT/.ui.xml" "$mode" "$label" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 path, mode, label = sys.argv[1:4]
-attr = "text" if mode == "text" else "content-desc"
 try:
     root = ET.parse(path).getroot()
 except Exception:
     sys.exit(0)
-for node in root.iter("node"):
-    if node.get(attr) == label:
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
-        print((x1 + x2) // 2, (y1 + y2) // 2)
+def centre(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    return f"{(x1 + x2) // 2} {(y1 + y2) // 2}"
+nodes = list(root.iter("node"))
+texts = " ".join(n.get("text") or "" for n in nodes)
+if "isn't responding" in texts or "keeps stopping" in texts:
+    for n in nodes:
+        if n.get("text") in ("Wait", "Close app", "OK"):
+            print("DIALOG", centre(n))
+            sys.exit(0)
+for n in nodes:
+    t, d = n.get("text") or "", n.get("content-desc") or ""
+    if (mode == "text" and t == label) or (mode == "prefix" and t.startswith(label)) or (mode == "desc" and d == label):
+        print(centre(n))
         break
 PY
 )
-    [ -n "$xy" ] && break
-    sleep 2
+        if [ "${xy%% *}" = DIALOG ]; then
+            # shellcheck disable=SC2086
+            adb shell input tap ${xy#DIALOG }
+            note "dismissed a system 'not responding' dialog"
+            xy=""; sleep 2; continue
+        fi
+        [ -n "$xy" ] && break
+        if ! in_front; then note "the app wasn't in front; bringing it back"; front; continue; fi
+        sleep 1.5
     done
     if [ -n "$xy" ]; then
         # shellcheck disable=SC2086
@@ -85,44 +105,11 @@ PY
     fi
 }
 
-back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-2}"; }
-
-# Prints "x y" for the centre of the first element whose text is exactly $1 (nothing if there's none).
-centre_of() {
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
-    python3 -I - "$OUT/.ui.xml" "$1" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-try:
-    root = ET.parse(sys.argv[1]).getroot()
-except Exception:
-    sys.exit(0)
-for node in root.iter("node"):
-    if node.get("text") == sys.argv[2]:
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
-PY
-}
-
-# Centre of the first element whose text starts with $1 (mode "prefix") or whose content-desc is $1 (mode "desc").
-centre_match() {
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
-    python3 -I - "$OUT/.ui.xml" "$1" "$2" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-try:
-    root = ET.parse(sys.argv[1]).getroot()
-except Exception:
-    sys.exit(0)
-mode, want = sys.argv[2], sys.argv[3]
-for node in root.iter("node"):
-    ok = (node.get("text") or "").startswith(want) if mode == "prefix" else node.get("content-desc") == want
-    if ok:
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
-PY
+# Back, then make sure the app is still in front (Back on a top-level screen leaves it).
+back() {
+    adb shell input keyevent KEYCODE_BACK
+    sleep "${1:-2}"
+    in_front || { note "Back left the app; bringing it back"; front; }
 }
 
 # Like tap, but scrolls down (up to 5 times) until the element is on screen.
@@ -191,7 +178,7 @@ else
     note "MISSING: no pin opened near the centre"
 fi
 
-tap text "Showing all"
+tap prefix "Showing "
 shot 05-filters 2
 back
 
@@ -206,8 +193,7 @@ tap text "GTA IV"
 tap text "Grand Theft Auto VI"
 sleep 4
 
-xy=$(centre_match prefix "Search ")
-if [ -n "$xy" ]; then adb shell input tap $xy; note "tapped search at $xy"; else note "MISSING search bar"; fi
+tap prefix "Search "
 sleep 2
 adb shell input text "flamingo"
 shot 09-search 3
@@ -240,8 +226,7 @@ shot 17-updates 4
 back
 tap_scrolling text "About Waypoint"
 shot 18-about 3
-xy=$(centre_match prefix "See all")
-if [ -n "$xy" ]; then adb shell input tap $xy; note "tapped See all at $xy"; else note "MISSING \"See all\" features row"; fi
+tap prefix "See all"
 shot 19-about-features 2
 back
 for i in 1 2; do adb shell input swipe 540 1800 540 700 300; done
@@ -251,8 +236,9 @@ shot 21-changelog 3
 back
 for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
 shot 22-about-bottom 2
-back
-back
+# Leaves the app on purpose (raw Back presses, not back(), which would bring it to the front again).
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
 shot 23-home-again 3
 
 kill "$REC" 2> /dev/null
