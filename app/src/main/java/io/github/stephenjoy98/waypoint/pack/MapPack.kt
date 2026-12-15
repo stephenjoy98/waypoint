@@ -133,9 +133,6 @@ class Collection(
     fun found(collected: Set<String>): Int = keys.count { it in collected }
     val total: Int get() = keys.size
 
-    /** How rare these are, by how many there are to find. */
-    val rarity: Rarity get() = Rarity.of(total)
-
     /**
      * The items by type, then sub-type ([Item.group]), in the pack's order; empty when the items have no groups.
      * Items without a group of their own go in an "Other" group at the end.
@@ -148,15 +145,6 @@ class Collection(
                 subs.map { (sub, inSub) -> ItemGroup(sub ?: "Other", inSub) }
             } else emptyList())
         }
-    }
-}
-
-/** How rare a collection's things are: fewer to find, rarer. */
-enum class Rarity(val label: String, val most: Int) {
-    VERY_RARE("Very rare", 10), RARE("Rare", 30), UNCOMMON("Uncommon", 100), COMMON("Common", Int.MAX_VALUE);
-
-    companion object {
-        fun of(count: Int): Rarity = entries.first { count <= it.most }
     }
 }
 

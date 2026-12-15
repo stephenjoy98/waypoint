@@ -182,6 +182,8 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(false) }
     var sheetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // Pins on one spot that were tapped together: the user picks one in StackSheet.
+    var stackKeys by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var focus by remember { mutableStateOf<Focus?>(null) }
     val packId by Prefs.pack.collectAsStateWithLifecycle()
     val pack = remember(packId) { Packs.get(context, packId) }
@@ -275,6 +277,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                     onFilters = { filters = true },
                                     onOpenItem = { sheetKey = it.key },
                                     onToggleItem = ::toggle,
+                                    onOpenStack = { items -> stackKeys = items.map { it.key } },
                                     selectedKey = sheetKey,
                                 )
                             },
@@ -306,13 +309,18 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         if (item == null) sheetKey = null
         else ItemSheet(pack, item, onDismiss = { sheetKey = null }, onGoTo = { next -> sheetKey = null; showOnMap(next) })
     }
+    stackKeys?.let { keys ->
+        val items = keys.mapNotNull(pack::item)
+        if (items.size < 2) stackKeys = null
+        else StackSheet(pack, items, onPick = { stackKeys = null; sheetKey = it.key }, onDismiss = { stackKeys = null })
+    }
     if (picking) {
         GamePickerSheet(pack.id, onPick = { Prefs.setPack(it); picking = false }, onDismiss = { picking = false })
     }
     if (filters) FilterSheet(pack) { filters = false }
     whatsNew?.let { WhatsNewSheet(it) { whatsNew = null } }
     // A newer version slides up on the map, once per session, never over What's new or another sheet.
-    UpdateSheet(onHome = stack.isEmpty() && whatsNew == null && sheetKey == null && !picking && !filters)
+    UpdateSheet(onHome = stack.isEmpty() && whatsNew == null && sheetKey == null && stackKeys == null && !picking && !filters)
 }
 
 /** The Map, Collections and Settings tabs, with the navigation bar. */

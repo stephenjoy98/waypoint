@@ -1,7 +1,6 @@
 package io.github.stephenjoy98.waypoint
 
 import io.github.stephenjoy98.waypoint.pack.MapPack
-import io.github.stephenjoy98.waypoint.pack.Rarity
 import io.github.stephenjoy98.waypoint.pack.Projection
 import io.github.stephenjoy98.waypoint.progress.Progress
 import org.json.JSONObject
@@ -77,14 +76,6 @@ class PacksTest {
             assertTrue(p.collections.none { it.id == "gtadb_landmarks" })
             assertEquals(p.items.size, p.items.map { it.key }.toSet().size)
         }
-    }
-
-    @Test
-    fun rarityFollowsHowManyThereAre() {
-        assertEquals(Rarity.VERY_RARE, Rarity.of(7))
-        assertEquals(Rarity.RARE, Rarity.of(25))
-        assertEquals(Rarity.UNCOMMON, Rarity.of(99))
-        assertEquals(Rarity.COMMON, Rarity.of(312))
     }
 
     /** The counts GTAIVMap and GTAVMap show in their sidebars: checklist entries, shared ones once. */

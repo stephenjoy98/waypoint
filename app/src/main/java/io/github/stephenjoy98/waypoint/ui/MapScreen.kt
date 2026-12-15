@@ -85,6 +85,22 @@ private const val PINS_SOURCE = "pins-source"
 private const val PIN_DP = 30
 // Marker pictures are drawn a little larger: their outlines and tiles leave less room for the symbol.
 private const val BLIP_DP = 34
+// How far from a pin a tap still finds it (pins are then ranked by distance, so the nearest wins).
+private const val TAP_RADIUS_DP = 20
+// Pins closer than this on screen are on the same spot: a tap there offers all of them.
+private const val SAME_SPOT_DP = 3
+
+/** How big pins are drawn at [zoom], as [pinLook] sizes them (without the open pin's 1.6). */
+private fun pinScale(zoom: Double, pack: MapPack): Float {
+    val a = pack.minZoom; val b = pack.minZoom + 3; val c = pack.maxZoom
+    val s = when {
+        zoom <= a -> 0.45
+        zoom <= b -> 0.45 + (zoom - a) / (b - a) * (0.8 - 0.45)
+        zoom <= c -> 0.8 + (zoom - b) / (c - b) * (1.0 - 0.8)
+        else -> 1.0
+    }
+    return s.toFloat()
+}
 
 /** The drawable for an icon name in a pack (app-common's ic_* icons), with a plain pin when it's missing. */
 @SuppressLint("DiscouragedApi") // Packs name their icons; the names are app-common's drawables.
@@ -227,6 +243,8 @@ fun MapScreen(
     onFilters: () -> Unit,
     onOpenItem: (Item) -> Unit,
     onToggleItem: (Item) -> Unit,
+    /** Several pins drawn on the same spot were tapped: let the user choose one. */
+    onOpenStack: (List<Item>) -> Unit = { it.firstOrNull()?.let(onOpenItem) },
     /** The item whose sheet is open: its pin is drawn bigger and on top, the others in grey. */
     selectedKey: String? = null,
 ) {
@@ -244,6 +262,10 @@ fun MapScreen(
     var style by remember { mutableStateOf<Style?>(null) }
     val openItem by rememberUpdatedState(onOpenItem)
     val toggleItem by rememberUpdatedState(onToggleItem)
+    val openStack by rememberUpdatedState(onOpenStack)
+    // The map's tap listeners are set once, when the map is made: they read the pack through this, so a game
+    // picked later is the one they look in (they used to keep the first game and find nothing in the next).
+    val currentPack by rememberUpdatedState(pack)
 
     val mapView = remember {
         MapLibre.getInstance(context)
@@ -269,13 +291,44 @@ fun MapScreen(
         }
     }
 
-    fun itemAt(m: MapLibreMap, latLng: LatLng): Item? {
+    /**
+     * The pins under a tap, the one nearest the finger first, and how many share its spot. Pins are found within
+     * [TAP_RADIUS_DP] of the tap, then ranked by the distance from the tap to the middle of each pin's picture
+     * (a pin anchored at its tip has its middle above the point), so of two pins close together the one you
+     * aimed at wins rather than whichever is drawn on top.
+     */
+    fun itemsAt(m: MapLibreMap, latLng: LatLng): List<Item> {
+        val density = context.resources.displayMetrics.density
         val pt = m.projection.toScreenLocation(latLng)
-        val r = 16 * context.resources.displayMetrics.density
+        val r = TAP_RADIUS_DP * density
         val hit = m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), PINS)
-        // The pin drawn on top is the last one.
-        val key = hit.lastOrNull()?.getStringProperty("k") ?: return null
-        return pack.item(key)
+        if (hit.isEmpty()) return emptyList()
+        val p = currentPack
+        // A pin anchored at its tip (GTAIVMap's teardrops, BLIP_DP * 1.25 tall) has its middle this far above it.
+        val pinHalf = BLIP_DP * 1.25f / 2 * density * pinScale(m.cameraPosition.zoom, p)
+        data class Hit(val item: Item, val x: Float, val y: Float, val dist: Float)
+        val hits = hit.mapNotNull { f ->
+            val item = f.getStringProperty("k")?.let(p::item) ?: return@mapNotNull null
+            val point = f.geometry() as? Point ?: return@mapNotNull null
+            val s = m.projection.toScreenLocation(LatLng(point.latitude(), point.longitude()))
+            val cy = if (f.getStringProperty("a") == "bottom") s.y - pinHalf else s.y
+            Hit(item, s.x, s.y, kotlin.math.hypot(s.x - pt.x, cy - pt.y))
+        }.distinctBy { it.item.key }.sortedBy { it.dist }
+        val first = hits.firstOrNull() ?: return emptyList()
+        // Pins on (nearly) the same spot can't be told apart by tapping: they all come back.
+        val same = SAME_SPOT_DP * density
+        return hits.filter { kotlin.math.hypot(it.x - first.x, it.y - first.y) <= same }.map { it.item }
+    }
+
+    fun onTap(m: MapLibreMap, latLng: LatLng, long: Boolean): Boolean {
+        val items = itemsAt(m, latLng)
+        when {
+            items.isEmpty() -> return false
+            items.size > 1 -> openStack(items)
+            long -> toggleItem(items[0])
+            else -> openItem(items[0])
+        }
+        return true
     }
 
     // A new pack: its style, pins and camera.
@@ -355,8 +408,8 @@ fun MapScreen(
                         m.uiSettings.isCompassEnabled = false
                         m.uiSettings.isRotateGesturesEnabled = false
                         m.uiSettings.isTiltGesturesEnabled = false
-                        m.addOnMapClickListener { ll -> itemAt(m, ll)?.let { openItem(it); true } ?: false }
-                        m.addOnMapLongClickListener { ll -> itemAt(m, ll)?.let { toggleItem(it); true } ?: false }
+                        m.addOnMapClickListener { ll -> onTap(m, ll, long = false) }
+                        m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
                         map = m
                     }
                 }
