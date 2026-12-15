@@ -161,15 +161,21 @@ shot 01-map-gta6 12
 # Zoom in on the centre (double tap), then tap pins near the middle until one opens its sheet.
 adb shell input tap $((SW / 2)) $((SH / 2)); adb shell input tap $((SW / 2)) $((SH / 2))
 shot 02-map-zoomed 6
-opened=""
-for dy in 0 -60 60 -120 120 -180 180; do
-    for dx in 0 -60 60 -120 120; do
-        adb shell input tap $((SW / 2 + dx)) $((SH / 2 + dy))
-        sleep 2
-        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-        if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"\|text="Found"'; then opened=1; break 2; fi
+# Taps around the middle of the map until a pin opens its sheet (or a chooser for pins on one spot).
+open_a_pin() {
+    local dx dy
+    for dy in 0 -60 60 -120 120 -180 180; do
+        for dx in 0 -60 60 -120 120; do
+            adb shell input tap $((SW / 2 + dx)) $((SH / 2 + dy))
+            sleep 2
+            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+            if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"\|text="Found"\|here"'; then return 0; fi
+        done
     done
-done
+    return 1
+}
+opened=""
+open_a_pin && opened=1
 if [ -n "$opened" ]; then
     note "opened a pin's sheet"
     shot 03-item-sheet 4
@@ -191,6 +197,14 @@ shot 07-map-gta5 12
 tap text "GTA V"
 tap text "Grand Theft Auto IV"
 shot 08-map-gta4 10
+# Pins must open after changing game (the tap listener used to keep the first game's pins and find nothing).
+if open_a_pin; then
+    note "opened a GTA IV pin after changing game"
+    shot 08b-gta4-pin-sheet 3
+    back
+else
+    note "MISSING: no GTA IV pin opened after changing game"
+fi
 tap text "GTA IV"
 tap text "Grand Theft Auto VI"
 sleep 4

@@ -4,6 +4,20 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.1] - 2026-12-15
+
+### Fixed
+
+- **Pins wouldn't open after changing game**: tapping a pin in GTA V or GTA IV did nothing until you opened something
+  from Collections. The map kept looking for the pins of the game it started with.
+- **Tapping between two close pins opened the wrong one**: a tap now opens the pin nearest your finger, measured
+  from the middle of its picture, and reaches less far around it.
+- **Pins on the same spot**: only the top one could be opened. Now a tap there lists them all to pick from.
+
+### Removed
+
+- The rarity tags on collection pages, and the bars under section and type headings (the counts stay).
+
 ## [1.5.0] - 2026-12-15
 
 ### Added

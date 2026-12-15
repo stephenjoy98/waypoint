@@ -23,7 +23,8 @@ The episodes are games of their own here, each with its own progress, as each ha
 
 - **Map:** zoom and pan, switch between the game's maps, filter by collection or section, search by name.
 - **Pins:** each collection has its own icon (GTAVIMap's for GTA VI, GTAVMap's for GTA V, GTAIVMap's pins for GTA IV
-  and its episodes). Found pins turn grey with a tick, or hide.
+  and its episodes). Found pins turn grey with a tick, or hide. A tap opens the pin nearest your finger; pins on
+  the same spot open a short list to pick from.
 - **Checklists:** a pin with several things to do (a contact's missions, a friend's activities, a mission's parts)
   has a tick box for each; the pin counts as found once they're all ticked. Ticks shared between pins (the same
   friend at another diner) follow everywhere, and counts take each one once, as the sites count them.

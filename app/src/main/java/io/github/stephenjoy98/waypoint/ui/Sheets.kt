@@ -345,6 +345,33 @@ fun SearchScreen(pack: MapPack, onBack: () -> Unit, onPick: (Item) -> Unit) {
     }
 }
 
+/**
+ * Several pins on the same spot (a vehicle and a mission start at one garage): one row for each, so every one of
+ * them can be opened or ticked off, not only the one drawn on top.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StackSheet(pack: MapPack, items: List<Item>, onPick: (Item) -> Unit, onDismiss: () -> Unit) {
+    val marks by Progress.marks.collectAsStateWithLifecycle()
+    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(
+                "${items.size} here", style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            )
+            Text(
+                "These pins are on the same spot. Pick one.", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
+            items.forEach { item ->
+                val col = pack.collection(item.collectionId) ?: return@forEach
+                ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
+            }
+        }
+    }
+}
+
 /** One item in a list: its collection's badge, name, a tick box. */
 @Composable
 fun ItemRow(pack: MapPack, col: Collection, item: Item, done: Boolean, showCollection: Boolean = false, onClick: () -> Unit) {

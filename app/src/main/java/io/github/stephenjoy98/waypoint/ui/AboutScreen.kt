@@ -71,6 +71,7 @@ private val FEATURES = listOf(
     R.drawable.ic_map to "Game maps you can zoom and pan: GTA VI's Leonida by day or night, GTA V's satellite and road maps, and GTA IV's Liberty City",
     R.drawable.ic_place to "Every collectible as a pin, with the icons of jeanropke's maps: GTA VI, GTA V, GTA IV, The Lost and Damned and The Ballad of Gay Tony",
     R.drawable.ic_check_circle to "Tick things off as you find them: from the pin's sheet, with a long-press on the pin, or from a collection's list",
+    R.drawable.ic_place to "A tap opens the pin nearest your finger; pins on the same spot show a list to pick from",
     R.drawable.ic_place to "The pin you open grows and the others turn grey, so you can see which one the sheet is about",
     R.drawable.ic_checklist to "Checklists for pins with several things to do: a contact's missions, a friend's activities, a mission's parts",
     R.drawable.ic_image to "A collectible's sheet shows a picture of where it is or of the car (GTA VI and IV), what it is, and the nearest one you haven't found",
