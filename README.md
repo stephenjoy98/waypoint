@@ -30,10 +30,10 @@ The episodes are games of their own here, each with its own progress, as each ha
 - **Item sheet:** the open pin grows and the others turn grey; the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
   collection you haven't found). Long-press a pin to tick it off without opening it.
 - **Games:** pick a game from a list with its logo, map count and how much you've found.
-- **Collections:** overall progress per game, a progress bar for every section and collection, complete ones marked;
-  tick or un-tick a whole collection. A collection's page says what it is and how rare (by how many there are), and
+- **Collections:** overall progress per game, a count for every section and a progress bar for every collection, complete ones marked;
+  tick or un-tick a whole collection. A collection's page says what it is, and
   GTA VI's standout vehicles are sorted by type (Cars, Motorcycles and bicycles, Boats, Aircraft) and kind (Supercars,
-  Muscle cars, Pickup trucks…), each with its own progress bar.
+  Muscle cars, Pickup trucks…), each with its own count.
 - **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.

@@ -64,8 +64,8 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   reads markers.js with the `?v=` from the map page, as the file without it is a stale cached copy, and undoes the
   letter swap with the key in the site's own map.js). Standout vehicles are grouped by type → sub-type
   (`VEHICLE_GROUPS`) from each vehicle page's "Vehicle Class", cached in `tools/data/gtabase-vehicle-classes.json`.
-- Collections have a `desc` (the sites' own, or `DESCRIPTIONS` in build_packs.py: facts only) and a rarity from their
-  count (Very rare ≤ 10, Rare ≤ 30, Uncommon ≤ 100, Common), shown on the collection page (owner, 2026-12-15). Pictures load from gtabase.com at run time (full URLs in
+- Collections have a `desc` (the sites' own, or `DESCRIPTIONS` in build_packs.py: facts only) shown on the collection
+  page. No rarity tags and no progress bars under headings, only counts (owner removed them, 2026-12-15). Pictures load from gtabase.com at run time (full URLs in
   `picture`). Same game units as GTAVIMap. Credit "GTABase" (About, README, NOTICE, notices).
 
 ## Sources (read 2026-12-13)
