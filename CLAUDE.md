@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.11.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.12.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -131,6 +131,11 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   not segmented buttons); motion is M3 expressive springs: app-common's `spatialSpring()` / `fastSpatialSpring()` /
   `effectsSpring()` (no tweens); haptic strengths raised a step in app-common. Next (user): the same motion in every
   app, after Waypoint.
+- **1.12.0 predictive back (user: "incorporate predictive back gestures in apps"):** app-common's
+  `PredictiveBackPages` (SeekableTransitionState: the gesture seeks the page transition, the previous page shows
+  behind, the top one shrinks to 90 %, rounds 32 dp and leans to the swiped side; let go animates on, cancel springs
+  back) replaces the AnimatedContent + PredictiveBackHandler in `App`; the search card uses its own
+  PredictiveBackHandler (shrink and fade). Same in every app.
 - **Rule (user, 2026-12-15): "All UI, UX and animations follow M3 Expressive"**, in every app. Springs from
   app-common (no `tween`), connected button groups for single choices, rounded/morphing shapes, the shared tile and
   card colours, expressive type. material3 1.4.0 has no public expressive components (ButtonGroup, LoadingIndicator,

@@ -2,6 +2,10 @@ package io.github.stephenjoy98.waypoint.ui
 
 import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.animateColorAsState
@@ -183,7 +187,16 @@ fun SearchPanel(
     val keyboard = LocalSoftwareKeyboardController.current
     // Closing takes the keyboard with it, so the next Back acts on the page.
     val close = { keyboard?.hide(); onClose() }
-    BackHandler(enabled = visible) { close() }
+    // Predictive back: the card shrinks and fades with the gesture, and closes when it's let go.
+    var back by remember { mutableFloatStateOf(0f) }
+    PredictiveBackHandler(enabled = visible) { events ->
+        try {
+            events.collect { back = it.progress }
+            close()
+        } finally {
+            back = 0f
+        }
+    }
     // Material 3 expressive motion: the scrim fades on the effects spring, the card grows in on the spatial spring.
     val expressive = LocalExpressive.current
     val grow = if (expressive) spring<Float>(dampingRatio = 0.8f, stiffness = 380f) else spring(stiffness = 600f)
@@ -200,7 +213,12 @@ fun SearchPanel(
         enter = fadeIn(effectsSpring()) + scaleIn(grow, initialScale = 0.92f) + slideInVertically(drop) { -it / 12 },
         exit = fadeOut(quick) + scaleOut(quick, targetScale = 0.96f),
     ) {
-        SearchCard(pack, scope, close, onShow) { keyboard?.hide(); onCategory(it) }
+        Box(Modifier.graphicsLayer {
+            val s = 1f - 0.1f * back
+            scaleX = s; scaleY = s
+            alpha = 1f - 0.5f * back
+            transformOrigin = TransformOrigin(0.5f, 0f)
+        }) { SearchCard(pack, scope, close, onShow) { keyboard?.hide(); onCategory(it) } }
     }
 }
 

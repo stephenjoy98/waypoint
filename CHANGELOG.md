@@ -4,6 +4,14 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] - 2026-12-15
+
+### Changed
+
+- **Predictive back, Material 3 expressive style**: swiping back from a page shrinks it, rounds its corners and leans
+  it with your finger, with the page you're going back to already showing behind it. Let go and it finishes from
+  there; change your mind and it springs back. The search card shrinks and fades with the gesture too.
+
 ## [1.11.0] - 2026-12-15
 
 ### Changed

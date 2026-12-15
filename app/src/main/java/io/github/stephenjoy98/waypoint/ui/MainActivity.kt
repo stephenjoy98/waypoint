@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.PredictiveBackPages
+
 import io.github.stephenjoy98.common.haptics.*
 import android.app.PendingIntent
 import android.content.Context
@@ -186,7 +188,6 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     val stack = rememberSaveable(saver = stackSaver) { mutableStateListOf() }
     var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
     var popping by remember { mutableStateOf(false) }
-    var backProgress by remember { mutableFloatStateOf(0f) }
     var whatsNew by remember { mutableStateOf<List<Release>?>(null) }
     var picking by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(false) }
@@ -259,17 +260,6 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         Prefs.lastSeenVersion = BuildConfig.VERSION_NAME
     }
 
-    // Predictive back: the page shrinks a little with the gesture, then goes.
-    PredictiveBackHandler(enabled = stack.isNotEmpty()) { progress ->
-        try {
-            progress.collect { backProgress = it.progress }
-            backProgress = 0f
-            pop()
-        } catch (e: CancellationException) {
-            backProgress = 0f
-            throw e
-        }
-    }
     fun goBackToReturn() {
         val (t, pages) = returnTo ?: return
         returnTo = null
@@ -282,28 +272,17 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // On Collections or Settings, back goes to the map first.
     BackHandler(enabled = stack.isEmpty() && tab != Tab.MAP) { tab = Tab.MAP }
 
-    // Material 3 expressive motion: pages slide on the spatial spring (a little bounce with Material expressive) and
-    // fade on the effects spring.
-    val expressive = LocalExpressive.current
+    // The pages, with Material 3 expressive motion and predictive back (app-common): the back gesture shrinks the
+    // page over the one it goes back to (the tabs, when it's the last page).
     CompositionLocalProvider(LocalSearchScopes provides searchScopes, LocalDockInset provides dockInset()) {
-    AnimatedContent(
-        targetState = stack.lastOrNull(),
-        transitionSpec = {
-            val dir = if (popping) -1 else 1
-            val slide = if (expressive) spring<IntOffset>(dampingRatio = 0.8f, stiffness = 380f) else spring(stiffness = 600f)
-            (slideInHorizontally(slide) { dir * it / 5 } + fadeIn(effectsSpring()))
-                .togetherWith(slideOutHorizontally(slide) { -dir * it / 5 } + fadeOut(effectsSpring()))
-        },
-        label = "pages",
+    PredictiveBackPages(
+        current = stack.lastOrNull(),
+        previous = stack.getOrNull(stack.size - 2),
+        canGoBack = stack.isNotEmpty(),
+        backwards = popping,
+        onBack = ::pop,
     ) { page ->
-        val scale = if (page != null && page == stack.lastOrNull()) 1f - 0.08f * backProgress else 1f
-        Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                transformOrigin = TransformOrigin(0.5f, 0.5f)
-            },
-        ) {
+        Box(Modifier.fillMaxSize()) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 saved.SaveableStateProvider(page?.key() ?: "tabs") {
                     when (page) {
