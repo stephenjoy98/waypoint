@@ -131,6 +131,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   not segmented buttons); motion is M3 expressive springs: app-common's `spatialSpring()` / `fastSpatialSpring()` /
   `effectsSpring()` (no tweens); haptic strengths raised a step in app-common. Next (user): the same motion in every
   app, after Waypoint.
+- **Rule (user, 2026-12-15): "All UI, UX and animations follow M3 Expressive"**, in every app. Springs from
+  app-common (no `tween`), connected button groups for single choices, rounded/morphing shapes, the shared tile and
+  card colours, expressive type. material3 1.4.0 has no public expressive components (ButtonGroup, LoadingIndicator,
+  FloatingToolbar…): build them in app-common on the M3 expressive specs until a stable release has them.
 - **1.10.0 (user, 2026-12-15, screenshot):** search button shadow like the dock's (no `clip` on its Surface: it cut
   the shadow off; `Surface(onClick)`); no search bar at the top of the map, the dock's search says "Search Leonida"
   there (`SearchScope.hint`), game switcher as the first map chip; dock a step darker than the cards
