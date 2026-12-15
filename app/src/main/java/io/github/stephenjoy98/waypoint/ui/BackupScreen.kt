@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

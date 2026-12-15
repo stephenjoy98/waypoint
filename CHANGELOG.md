@@ -12,7 +12,9 @@ Everything that changes in Waypoint, newest first. The format follows
   not only the standout vehicles. It finds what's on the page first ("2 in Supercars"), then everything else in the
   game, each with its collection and kind under its name.
 - **A buzz for every button**: tabs, back, the toolbar buttons, rows, tiles, dialogs, the map's buttons and links all
-  give a light tap; tabs and other choices a fainter tick.
+  give a light tap; tabs and other choices a fainter tick; asking before Start again a slow swell.
+- The vibrations now come from the haptics engine shared by all my apps (app-common), so every app feels the same:
+  your Vibration setting carries over.
 
 ### Changed
 

@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent

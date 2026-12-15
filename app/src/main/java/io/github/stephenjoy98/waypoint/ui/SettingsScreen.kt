@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -52,8 +53,6 @@ fun SettingsScreen(open: (Page) -> Unit) {
     val dynamic by Prefs.dynamicColor.collectAsStateWithLifecycle()
     val expressive by Prefs.expressive.collectAsStateWithLifecycle()
     val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
-    val haptics by Prefs.haptics.collectAsStateWithLifecycle()
-    val hapticsTried by Prefs.hapticsTried.collectAsStateWithLifecycle()
     val haptic = rememberHaptic()
     val packId by Prefs.pack.collectAsStateWithLifecycle()
     val user by Account.user.collectAsStateWithLifecycle()
@@ -102,31 +101,22 @@ fun SettingsScreen(open: (Page) -> Unit) {
                         if (dynamicColorSupported) "Match your phone's colours" else "Needs Android 12 or later",
                         checked = dynamic && dynamicColorSupported,
                         enabled = dynamicColorSupported,
-                        onChecked = haptic.switch(Prefs::setDynamicColor),
+                        onChecked = Prefs::setDynamicColor,
                     )
                 }
                 tile {
                     SettingRow(
                         R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes, bolder type and springier motion",
-                        checked = expressive, onChecked = haptic.switch(Prefs::setExpressive),
+                        checked = expressive, onChecked = Prefs::setExpressive,
                     )
                 }
             }
-            SettingsGroup("Feel") {
-                tile(highlight = !hapticsTried) {
-                    SettingRow(
-                        R.drawable.ic_touch_app, "Vibration", "A little buzz when you tick things off, tap a pin or switch a setting",
-                        checked = haptics, new = !hapticsTried,
-                        // Buzz after switching on, so the buzz itself shows it works; nothing after switching off.
-                        onChecked = { Prefs.setHaptics(it); if (it) haptic(Haptic.ON) },
-                    )
-                }
-            }
+            SettingsGroup("Feel") { vibrationTile() }
             SettingsGroup("Map") {
                 tile {
                     SettingRow(
                         R.drawable.ic_visibility, "Show found items", "Greyed out with a tick, instead of hidden",
-                        checked = showCollected, onChecked = haptic.switch(Prefs::setShowCollected),
+                        checked = showCollected, onChecked = Prefs::setShowCollected,
                     )
                 }
             }
@@ -137,33 +127,33 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     last == 0L -> "Signed in · not backed up yet"
                     else -> "Backing up to ${user?.email ?: "your Google account"}"
                 }
-                tile { SettingRow(R.drawable.ic_backup, "Backup", backupText, onClick = tapped { open(Page.Backup) }) }
+                tile { SettingRow(R.drawable.ic_backup, "Backup", backupText, onClick = { open(Page.Backup) }) }
                 tile {
                     SettingRow(
                         R.drawable.ic_file_upload, "Save progress to a file", "Every game, as a file you can keep or move",
-                        onClick = tapped { export.launch("waypoint-progress-${LocalDate.now()}.json") },
+                        onClick = { export.launch("waypoint-progress-${LocalDate.now()}.json") },
                     )
                 }
                 tile {
                     SettingRow(
                         R.drawable.ic_file_download, "Import progress",
                         "From a Waypoint file, or GTAVIMap's \"Export storage\" file",
-                        onClick = tapped { import.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        onClick = { import.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     )
                 }
                 tile {
                     SettingRow(
                         R.drawable.ic_restore, "Start ${pack.short} again", "Un-tick everything in ${pack.name}",
-                        onClick = tapped { confirmReset = true },
+                        onClick = { haptic(Haptic.WARNING); confirmReset = true },
                     )
                 }
             }
             SettingsGroup("App") {
-                tile { SettingRow(R.drawable.ic_system_update, "Updates", updateStatus(), dot = updateWaiting(), onClick = tapped { open(Page.Updates) }) }
+                tile { SettingRow(R.drawable.ic_system_update, "Updates", updateStatus(), dot = updateWaiting(), onClick = { open(Page.Updates) }) }
                 tile {
                     SettingRow(
                         R.drawable.ic_info, "About Waypoint", "Version ${BuildConfig.VERSION_NAME}",
-                        onClick = tapped { open(Page.About) },
+                        onClick = { open(Page.About) },
                     )
                 }
             }

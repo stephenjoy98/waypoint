@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,7 @@ fun TipIconButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, mo
             tooltip = { PlainTooltip { Text(label) } },
             state = rememberTooltipState(),
         ) {
-            IconButton(onClick = tapped(onClick), enabled = enabled) { MaterialIcon(icon, label) }
+            IconButton(onClick = tapped(onClick = onClick), enabled = enabled) { MaterialIcon(icon, label) }
         }
     }
 }

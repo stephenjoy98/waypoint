@@ -86,12 +86,11 @@ or a tap outside still just closes it) or on the map goes back there. Changing t
 names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game. `BottomSearch` is
 the bar every Collections page has at the bottom (`Scaffold` bottom bar, above the keyboard).
 
-`ui/Haptics.kt` gives each action (`Haptic.ON`, `OFF`, `DONE`, `CONFIRM`, `REJECT`, `TAP`, `SELECT`) a vibration
-pattern of its own, written with multihaptic's `HapticEffect` DSL (the `VIBRATE` permission). multihaptic plays them
-as Hapticlabs' comparison of Android's haptics APIs advises: a `VibrationEffect.Composition` of the phone's tuned
-primitives where it has them (Android 11+), else envelopes (Android 16), else amplitude waveforms, else on/off
-buzzes. It's version 0.2.2, the last built with this project's Kotlin 2.2.21. Nothing plays when the phone's touch
-feedback setting or `Prefs.haptics` is off. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
+The vibrations come from app-common's haptics engine (`io.github.stephenjoy98.common.haptics`): a `Haptic` kind per
+kind of action (TAP, SELECT, ON, OFF, LONG_PRESS, CONFIRM, WARNING, REJECT, DONE), each with its own pattern played by
+multihaptic with fallbacks for every phone, and the Vibration setting (`vibrationTile()`). `SettingRow` and the About
+parts buzz by themselves; the app wraps its own clicks with `tapped { }` and its switches with `haptic.switch(…)`.
+`ui/Haptics.kt` keeps only the progress helpers. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
 change finished the collection, a type or a kind, and if so buzz `DONE` and show `ui/Celebration.kt`: Konfetti
 confetti and a toast in a popup window that ignores touches. Bottom sheets are windows above the app's, so the item
 and stack sheets wrap their content in `SheetCelebrations`, which shows it above the sheet while it's open; the

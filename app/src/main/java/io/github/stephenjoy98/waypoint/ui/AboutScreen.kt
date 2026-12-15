@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -95,10 +96,10 @@ private fun Release.dateLabel(): String? =
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, openPage: (Page) -> Unit) {
-    val haptic = rememberHaptic()
-    fun open(page: Page) { haptic(Haptic.TAP); openPage(page) }
+    // LinkRow, FeaturesCard, CreditsCard and MadeWith buzz by themselves (app-common).
+    fun open(page: Page) = openPage(page)
     val context = LocalContext.current
-    fun browse(url: String) = runCatching { haptic(Haptic.TAP); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    fun browse(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     PageScaffold("About", onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
@@ -272,7 +273,7 @@ fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
         Column(Modifier.padding(horizontal = 24.dp).verticalScroll(rememberScrollState())) {
             Text("What's new", style = MaterialTheme.typography.headlineSmall)
             releases.forEach { ReleaseNotes(it) }
-            Button(onClick = tapped(onDismiss), modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) { Text("Got it") }
+            Button(onClick = tapped(onClick = onDismiss), modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) { Text("Got it") }
         }
     }
 }

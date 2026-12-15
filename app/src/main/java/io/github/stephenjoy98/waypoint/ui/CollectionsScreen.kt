@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -66,7 +67,7 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onShow: (Item) -> U
         "Collections", onBack = {},
         navIcon = {},
         actions = {
-            TextButton(onClick = tapped(onPickGame)) {
+            TextButton(onClick = tapped(onClick = onPickGame)) {
                 Text(pack.short)
                 MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(18.dp))
             }
@@ -146,7 +147,7 @@ private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, o
     val shape = tileShape(index, count)
     Surface(
         shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp).clip(shape).clickable(onClick = tapped(onClick)),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp).clip(shape).clickable(onClick = tapped(onClick = onClick)),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             CollectionBadge(col)

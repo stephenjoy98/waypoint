@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -316,7 +317,7 @@ fun UpdateSheet(onHome: Boolean) {
                 modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()))
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = tapped(close), modifier = Modifier.weight(1f).height(48.dp)) { Text(if (updating) "Hide" else "Later") }
+                OutlinedButton(onClick = tapped(onClick = close), modifier = Modifier.weight(1f).height(48.dp)) { Text(if (updating) "Hide" else "Later") }
                 val busy = state is Updater.State.Downloading || state is Updater.State.Installing
                 Button(
                     enabled = !busy,

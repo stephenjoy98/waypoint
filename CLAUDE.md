@@ -115,6 +115,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - **Celebrations (user, 2026-12-15: "Use confetti when a particular category is completed with a toast", Konfetti),
   1.7.0:** `ui/Celebration.kt`. The biggest newly finished category wins (collection > type > kind). Shown in a
   touch-through popup; bottom sheets need `SheetCelebrations` around their content to show it above themselves.
+- **Haptics engine moved to app-common (user, 2026-12-15: "Add the haptics engine to app-common and build all apps
+  with the haptics. Different type of actions must have different haptic feel to it.")**: `common.haptics` holds the
+  kinds, patterns, helpers and the Vibration setting (migrated from `Prefs` once). Don't wrap `SettingRow`/`LinkRow`/
+  `CreditsCard`/`MadeWith` clicks: they buzz themselves. `ui/Haptics.kt` only has `mark()`, `tickAll()`, `celebrate()`.
 - **1.8.0 (user, 2026-12-15, screen recordings):** "one searchbar on every page with search all feature"
   (`ui/SearchAll.kt`, on the Collections tab and every collection page: the page first, then the game); Back from an
   item sheet opened from a list returns to the list (`returnTo` in MainActivity, `SheetBackHandler`); the toast

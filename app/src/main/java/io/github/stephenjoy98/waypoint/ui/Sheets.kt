@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.DisposableEffect
@@ -427,7 +428,7 @@ fun ItemRow(
 ) {
     val haptic = rememberHaptic()
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = tapped(onClick)).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().clickable(onClick = tapped(onClick = onClick)).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CollectionBadge(col, 36)

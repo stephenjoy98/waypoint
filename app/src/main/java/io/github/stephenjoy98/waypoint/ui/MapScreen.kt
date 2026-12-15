@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -451,7 +452,7 @@ fun MapScreen(
                 ) { MaterialIcon(icon, "Show the ${next.name.lowercase()} map") }
             }
             SmallFloatingActionButton(
-                onClick = tapped(onFilters),
+                onClick = tapped(onClick = onFilters),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.size(56.dp),
                 shape = RoundedCornerShape(16.dp),
@@ -505,7 +506,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
         )
         FilterChip(
-            selected = true, onClick = tapped(onFilters), colors = colors,
+            selected = true, onClick = tapped(onClick = onFilters), colors = colors,
             label = { Text(if (shown == pack.collections.size) "Showing all" else "Showing $shown of ${pack.collections.size}") },
             leadingIcon = { MaterialIcon(R.drawable.ic_tune, null, Modifier.size(18.dp)) },
         )
@@ -538,7 +539,7 @@ private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Modifier.clickableRow(onClick: () -> Unit) = this.clickable(onClick = tapped(onClick))
+private fun Modifier.clickableRow(onClick: () -> Unit) = this.clickable(onClick = tapped(onClick = onClick))
 
 /** A colour from a pack (ARGB int) for Compose. */
 fun packColor(argb: Int) = Color(argb)
