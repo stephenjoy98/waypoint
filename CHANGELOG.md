@@ -4,6 +4,22 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-15
+
+### Added
+
+- **Standout vehicles by tiles**: the page opens on a tile for every kind (Supercars, Muscle cars, Pickup trucks,
+  Motorcycles, Boats, Helicopters…) with how many you've found, under Cars, Motorcycles and bicycles, and Boats and
+  aircraft. A tile opens its type's page with that kind picked; chips at the top switch kinds, and All shows the
+  whole type under kind headings. No more scrolling past 189 cars to reach the helicopters.
+- **Search at the bottom**: a search bar in the same place on every standout vehicles page, above the keyboard while
+  you type. It searches what the page holds: every vehicle on the tiles, the type on its page.
+
+### Changed
+
+- Boats, planes and helicopters are one type, Boats and aircraft; Utility and work is now Utility.
+- Tick / un-tick all on a type's page act on what it shows: the kind picked, the type, or the search results.
+
 ## [1.5.1] - 2026-12-15
 
 ### Fixed

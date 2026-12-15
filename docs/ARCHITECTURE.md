@@ -36,7 +36,8 @@ A pack is `assets/packs/<id>/pack.json`:
   its own marker picture in the pack folder, e.g. GTAVIMap's for GTA VI, drawn instead of icon and colour; optional
   `desc`, shown on its page) → `items`
   `[key, x, y, title, description, picture, checks?, group?]` (`checks` may be null when there is a `group`:
-  `["Cars", "Muscle cars"]`, its type and sub-type; `Collection.groups` sorts the page by them, with progress for each) (picture: a path under the pack's `pictureBase`, or a full `https://` URL, as GTABase's); `anchor: "bottom"` when the blip is a pin whose point is its
+  `["Cars", "Muscle cars"]`, its type and sub-type; `Collection.groups` holds them, and a collection that has them is
+  shown by `GroupedCollectionScreen`: tiles per kind, a page per type with its kinds as chips, a bottom search bar) (picture: a path under the pack's `pictureBase`, or a full `https://` URL, as GTABase's); `anchor: "bottom"` when the blip is a pin whose point is its
   tip (GTAIVMap's). Item keys are unique in a pack. Progress remembers an item's own key, or, when it has `checks`
   (`[[heading or null, [[key, label], …]], …]`: a contact's missions, a friend's activities), the keys of its
   checklist; those can be shared between items (one friend at several diners) and every count takes each key once
