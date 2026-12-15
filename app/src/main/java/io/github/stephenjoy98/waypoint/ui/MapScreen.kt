@@ -27,6 +27,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -434,6 +436,10 @@ fun MapScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End,
         ) {
+            ZoomButtons(
+                onZoomIn = { map?.animateCamera(CameraUpdateFactory.zoomBy(1.0), 250) },
+                onZoomOut = { map?.animateCamera(CameraUpdateFactory.zoomBy(-1.0), 250) },
+            )
             if (pack.layers.size > 1) {
                 val i = pack.layers.indexOfFirst { it.id == layerId }.coerceAtLeast(0)
                 val next = pack.layers[(i + 1) % pack.layers.size]
@@ -508,6 +514,18 @@ private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
                 trackColor = MaterialTheme.colorScheme.outlineVariant,
                 drawStopIndicator = {},
             )
+        }
+    }
+}
+
+/** Zoom in above zoom out, in one pill, as in Location Ticker (heat-map). */
+@Composable
+private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp) {
+        Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            IconButton(onClick = tapped(onClick = onZoomIn), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_add, "Zoom in") }
+            HorizontalDivider(Modifier.width(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            IconButton(onClick = tapped(onClick = onZoomOut), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_remove, "Zoom out") }
         }
     }
 }

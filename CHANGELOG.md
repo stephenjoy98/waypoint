@@ -14,6 +14,7 @@ Everything that changes in Waypoint, newest first. The format follows
 - **Search in "On the map"**: a search field finds a collection by its name, its section's or its kinds' (searching
   "cars" lists Standout vehicles, and says it has Cars), and chips show only the sections you pick. Each section has
   a switch to show or hide all of it; All and None act on what's listed.
+- **Zoom buttons on the map**: zoom in and zoom out in one pill above the map buttons, as in Location Ticker.
 
 ### Changed
 

@@ -21,7 +21,7 @@ The episodes are games of their own here, each with its own progress, as each ha
 
 ## Features
 
-- **Map:** zoom and pan, switch between the game's maps, filter by collection or section, search by name, collection, section or kind (Cars) from the dock's search button ("Search Leonida" on the map), and
+- **Map:** zoom and pan (or the zoom buttons), switch between the game's maps, filter by collection or section, search by name, collection, section or kind (Cars) from the dock's search button ("Search Leonida" on the map), and
   search the "On the map" list by collection, section or kind, with chips to show only some sections.
 - **Pins:** each collection has its own icon (GTAVIMap's for GTA VI, GTAVMap's for GTA V, GTAIVMap's pins for GTA IV
   and its episodes). Found pins turn grey with a tick, or hide. A tap opens the pin nearest your finger; pins on

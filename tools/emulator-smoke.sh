@@ -161,6 +161,13 @@ shot 01-map-gta6 12
 # Zoom in on the centre (double tap), then tap pins near the middle until one opens its sheet.
 adb shell input tap $((SW / 2)) $((SH / 2)); adb shell input tap $((SW / 2)) $((SH / 2))
 shot 02-map-zoomed 6
+# The zoom buttons (1.10.0).
+tap desc "Zoom in"
+tap desc "Zoom in"
+shot 02b-zoom-buttons 3
+tap desc "Zoom out"
+tap desc "Zoom out"
+sleep 1
 # Taps around the middle of the map until a pin opens its sheet (or a chooser for pins on one spot).
 open_a_pin() {
     local dx dy
