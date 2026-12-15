@@ -22,7 +22,7 @@ Waypoint is licensed under GPL-3.0-or-later (see LICENSE and NOTICE). It include
 | [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke | By jeanropke | GTA VI day and night maps (loaded from its server), collectibles and their marker icons (bundled in `assets/packs/gta6`), item pictures (loaded from its server); Waypoint was inspired by it |
 | [GTAIVMap](https://jeanropke.github.io/GTAIVMap/) by jeanropke | By jeanropke | GTA IV, The Lost and Damned and The Ballad of Gay Tony: collectables, activities, missions, entertainment and their checklists, and its marker pins (bundled in `assets/packs/gta4*`), item pictures (loaded from its server) |
 | [GTAVMap](https://jeanropke.github.io/GTAVMap/) by jeanropke | By jeanropke | GTA V story mode: collectibles, missions, strangers and freaks, random events, activities, secrets and properties with their checklists, and its marker icons in their HUD colours (bundled in `assets/packs/gta5`) |
-| [gtadb.org](https://gtadb.org/) ([github.com/rolux/gtadb.org](https://github.com/rolux/gtadb.org)) | CC BY 4.0, "gtadb.org and all contributors" | Landmarks of GTA IV, V and VI (bundled), and the GTA IV and GTA V map tiles (repacked as PMTiles in this repo's `maps-1` release) |
+| [gtadb.org](https://gtadb.org/) ([github.com/rolux/gtadb.org](https://github.com/rolux/gtadb.org)) | CC BY 4.0, "gtadb.org and all contributors" | The GTA IV and GTA V map tiles (repacked as PMTiles in this repo's `maps-1` release) |
 
 ## Game logos
 

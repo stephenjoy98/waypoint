@@ -1,24 +1,25 @@
 """Builds Waypoint's map packs: the item lists bundled in the app and the map files published as release assets.
 
-    python3 -I tools/build_packs.py --gtadb PATH [--items] [--tiles OUT_DIR]
+    python3 -I tools/build_packs.py [--items] [--tiles OUT_DIR --gtadb PATH]
 
 --items   writes app/src/main/assets/packs/<pack>/pack.json for every pack:
           - GTA VI: the collectibles of GTAVIMap by jeanropke, read from
             https://jeanropke.github.io/GTAVIMap/ (data/datasets.json, data/gtavi/*.json and the English names in
-            locales/en.json), plus gtadb.org's landmarks. Each collection keeps GTAVIMap's own marker icon (its
+            locales/en.json). Each collection keeps GTAVIMap's own marker icon (its
             "blip", the closest to the game's), composed the way the site composes it and written to
             assets/packs/gta6/blips/<icon>.png;
           - GTA IV, The Lost and Damned and The Ballad of Gay Tony (one pack each, as GTAIVMap's game modes): the
             collectables, activities, missions and entertainment of GTAIVMap by jeanropke
             (https://jeanropke.github.io/GTAIVMap/), with its checklists (a marker with several things to tick, as
-            a contact's missions) and its marker pins, plus gtadb.org's landmarks;
+            a contact's missions) and its marker pins;
           - GTA V: the story-mode collectibles, missions, strangers and freaks, random events, activities, secrets
             and properties of GTAVMap by jeanropke (https://jeanropke.github.io/GTAVMap/), with its mission
-            checklists and its icons in their HUD colours, plus gtadb.org's landmarks.
+            checklists and its icons in their HUD colours.
 --tiles   writes gta4-map.pmtiles, gta5-satellite.pmtiles and gta5-map.pmtiles from gtadb.org's map tiles, for the
           "maps-N" release (see CLAUDE.md, "Map packs"). Nothing from them goes into the repo or the APK.
 
-gtadb.org's data, photos and tiles are CC BY 4.0 ("gtadb.org and all contributors") and are read from a checkout
+No landmarks: the owner asked for collectibles only (2026-12-15).
+gtadb.org's map tiles are CC BY 4.0 ("gtadb.org and all contributors") and are read from a checkout
 of https://github.com/rolux/gtadb.org (PATH), as gtadb asks, never from the live site:
     git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org PATH
     git -C PATH sparse-checkout set map/data maps/tiles/4/original maps/tiles/5/satellite maps/tiles/5/radar
@@ -75,9 +76,8 @@ COLLECTION_ICONS = {
     "native_base_jumps": ("paragliding", "#4FC3F7"),
     "native_knife_flights": ("flight", "#9575CD"),
 }
-LANDMARK_STYLE = ("location_city", "#90A4AE")
 
-GTADB_CREDIT = {"name": "gtadb.org", "text": "Landmarks and map tiles · CC BY 4.0, gtadb.org and all contributors",
+GTADB_CREDIT = {"name": "gtadb.org", "text": "Map tiles · CC BY 4.0, gtadb.org and all contributors",
                 "url": "https://gtadb.org/"}
 GTAVIMAP_CREDIT = {"name": "GTAVIMap by jeanropke", "text": "Maps, collectibles and pictures",
                    "url": GTAVIMAP}
@@ -190,22 +190,6 @@ def clean(text):
 
 def r1(v):
     return round(float(v), 1)
-
-
-def landmarks(gtadb, version):
-    """gtadb.org's landmarks of one game as one collection: [key, x, y, name, real-world counterpart]."""
-    data = json.load(open(os.path.join(gtadb, "map", "data", str(version), "landmarks.json"), encoding="utf-8"))
-    items = []
-    for lid, e in sorted(data.items(), key=lambda kv: int(kv[0].lstrip("L"))):
-        name, real = clean(e[0]), clean(e[3])
-        if not name or len(e[1]) != 2:  # not placed on the map yet
-            continue
-        x, y = e[1]
-        items.append([f"gtadb_{lid}", r1(x), r1(y), name, real and f"Real world: {real}", None])
-    icon, color = LANDMARK_STYLE
-    return {"id": "landmarks", "name": "Places", "collections": [
-        {"id": "gtadb_landmarks", "name": "Landmarks", "icon": icon, "color": color, "visible": False,
-         "items": items}]}
 
 
 def gtavimap_sections():
@@ -456,7 +440,7 @@ class GtaVMap:
         return [s for s in sections.values() if s["collections"]]
 
 
-def gtaiv_packs(gtadb):
+def gtaiv_packs():
     iv = GtaIvMap()
     for mode, (pack_id, name, short) in GTAIV_MODES.items():
         yield {
@@ -468,12 +452,12 @@ def gtaiv_packs(gtadb):
             ],
             "center": [0, 0], "zoom": 5, "minZoom": 3, "maxZoom": 9,
             "pictureBase": GTAIVMAP_MEDIA,
-            "sections": iv.sections(mode, pack_id) + [landmarks(gtadb, 4)],
+            "sections": iv.sections(mode, pack_id),
             "credits": [GTAIVMAP_CREDIT, GTADB_CREDIT],
         }
 
 
-def packs(gtadb):
+def packs():
     yield {
         "id": "gta6", "name": "Grand Theft Auto VI", "short": "GTA VI", "region": "Leonida",
         "projection": GTAVIMAP_PROJECTION,
@@ -485,8 +469,8 @@ def packs(gtadb):
         ],
         "center": [-2000, 1500], "zoom": 11.5, "minZoom": 9, "maxZoom": 18.5,
         "pictureBase": GTAVIMAP_MEDIA,
-        "sections": gtavimap_sections() + [landmarks(gtadb, 6)],
-        "credits": [GTAVIMAP_CREDIT, GTADB_CREDIT],
+        "sections": gtavimap_sections(),
+        "credits": [GTAVIMAP_CREDIT],
     }
     yield {
         "id": "gta5", "name": "Grand Theft Auto V", "short": "GTA V", "region": "Los Santos and Blaine County",
@@ -499,13 +483,13 @@ def packs(gtadb):
         ],
         "center": [-200, 1200], "zoom": 4.5, "minZoom": 3, "maxZoom": 10,
         "pictureBase": None,
-        "sections": GtaVMap().sections("gta5") + [landmarks(gtadb, 5)],
+        "sections": GtaVMap().sections("gta5"),
         "credits": [GTAVMAP_CREDIT_V, GTADB_CREDIT],
     }
-    yield from gtaiv_packs(gtadb)
+    yield from gtaiv_packs()
 
-def write_items(gtadb):
-    for p in packs(gtadb):
+def write_items():
+    for p in packs():
         d = os.path.join(ASSETS, p["id"])
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "pack.json"), "w", encoding="utf-8") as f:
@@ -549,15 +533,17 @@ def write_tiles(gtadb, out):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gtadb", required=True, help="checkout of github.com/rolux/gtadb.org")
+    ap.add_argument("--gtadb", help="checkout of github.com/rolux/gtadb.org (for --tiles)")
     ap.add_argument("--items", action="store_true")
     ap.add_argument("--tiles", metavar="OUT_DIR")
     a = ap.parse_args()
     if not a.items and not a.tiles:
         ap.error("nothing to do: pass --items and/or --tiles")
     if a.items:
-        write_items(a.gtadb)
+        write_items()
     if a.tiles:
+        if not a.gtadb:
+            ap.error("--tiles needs --gtadb")
         write_tiles(a.gtadb, a.tiles)
 
 

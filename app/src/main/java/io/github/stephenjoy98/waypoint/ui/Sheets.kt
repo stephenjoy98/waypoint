@@ -164,7 +164,7 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
             Text("Your games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, bottom = 16.dp))
             val packs = remember { Packs.all(context) }
             packs.forEachIndexed { i, p ->
-                // As on the map and in Collections: what the shown collections have (landmarks are hidden by default).
+                // As on the map and in Collections: what the shown collections have.
                 val keys = remember(hidden, p.id) {
                     p.collections.filter { Prefs.isVisible(hidden, p.id, it.id, it.visibleByDefault) }.ifEmpty { p.collections }
                         .flatMapTo(HashSet()) { it.keys }

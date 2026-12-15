@@ -56,8 +56,8 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   (user, 2026-12-14). The permission itself is recorded only here.
 - **gtadb.org**: credit it (user). Its data, photos and tiles are CC BY 4.0, "gtadb.org and all contributors"; its
   readme asks **not to fetch live data or media from gtadb.org** but to use https://github.com/rolux/gtadb.org (so
-  the app never calls gtadb.org; landmarks are bundled, GTA IV/V tiles are repacked into this repo's release).
-  Landmark photos are not used (they'd be live fetches).
+  the app never calls gtadb.org; GTA IV/V tiles are repacked into this repo's release).
+  **No landmarks** (owner, 2026-12-15: "remove the landmarks entirely from all games"); only gtadb's map tiles are used.
 - **GTABase** (https://www.gtabase.com/gta-6/map/): permission asked, **no reply yet**. Its marker data is
   deliberately obfuscated: don't decode or use it until they agree; ask them for a clean export then.
 
