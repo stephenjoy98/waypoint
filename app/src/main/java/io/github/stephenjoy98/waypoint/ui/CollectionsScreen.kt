@@ -70,7 +70,7 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection
             for (section in pack.sections) {
                 item(key = "s:" + section.id) {
                     val keys = remember(section) { section.collections.flatMapTo(HashSet()) { it.keys } }
-                    ProgressHeader(section.name, keys.count { it in collected }, keys.size, Modifier.padding(start = 16.dp))
+                    ProgressHeader(section.name, keys.count { it in collected }, keys.size)
                 }
                 itemsIndexed(section.collections, key = { _, c -> c.id }) { i, col ->
                     CollectionTile(col, col.found(collected), i, section.collections.size) { onOpen(col) }

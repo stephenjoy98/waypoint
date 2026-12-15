@@ -228,8 +228,8 @@ DESCRIPTIONS = {
         "moses_vehicles": "Vehicles Moses asks you to bring him.",
         "native_base_jumps": "Base jumps around Leonida.",
         "native_stunt_jumps": "Stunt jumps around Leonida: land the jump to complete it.",
-        "gtabase_standout_vehicles": "Rare and one-off vehicles parked around Leonida, by type. One that turns up at "
-                                     "one of several spots counts once: tick it at any of them.",
+        "gtabase_standout_vehicles": "Unique vehicles parked around Leonida, by type. One that turns up at one of "
+                                     "several spots counts once: tick it at any of them.",
     },
     "gta5": {
         "stunt_jumps": "Perform the jump and land correctly.",

@@ -112,10 +112,11 @@ back() {
     in_front || { note "Back left the app; bringing it back"; front; }
 }
 
-# Like tap, but scrolls down (up to 20 swipes, enough for GTA VI's ~70 collections) until the element is on
-# screen.
+# Like tap, but scrolls (up to 20 swipes, enough for GTA VI's ~70 collections) until the element is on screen:
+# down by default, up when $3 is "up".
 tap_scrolling() {
-    local mode=$1 label=$2 attr
+    local mode=$1 label=$2 attr from=1800 to=600
+    [ "${3:-}" = up ] && from=700 to=1900
     [ "$mode" = text ] && attr=text || attr=content-desc
     for _ in $(seq 20); do
         adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
@@ -123,7 +124,7 @@ tap_scrolling() {
             tap "$mode" "$label"
             return
         fi
-        adb shell input swipe 540 1800 540 600 300
+        adb shell input swipe 540 $from 540 $to 300
         sleep 1
     done
     tap "$mode" "$label"
@@ -247,7 +248,7 @@ shot 19-about-features 2
 back
 for i in 1 2; do adb shell input swipe 540 1800 540 700 300; done
 shot 20-about-credits 2
-tap_scrolling text "Changelog"
+tap_scrolling text "Changelog" up
 shot 21-changelog 3
 back
 for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
