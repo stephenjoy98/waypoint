@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -264,7 +265,11 @@ private fun SearchCard(
                 )
                 if (q.isNotEmpty()) {
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 8.dp)) {
+                    // Back to the top as the search changes: categories appear above the items once the search is
+                    // two letters long, and the list mustn't stay anchored on the item it showed before.
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(q) { listState.scrollToItem(0) }
+                    LazyColumn(Modifier.weight(1f, fill = false), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
                         categoryResults(categories, onCategory)
                         searchResults(pack, q, found, here?.name, collected) { item -> keyboard?.hide(); onShow(item) }
                     }

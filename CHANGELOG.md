@@ -16,6 +16,11 @@ Everything that changes in Waypoint, newest first. The format follows
 - **Stronger vibration**: every kind of haptic now plays at full strength; taps are a light click rather than a
   faint tick.
 
+### Fixed
+
+- Searching a category name letter by letter ("vehicles") could leave the results scrolled past the Categories,
+  as if there were none. The results go back to the top as you type.
+
 ## [1.11.0] - 2026-12-15
 
 ### Changed

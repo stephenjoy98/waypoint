@@ -328,7 +328,11 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
         }
     }
     fun setVisible(cols: List<Collection>, on: Boolean) = cols.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, on) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // The page's colour behind the cards, as on the Collections tab (white cards on grey in a light theme).
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
         LazyColumn(Modifier.navigationBarsPadding().imePadding()) {
             item {
                 Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -444,9 +448,9 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
     }
 }
 
-/** Cards in a sheet: a step up from the sheet's own colour, so they show as they do on the page. */
+/** The "On the map" sheet's cards: the Collections tab's card colour, on the page colour (see [FilterSheet]). */
 @Composable
-private fun sheetCard() = MaterialTheme.colorScheme.surfaceContainerHigh
+private fun sheetCard() = MaterialTheme.colorScheme.surfaceContainer
 
 /** Whether this type's name or one of its kinds' names contains [q] ("Other" doesn't count). */
 private fun io.github.stephenjoy98.waypoint.pack.ItemGroup.matchesName(q: String): Boolean =
