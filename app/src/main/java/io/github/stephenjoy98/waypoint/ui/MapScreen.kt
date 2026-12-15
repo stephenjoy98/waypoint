@@ -249,6 +249,7 @@ fun MapScreen(
     selectedKey: String? = null,
 ) {
     val context = LocalContext.current
+    val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
     val layers by Prefs.layer.collectAsStateWithLifecycle()
@@ -324,9 +325,9 @@ fun MapScreen(
         val items = itemsAt(m, latLng)
         when {
             items.isEmpty() -> return false
-            items.size > 1 -> openStack(items)
-            long -> toggleItem(items[0])
-            else -> openItem(items[0])
+            items.size > 1 -> { haptic(Haptic.TAP); openStack(items) }
+            long -> toggleItem(items[0]) // buzzes as it ticks
+            else -> { haptic(Haptic.TAP); openItem(items[0]) }
         }
         return true
     }
@@ -443,7 +444,7 @@ fun MapScreen(
                     else -> R.drawable.ic_map
                 }
                 SmallFloatingActionButton(
-                    onClick = { Prefs.setLayer(pack.id, next.id) },
+                    onClick = { haptic(Haptic.SELECT); Prefs.setLayer(pack.id, next.id) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.size(56.dp),
                     shape = RoundedCornerShape(16.dp),

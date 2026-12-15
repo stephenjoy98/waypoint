@@ -223,6 +223,7 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
+    val haptic = rememberHaptic()
     val done = col.found(collected)
     PageScaffold(col.name, onBack, actions = {
         TipIconButton(R.drawable.ic_check_circle, "Tick them all", { confirmAll = true })
@@ -240,7 +241,7 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
             title = if (tick) "Tick off all ${col.total}?" else "Un-tick all ${col.total}?",
             text = { Text(if (tick) "Every ${col.name.lowercase()} will be marked as found." else "Every ${col.name.lowercase()} will be marked as not found.") },
             confirm = {
-                TextButton(onClick = { Progress.setAll(pack.id, col.keys, tick); confirmAll = null }) {
+                TextButton(onClick = { tickAll(pack, col.keys, tick, col.id, haptic); confirmAll = null }) {
                     Text(if (tick) "Tick all" else "Un-tick all")
                 }
             },

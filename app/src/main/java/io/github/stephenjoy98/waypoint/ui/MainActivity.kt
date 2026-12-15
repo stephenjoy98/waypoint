@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
             WaypointTheme {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     App(requested.value) { requested.value = null }
+                    CelebrationOverlay()
                 }
             }
         }
@@ -210,8 +211,9 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         focus = Focus(pack.id, item.key)
     }
 
+    val haptic = rememberHaptic()
     fun toggle(item: Item) =
-        Progress.setAll(pack.id, item.keys, !item.keys.all { Progress.isCollected(pack.id, it) })
+        mark(pack, item.keys, !item.keys.all { Progress.isCollected(pack.id, it) }, item.collectionId, haptic)
 
     LaunchedEffect(requested) {
         if (requested == MainActivity.OPEN_UPDATES) {

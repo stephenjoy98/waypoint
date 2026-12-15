@@ -237,6 +237,14 @@ shot 11b-standout-tiles 3
 # A kind's tile opens its type's page with that kind picked; Back returns to the tiles.
 tap text "Supercars"
 shot 11c-standout-cars-supercars 3
+# Ticking all of a kind finishes it: confetti and a toast. Then un-tick them again.
+tap desc "Tick them all"
+tap text "Tick all"
+shot 11c2-celebration 1
+sleep 5
+tap desc "Un-tick them all"
+tap text "Un-tick all"
+sleep 2
 back
 tap_scrolling text "Helicopters"
 shot 11d-standout-helicopters 3
@@ -261,7 +269,7 @@ tap text "Map"
 shot 15-map-light 8
 tap text "Settings"
 tap text "Dark"
-tap text "Backup"
+tap_scrolling text "Backup"
 shot 16-backup 3
 back
 tap_scrolling text "Updates"

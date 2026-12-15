@@ -119,6 +119,13 @@ dependencies {
     // The map: MapLibre Native reads the packs' PMTiles map files and draws the pins.
     implementation("org.maplibre.gl:android-sdk:13.8.0")
 
+    // Vibration patterns (ui/Haptics): primitives where the phone has them, simpler fallbacks elsewhere. 0.2.2 is the
+    // last release built with this project's Kotlin (2.2.21); later ones need Kotlin 2.3+.
+    implementation("top.ltfan.multihaptic:multihaptic-core:0.2.2")
+
+    // Confetti when a category is complete (ui/Celebration).
+    implementation("nl.dionsegijn:konfetti-compose:2.0.5")
+
     // Backup: Google sign-in and Firestore (only used when the build has a google-services.json). Progress only,
     // so the backup is small.
     implementation(platform("com.google.firebase:firebase-bom:34.4.0"))

@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.6.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.7.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -103,3 +103,15 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - `docs/design/waypoint-1.0-mockup.png` (drawn by `docs/design/mock.py`): Map, Collections, Item sheet, Game picker,
   About. The user went ahead with it (2026-12-13) and asked for the disclaimer to go; the built About page has the
   shared parts (features, links, Maps and data credits, libraries, apps list, MadeWith).
+- **Haptics (user, 2026-12-15: "Add haptic feedbacks to actions", then "Use distinct vibration so it makes a task
+  easily recognizable", then "Use these libraries": Hapticlabs' API comparison, P4ALLcerthiti/AndroidVibrationModule,
+  xfqwdsj/multihaptic), 1.7.0:** `ui/Haptics.kt`, a pattern per kind in **multihaptic 0.2.2** (MIT; 0.3+ needs
+  Kotlin 2.3, 0.4 Kotlin 2.4 and Compose 1.12: bump when the toolchain moves). AndroidVibrationModule wasn't used:
+  2017, View-listener API, not published to Maven/JitPack. Patterns: tick one click, un-tick
+  a low tick, `DONE` rise + three clicks, `CONFIRM` (tick all, backups, restores, new game) two clicks, `REJECT`
+  (un-tick all, start again, failures) two thuds, `TAP` pins, `SELECT` chips/layers/theme. Tick through `mark()` or
+  `tickAll()`, wrap switches in `haptic.switch(...)`. Plain navigation doesn't buzz. Settings → Feel → Vibration (on
+  by default, NEW until switched once).
+- **Celebrations (user, 2026-12-15: "Use confetti when a particular category is completed with a toast", Konfetti),
+  1.7.0:** `ui/Celebration.kt`. The biggest newly finished category wins (collection > type > kind). Shown in a
+  touch-through popup; bottom sheets need `SheetCelebrations` around their content to show it above themselves.

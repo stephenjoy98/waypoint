@@ -8,6 +8,8 @@ Waypoint is licensed under GPL-3.0-or-later (see LICENSE and NOTICE). It include
 | --- | --- | --- |
 | [app-common](https://github.com/stephenjoy98/app-common) (the owner's shared theme, settings tiles, About parts, apps list and icons; a git submodule) | GPL-3.0-or-later | Shared look of every app by @stephenjoy98 |
 | [MapLibre Native for Android](https://github.com/maplibre/maplibre-native) | BSD-2-Clause | Drawing the maps and pins; reading PMTiles map files |
+| [multihaptic](https://github.com/xfqwdsj/multihaptic) (LTFan), with its `dsl-utilities` | MIT | Vibration patterns, with fallbacks for every phone |
+| [Konfetti](https://github.com/DanielMartinus/Konfetti) (Dion Segijn) | ISC | Confetti when a category is complete |
 | AndroidX: Core, Activity, Lifecycle, WorkManager, Credential Manager, Compose (UI, Foundation, Material 3) | Apache-2.0 | App framework, interface, sign-in |
 | Kotlin standard library, kotlinx.coroutines | Apache-2.0 | Language runtime |
 | [Firebase](https://firebase.google.com) Authentication and Cloud Firestore | Apache-2.0 (SDK), [Firebase Terms](https://firebase.google.com/terms) | Optional backup to your Google account |
