@@ -6,7 +6,8 @@ Three ways to get to, say, the helicopters without scrolling past 189 cars:
   C  Folded types: every type is a folded row with its count; open one, then its sub-types, to see the vehicles.
 
 Needs Pillow + cairosvg and ./package/round (npm @material-design-icons/svg). Writes standout-browse-mockups.png
-and standout-browse-ab-mockup.png (A and B together, the owner's pick, 2026-12-15).
+standout-browse-ab-mockup.png (A and B together, the owner's pick, 2026-12-15) and standout-browse-v2-mockup.png
+(a page per type with its own kinds as chips, search at the bottom of every page: the owner's changes).
 """
 import io
 import os
@@ -332,6 +333,114 @@ def main_ab():
     out.convert("RGB").save(os.path.join(HERE, "standout-browse-ab-mockup.png"), optimize=True)
 
 
+SUPERCARS = [("Cheetah (1010 Murals reward)", "In the garage where the car appears after all 5 murals", True),
+             ("Granforma Tsunami Zorrusso", "One-of-a-kind Granforma Zorrusso modified to racing spec", True),
+             ("Grotti Dolce Vita RSX", "Custom modded Grotti Itali RSX with an Italian design", False),
+             ("Grotti Preziosa Cheetah", "One-off Grotti Cheetah with a stylish retro design", True),
+             ("Grotti Status RSX", "Track-ready Grotti Itali RSX with a racing livery", False),
+             ("Pegassi Dante's Vitello", "Unique Pegassi Vitello with a custom finish", False),
+             ("Pegassi Gold Rope Infernus", "'96 Pegassi Infernus given a custom makeover", False),
+             ("Pegassi Gold Rush Tempesta", "Eye-catching Pegassi Tempesta outside a restaurant", False),
+             ("Pegassi Lipgloss Vitello", "Pegassi Vitello with a flamboyant custom design", False)]
+
+
+def bottom_search(img, d, text, typed=False, y=None):
+    """The search bar: in the same place on every page, at the bottom where the thumb is."""
+    y = H - 92 if y is None else y
+    R(d, 0, y - 12, W, 76, 0, BG)
+    R(d, 16, y, W - 32, 52, 26, (58, 60, 62))
+    icon(img, "search", 32, y + 14, 24, ON if typed else VAR)
+    T(d, 68, y + 16, text, 15, ON if typed else VAR)
+    if typed:
+        icon(img, "close", W - 56, y + 14, 24, VAR)
+    d.rounded_rectangle([(W / 2 - 54) * K, (H - 14) * K, (W / 2 + 54) * K, (H - 10) * K], 2 * K, fill=VAR)
+
+
+def screen_v2_tiles():
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Standout vehicles")
+    y = summary(img, d, 108) + 18
+    cw = (W - 32 - 6) / 2
+    for gname, subs in [("Cars", SUBS["Cars"]), ("Motorcycles and bicycles", SUBS["Motorcycles and bicycles"]),
+                        ("Boats and aircraft", SUBS["Boats"] + SUBS["Aircraft"])]:
+        T(d, 16, y, gname, 14, ON, "SemiBold")
+        T(d, W - 16, y, f"{sum(a for _, a, _ in subs)} / {sum(b for _, _, b in subs)}", 13, VAR, "Medium", "ra")
+        y += 24
+        for i, (sname, done, total) in enumerate(subs):
+            cx = 16 + (i % 2) * (cw + 6)
+            cy = y + (i // 2) * 50
+            R(d, cx, cy, cw, 46, 14, TILE_HI if sname == "Supercars" else TILE)
+            icon(img, SUB_ICON.get(sname, "directions_car"), cx + 12, cy + 12, 22, YELLOW)
+            T(d, cx + 42, cy + 14, sname, 14, ON, "Medium")
+            T(d, cx + cw - 12, cy + 15, f"{done} / {total}", 12, VAR, "Medium", "ra")
+        y += (len(subs) + 1) // 2 * 50 + 10
+    bottom_search(img, d, "Search 275 vehicles")
+    return img
+
+
+def screen_v2_cars():
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Cars")
+    T(d, 60, 92, "Standout vehicles · 9 of 189 found", 13, VAR)
+    y = 124
+    x = 16
+    for lab, cnt, sel in [("All", 189, False), ("Supercars", 21, True), ("Sports cars", 12, False),
+                          ("Muscle cars", 44, False)]:
+        x = chip(img, d, x, y, lab, cnt, sel)
+    y += 46
+    d.line([(16 * K, y * K), ((W - 16) * K, y * K)], fill=OUTV, width=K)
+    y = count_header(d, y + 12, "Supercars", 3, 21)
+    for n, s_, done in SUPERCARS:
+        if y > H - 160:
+            break
+        y = row(img, d, y, n, s_, done)
+    bottom_search(img, d, "Search 189 cars")
+    return img
+
+
+def screen_v2_search():
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Cars")
+    T(d, 60, 92, "Standout vehicles · 9 of 189 found", 13, VAR)
+    y = 124
+    T(d, 16, y, "3 cars", 13, VAR, "Medium")
+    y += 26
+    for n, kind in [("Pegassi Dante's Vitello", "Supercars"), ("Pegassi Lipgloss Vitello", "Supercars"),
+                    ("Pegassi Splattered Vitello", "Supercars")]:
+        y = row(img, d, y, n, kind)
+    T(d, 16, y + 8, "Searches the page you're on (all 275 from the first page)", 12, VAR)
+    kb = H - 300
+    R(d, 0, kb, W, H - kb, 0, (44, 46, 48))
+    for r_ in range(4):
+        for c_ in range(10 if r_ < 3 else 5):
+            kx = 6 + c_ * 40 + (r_ == 1) * 20 + (r_ == 3) * 60
+            R(d, kx, kb + 16 + r_ * 62, (36 if r_ < 3 else 52), 50, 8, (70, 72, 74))
+    bottom_search(img, d, "vitello", typed=True, y=kb - 64)
+    T(d, W / 2, kb + 270, "keyboard", 12, VAR, anchor="ma")
+    return img
+
+
+def main_v2():
+    shots = [("1 · Opens on tiles", "Tap a kind to open its type's page", screen_v2_tiles()),
+             ("2 · Cars, Supercars picked", "The type's own kinds as chips", screen_v2_cars()),
+             ("3 · Search, same place", "Bottom bar on every page", screen_v2_search())]
+    gap, top = 40, 110
+    out = Image.new("RGBA", ((W * 3 + gap * 4) * K, (H + top + 40) * K), (12, 12, 12))
+    d = ImageDraw.Draw(out)
+    T(d, gap, 24, "Standout vehicles: tiles, a page per type, search at the bottom", 26, ON, "SemiBold")
+    for i, (title, sub, img) in enumerate(shots):
+        x = gap + i * (W + gap)
+        T(d, x, 66, title, 18, ON, "SemiBold")
+        T(d, x + tw(title, 18, "SemiBold") + 12, 69, sub, 14, VAR)
+        mask = Image.new("L", img.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.width - 1, img.height - 1], 36 * K, fill=255)
+        out.paste(img, (x * K, top * K), mask)
+    out.convert("RGB").save(os.path.join(HERE, "standout-browse-v2-mockup.png"), optimize=True)
+
+
 def main():
     shots = [("A · Type chips", "Filter by type, then kind; search by name", screen_a()),
              ("B · Type tiles", "A tile for each kind opens its own list", screen_b()),
@@ -353,3 +462,4 @@ def main():
 if __name__ == "__main__":
     main()
     main_ab()
+    main_v2()
