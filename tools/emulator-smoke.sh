@@ -230,6 +230,22 @@ shot 09c-back-to-search 2
 back 1
 back 1
 
+# Finishing a category from an open sheet: the toast (and, with animations on, the confetti) shows above the sheet.
+front
+tap prefix "Search "
+sleep 2
+adb shell input text "Akane"
+sleep 2
+tap prefix "Declasse Akane"
+sleep 3
+tap text "Mark found"
+shot 09d-toast-over-sheet 1
+sleep 5
+tap text "Found"
+back 1
+back 1
+back 1
+
 front
 tap text "Collections"
 shot 10-collections 3
