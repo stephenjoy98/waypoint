@@ -13,6 +13,8 @@ Everything that changes in Waypoint, newest first. The format follows
   there; change your mind and it springs back. The search card shrinks and fades with the gesture too.
 - "On the map" lists each section's collections as cards, like the Collections tab, with "Show found items" on a
   card of its own.
+- **Stronger vibration**: every kind of haptic now plays at full strength; taps are a light click rather than a
+  faint tick.
 
 ## [1.11.0] - 2026-12-15
 
