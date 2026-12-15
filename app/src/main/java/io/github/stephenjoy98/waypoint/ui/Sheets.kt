@@ -315,7 +315,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     var query by rememberSaveable { mutableStateOf("") }
-    // The sections the list is limited to; empty: all of them.
+    // The one section the list is limited to; empty: all of them.
     var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val q = query.trim()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -333,7 +333,8 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        LazyColumn(Modifier.navigationBarsPadding().imePadding()) {
+        // Full height whatever the list holds, so picking a short section or searching doesn't drop the sheet.
+        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             item {
                 Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("On the map", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -377,7 +378,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                     items(pack.sections, key = { it.id }) { s ->
                         val on = s.id in picked
                         FilterChip(
-                            on, { haptic(if (on) Haptic.OFF else Haptic.ON); picked = if (on) picked - s.id else picked + s.id },
+                            on, { haptic(Haptic.SELECT); picked = if (on) emptyList() else listOf(s.id) },
                             label = { Text(s.name) },
                             leadingIcon = if (on) ({ MaterialIcon(R.drawable.ic_check, null, Modifier.size(18.dp)) }) else null,
                         )

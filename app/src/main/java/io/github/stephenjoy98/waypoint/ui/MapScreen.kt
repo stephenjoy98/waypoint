@@ -455,11 +455,10 @@ fun MapScreen(
             FilterChips(pack, visible, onFilters, onPickGame)
         }
 
-        // Counts what's on the map: the collections that are shown.
-        val shown = pack.collections.filter { visible(it.id) }
-        val shownKeys = remember(pack.id, visible) { shown.flatMapTo(HashSet()) { it.keys } }
-        val done = shownKeys.count { it in collected }
-        ProgressPill(done, shownKeys.size, Modifier.align(Alignment.BottomStart).padding(bottom = LocalDockInset.current).padding(16.dp))
+        // Counts every collectible in the game, whatever the map is showing.
+        val allKeys = remember(pack.id) { pack.collections.flatMapTo(HashSet()) { it.keys } }
+        val done = allKeys.count { it in collected }
+        ProgressPill(done, allKeys.size, Modifier.align(Alignment.BottomStart).padding(bottom = LocalDockInset.current).padding(16.dp))
 
         Column(
             Modifier.align(Alignment.BottomEnd).padding(bottom = LocalDockInset.current).padding(16.dp),
