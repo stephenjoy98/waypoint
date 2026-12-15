@@ -92,6 +92,14 @@ fun rememberHaptic(): (Haptic) -> Unit {
     return remember(view) { { h: Haptic -> view.haptic(h) } }
 }
 
+/** [onClick] with a light tap first: every button and row that isn't a tick, a switch or a choice. */
+@Composable
+fun tapped(onClick: () -> Unit): () -> Unit {
+    val haptic = rememberHaptic()
+    val current = androidx.compose.runtime.rememberUpdatedState(onClick)
+    return remember(haptic) { { haptic(Haptic.TAP); current.value() } }
+}
+
 /** A switch's change handler that buzzes on or off first. */
 fun ((Haptic) -> Unit).switch(onChange: (Boolean) -> Unit): (Boolean) -> Unit = { on ->
     this(if (on) Haptic.ON else Haptic.OFF)

@@ -137,33 +137,33 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     last == 0L -> "Signed in · not backed up yet"
                     else -> "Backing up to ${user?.email ?: "your Google account"}"
                 }
-                tile { SettingRow(R.drawable.ic_backup, "Backup", backupText, onClick = { open(Page.Backup) }) }
+                tile { SettingRow(R.drawable.ic_backup, "Backup", backupText, onClick = tapped { open(Page.Backup) }) }
                 tile {
                     SettingRow(
                         R.drawable.ic_file_upload, "Save progress to a file", "Every game, as a file you can keep or move",
-                        onClick = { export.launch("waypoint-progress-${LocalDate.now()}.json") },
+                        onClick = tapped { export.launch("waypoint-progress-${LocalDate.now()}.json") },
                     )
                 }
                 tile {
                     SettingRow(
                         R.drawable.ic_file_download, "Import progress",
                         "From a Waypoint file, or GTAVIMap's \"Export storage\" file",
-                        onClick = { import.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        onClick = tapped { import.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     )
                 }
                 tile {
                     SettingRow(
                         R.drawable.ic_restore, "Start ${pack.short} again", "Un-tick everything in ${pack.name}",
-                        onClick = { confirmReset = true },
+                        onClick = tapped { confirmReset = true },
                     )
                 }
             }
             SettingsGroup("App") {
-                tile { SettingRow(R.drawable.ic_system_update, "Updates", updateStatus(), dot = updateWaiting(), onClick = { open(Page.Updates) }) }
+                tile { SettingRow(R.drawable.ic_system_update, "Updates", updateStatus(), dot = updateWaiting(), onClick = tapped { open(Page.Updates) }) }
                 tile {
                     SettingRow(
                         R.drawable.ic_info, "About Waypoint", "Version ${BuildConfig.VERSION_NAME}",
-                        onClick = { open(Page.About) },
+                        onClick = tapped { open(Page.About) },
                     )
                 }
             }
@@ -181,7 +181,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     Text("Start again")
                 }
             },
-            dismiss = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { confirmReset = false }) { Text("Cancel") } },
         )
     }
     importing?.let { imp ->
@@ -210,7 +210,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     scope.launch { snackbar.showSnackbar(if (n == 1) "Ticked off 1 item" else "Ticked off $n items") }
                 }) { Text("Import") }
             },
-            dismiss = { TextButton(onClick = { importing = null }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { importing = null }) { Text("Cancel") } },
         )
     }
 }

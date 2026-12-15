@@ -109,6 +109,7 @@ internal fun notesText(r: Updater.Release): String =
  */
 @Composable
 fun UpdatesScreen(onBack: () -> Unit) {
+    val haptic = rememberHaptic()
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -160,27 +161,27 @@ fun UpdatesScreen(onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         when (val s = state) {
                             is Updater.State.Available, is Updater.State.Failed -> if (release != null) {
-                                Button(onClick = { scope.launch { Updater.downloadAndInstall(context, release, whenAway = false) } }) {
+                                Button(onClick = tapped { scope.launch { Updater.downloadAndInstall(context, release, whenAway = false) } }) {
                                     Text(if (s is Updater.State.Failed) "Try again" else "Download and install")
                                 }
                                 Spacer(Modifier.width(8.dp))
                             }
                             is Updater.State.Ready -> {
-                                Button(onClick = { scope.launch { Updater.install(context, s.release, s.file) } }) { Text("Install now") }
+                                Button(onClick = tapped { scope.launch { Updater.install(context, s.release, s.file) } }) { Text("Install now") }
                                 Spacer(Modifier.width(8.dp))
                             }
                             // Android's confirmation can be missed; installing again brings it back.
                             is Updater.State.Installing -> {
-                                OutlinedButton(onClick = { scope.launch { Updater.install(context, s.release, s.file) } }) { Text("Install again") }
+                                OutlinedButton(onClick = tapped { scope.launch { Updater.install(context, s.release, s.file) } }) { Text("Install again") }
                                 Spacer(Modifier.width(8.dp))
                             }
                             else -> Unit
                         }
                         val busy = state is Updater.State.Checking || state is Updater.State.Downloading
-                        OutlinedButton(enabled = !busy, onClick = { scope.launch { Updater.check(context, manual = true) } }) { Text("Check now") }
+                        OutlinedButton(enabled = !busy, onClick = tapped { scope.launch { Updater.check(context, manual = true) } }) { Text("Check now") }
                     }
                     if (release != null && release.pageUrl.isNotEmpty()) {
-                        TextButton(onClick = { uri.openUri(release.pageUrl) }) { Text("Release page on GitHub") }
+                        TextButton(onClick = tapped { uri.openUri(release.pageUrl) }) { Text("Release page on GitHub") }
                     }
                 }
             }
@@ -195,6 +196,7 @@ fun UpdatesScreen(onBack: () -> Unit) {
                         Row(
                             Modifier.fillMaxWidth()
                                 .selectable(selected = frequency == f, role = Role.RadioButton) {
+                                    haptic(Haptic.SELECT)
                                     Prefs.setUpdateFrequency(f)
                                     scope.launch { Updater.check(context) }
                                 }
@@ -233,7 +235,7 @@ fun UpdatesScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(Modifier.width(12.dp))
-                    OutlinedButton(onClick = {
+                    OutlinedButton(onClick = tapped {
                         runCatching {
                             context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
                         }
@@ -314,11 +316,11 @@ fun UpdateSheet(onHome: Boolean) {
                 modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()))
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = close, modifier = Modifier.weight(1f).height(48.dp)) { Text(if (updating) "Hide" else "Later") }
+                OutlinedButton(onClick = tapped(close), modifier = Modifier.weight(1f).height(48.dp)) { Text(if (updating) "Hide" else "Later") }
                 val busy = state is Updater.State.Downloading || state is Updater.State.Installing
                 Button(
                     enabled = !busy,
-                    onClick = {
+                    onClick = tapped {
                         updating = true
                         scope.launch {
                             val ready = state as? Updater.State.Ready

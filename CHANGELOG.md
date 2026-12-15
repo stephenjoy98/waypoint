@@ -4,6 +4,29 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-15
+
+### Added
+
+- **Search on every page**: the Collections tab and every collection's page now have the search bar at the bottom,
+  not only the standout vehicles. It finds what's on the page first ("2 in Supercars"), then everything else in the
+  game, each with its collection and kind under its name.
+- **A buzz for every button**: tabs, back, the toolbar buttons, rows, tiles, dialogs, the map's buttons and links all
+  give a light tap; tabs and other choices a fainter tick.
+
+### Changed
+
+- **Back goes back**: an item opened from a list (a collection, a search) shows on the map; Back now closes its
+  sheet and returns to that list, where you were. Swiping the sheet down still leaves you on the map, and Back from
+  the map then returns too.
+- **The "complete" toast looks like the rest of the app**: a card with the collection's badge, what you finished and
+  a green tick, in place of the dark pill. Its words are clearer too: "Supercars complete · All 21 found · Cars".
+
+### Fixed
+
+- Finishing a category in an item's sheet showed the confetti only once the sheet closed; it now falls over the
+  sheet straight away.
+
 ## [1.7.0] - 2026-12-15
 
 ### Added

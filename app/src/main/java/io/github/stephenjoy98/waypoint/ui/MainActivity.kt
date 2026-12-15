@@ -186,11 +186,20 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // Pins on one spot that were tapped together: the user picks one in StackSheet.
     var stackKeys by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var focus by remember { mutableStateOf<Focus?>(null) }
+    // Where "show on the map" came from (a collection, the search…): Back on the item sheet or the map goes there.
+    var returnTo by remember { mutableStateOf<Pair<Tab, List<Page>>?>(null) }
     val packId by Prefs.pack.collectAsStateWithLifecycle()
     val pack = remember(packId) { Packs.get(context, packId) }
     val saved = rememberSaveableStateHolder()
 
+    /** Forgets [returnTo], and the saved state of its pages that aren't open any more. */
+    fun forgetReturn() {
+        returnTo?.second?.filter { it !in stack }?.forEach { saved.removeState(it.key()) }
+        returnTo = null
+    }
+
     fun open(page: Page) {
+        if (stack.isEmpty()) forgetReturn()
         popping = false
         if (stack.lastOrNull() != page) stack.add(page)
     }
@@ -205,7 +214,12 @@ private fun App(requested: String?, onHandled: () -> Unit) {
 
     /** Shows [item] on the map: back to the Map tab, fly there, open its sheet. */
     fun showOnMap(item: Item) {
-        stack.toList().forEach { saved.removeState(it.key()) }
+        // From a page or another tab, remember it (keeping its pages' scroll); from the map (Next nearby), keep what
+        // was remembered before.
+        if (stack.isNotEmpty() || tab != Tab.MAP) {
+            forgetReturn()
+            returnTo = tab to stack.toList()
+        }
         stack.clear()
         tab = Tab.MAP
         focus = Focus(pack.id, item.key)
@@ -243,6 +257,15 @@ private fun App(requested: String?, onHandled: () -> Unit) {
             throw e
         }
     }
+    fun goBackToReturn() {
+        val (t, pages) = returnTo ?: return
+        returnTo = null
+        popping = true
+        tab = t
+        stack.addAll(pages)
+    }
+    // On the map after "show on the map", back goes where that came from.
+    BackHandler(enabled = stack.isEmpty() && tab == Tab.MAP && returnTo != null && sheetKey == null) { goBackToReturn() }
     // On Collections or Settings, back goes to the map first.
     BackHandler(enabled = stack.isEmpty() && tab != Tab.MAP) { tab = Tab.MAP }
 
@@ -268,7 +291,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                     when (page) {
                         null -> Tabs(
                             tab = tab,
-                            onTab = { tab = it },
+                            onTab = { forgetReturn(); tab = it },
                             map = {
                                 MapScreen(
                                     pack = pack,
@@ -284,7 +307,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                 )
                             },
                             collections = {
-                                CollectionsScreen(pack, onPickGame = { picking = true }) { open(Page.Collection(pack.id, it.id)) }
+                                CollectionsScreen(pack, onPickGame = { picking = true }, onShow = ::showOnMap) { open(Page.Collection(pack.id, it.id)) }
                             },
                             settings = { SettingsScreen(::open) },
                         )
@@ -309,7 +332,10 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     sheetKey?.let { key ->
         val item = pack.item(key)
         if (item == null) sheetKey = null
-        else ItemSheet(pack, item, onDismiss = { sheetKey = null }, onGoTo = { next -> sheetKey = null; showOnMap(next) })
+        else ItemSheet(
+            pack, item, onDismiss = { sheetKey = null }, onGoTo = { next -> sheetKey = null; showOnMap(next) },
+            onBack = if (returnTo != null) ({ sheetKey = null; goBackToReturn() }) else null,
+        )
     }
     stackKeys?.let { keys ->
         val items = keys.mapNotNull(pack::item)
@@ -342,11 +368,12 @@ private fun Tabs(
                 Tab.SETTINGS -> settings()
             }
         }
+        val haptic = rememberHaptic()
         NavigationBar {
             for (t in Tab.entries) {
                 NavigationBarItem(
                     selected = t == tab,
-                    onClick = { onTab(t) },
+                    onClick = { haptic(if (t == tab) Haptic.TAP else Haptic.SELECT); onTab(t) },
                     icon = { MaterialIcon(t.icon, null) },
                     label = { Text(t.label) },
                 )

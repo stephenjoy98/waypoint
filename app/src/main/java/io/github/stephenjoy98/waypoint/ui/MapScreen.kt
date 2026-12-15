@@ -451,7 +451,7 @@ fun MapScreen(
                 ) { MaterialIcon(icon, "Show the ${next.name.lowercase()} map") }
             }
             SmallFloatingActionButton(
-                onClick = onFilters,
+                onClick = tapped(onFilters),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.size(56.dp),
                 shape = RoundedCornerShape(16.dp),
@@ -495,6 +495,7 @@ private fun SearchBar(pack: MapPack, onPickGame: () -> Unit, onSearch: () -> Uni
 @Composable
 private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: () -> Unit) {
     val shown = pack.collections.count { visible(it.id) }
+    val haptic = rememberHaptic()
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -504,7 +505,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
         )
         FilterChip(
-            selected = true, onClick = onFilters, colors = colors,
+            selected = true, onClick = tapped(onFilters), colors = colors,
             label = { Text(if (shown == pack.collections.size) "Showing all" else "Showing $shown of ${pack.collections.size}") },
             leadingIcon = { MaterialIcon(R.drawable.ic_tune, null, Modifier.size(18.dp)) },
         )
@@ -513,7 +514,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
             val on = section.collections.all { visible(it.id) }
             FilterChip(
                 selected = on, colors = colors,
-                onClick = { section.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, !on) } },
+                onClick = { haptic(if (on) Haptic.OFF else Haptic.ON); section.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, !on) } },
                 label = { Text(section.name) },
             )
         }
@@ -536,7 +537,8 @@ private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
     }
 }
 
-private fun Modifier.clickableRow(onClick: () -> Unit) = this.clickable(onClick = onClick)
+@Composable
+private fun Modifier.clickableRow(onClick: () -> Unit) = this.clickable(onClick = tapped(onClick))
 
 /** A colour from a pack (ARGB int) for Compose. */
 fun packColor(argb: Int) = Color(argb)

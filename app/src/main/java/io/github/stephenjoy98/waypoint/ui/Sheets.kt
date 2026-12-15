@@ -1,5 +1,13 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedCallback
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import kotlinx.coroutines.launch
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -77,6 +85,27 @@ fun CollectionBadge(collection: Collection, size: Int = 40) {
     }
 }
 
+/**
+ * Handles Back inside a bottom sheet. The sheet is a dialog with its own back dispatcher, which an ordinary
+ * BackHandler (on the activity's) never hears; this one is added to the dialog's, ahead of the sheet's own
+ * dismiss-on-back, so Back can mean something other than a swipe down or a tap outside.
+ */
+@Composable
+fun SheetBackHandler(onBack: () -> Unit) {
+    val view = LocalView.current
+    val current by rememberUpdatedState(onBack)
+    DisposableEffect(view) {
+        var v: android.view.ViewParent? = view.parent
+        while (v != null && v !is DialogWindowProvider) v = v.parent
+        val dialog = (v as? DialogWindowProvider)?.window?.callback as? ComponentDialog
+        val callback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = current()
+        }
+        dialog?.onBackPressedDispatcher?.addCallback(callback)
+        onDispose { callback.remove() }
+    }
+}
+
 /** The nearest item of [item]'s collection that isn't ticked off yet. */
 fun nextNearby(pack: MapPack, item: Item, collected: Set<String>): Item? {
     val col = pack.collection(item.collectionId) ?: return null
@@ -87,14 +116,23 @@ fun nextNearby(pack: MapPack, item: Item, collected: Set<String>): Item? {
 /** The sheet for one item: its picture, where it belongs, Mark collected and Next nearby. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -> Unit) {
+fun ItemSheet(
+    pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -> Unit,
+    /** Back pressed: by default the same as [onDismiss]; set to go back to the page the item was opened from. */
+    onBack: (() -> Unit)? = null,
+) {
     val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val col = pack.collection(item.collectionId) ?: return
     val done = item.done(collected)
     val found = col.found(collected)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        if (onBack != null) {
+            SheetBackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onBack() } }
+        }
         SheetCelebrations {
             Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
                 pack.pictureUrl(item)?.let { url ->
@@ -128,7 +166,7 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
                         }
                     }
                     val next = nextNearby(pack, item, collected)
-                    OutlinedButton(enabled = next != null, onClick = { next?.let(onGoTo) }) {
+                    OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }) {
                         MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
                         Text("Next nearby", Modifier.padding(start = 8.dp))
                     }
@@ -389,7 +427,7 @@ fun ItemRow(
 ) {
     val haptic = rememberHaptic()
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().clickable(onClick = tapped(onClick)).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CollectionBadge(col, 36)

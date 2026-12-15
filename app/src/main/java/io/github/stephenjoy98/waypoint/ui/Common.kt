@@ -71,7 +71,7 @@ fun TipIconButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, mo
             tooltip = { PlainTooltip { Text(label) } },
             state = rememberTooltipState(),
         ) {
-            IconButton(onClick = onClick, enabled = enabled) { MaterialIcon(icon, label) }
+            IconButton(onClick = tapped(onClick), enabled = enabled) { MaterialIcon(icon, label) }
         }
     }
 }

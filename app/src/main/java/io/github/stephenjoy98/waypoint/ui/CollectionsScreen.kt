@@ -21,6 +21,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +50,7 @@ internal val DONE_GREEN = Color(0xFF81C784)
 
 /** The Collections tab: overall progress for the game, then every collection by section, as tiles. */
 @Composable
-fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection) -> Unit) {
+fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onShow: (Item) -> Unit, onOpen: (Collection) -> Unit) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
@@ -54,28 +58,40 @@ fun CollectionsScreen(pack: MapPack, onPickGame: () -> Unit, onOpen: (Collection
     val counted = remember(hidden, pack.id) {
         pack.collections.filter { Prefs.isVisible(hidden, pack.id, it.id, it.visibleByDefault) }.ifEmpty { pack.collections }
     }
+    var query by rememberSaveable(pack.id) { mutableStateOf("") }
+    val q = query.trim()
+    val found = remember(pack.id, q) { pack.search(q, emptyList()) }
+    BackHandler(enabled = query.isNotEmpty()) { query = "" }
     PageScaffold(
         "Collections", onBack = {},
         navIcon = {},
         actions = {
-            TextButton(onClick = onPickGame) {
+            TextButton(onClick = tapped(onPickGame)) {
                 Text(pack.short)
                 MaterialIcon(R.drawable.ic_expand_more, "Change game", Modifier.size(18.dp))
             }
         },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            item { OverallCard(pack, counted, collected, counted.size < pack.collections.size) }
-            for (section in pack.sections) {
-                item(key = "s:" + section.id) {
-                    val keys = remember(section) { section.collections.flatMapTo(HashSet()) { it.keys } }
-                    CountHeader(section.name, keys.count { it in collected }, keys.size)
+        Scaffold(
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            bottomBar = { BottomSearch(query, { query = it }, searchHint(pack, null)) },
+        ) { inner ->
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = inner.calculateBottomPadding() + 16.dp)) {
+                if (q.isNotEmpty()) {
+                    searchResults(pack, q, found, null, collected, onShow)
+                    return@LazyColumn
                 }
-                itemsIndexed(section.collections, key = { _, c -> c.id }) { i, col ->
-                    CollectionTile(col, col.found(collected), i, section.collections.size) { onOpen(col) }
+                item { OverallCard(pack, counted, collected, counted.size < pack.collections.size) }
+                for (section in pack.sections) {
+                    item(key = "s:" + section.id) {
+                        val keys = remember(section) { section.collections.flatMapTo(HashSet()) { it.keys } }
+                        CountHeader(section.name, keys.count { it in collected }, keys.size)
+                    }
+                    itemsIndexed(section.collections, key = { _, c -> c.id }) { i, col ->
+                        CollectionTile(col, col.found(collected), i, section.collections.size) { onOpen(col) }
+                    }
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
@@ -130,7 +146,7 @@ private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, o
     val shape = tileShape(index, count)
     Surface(
         shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp).clip(shape).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp).clip(shape).clickable(onClick = tapped(onClick)),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             CollectionBadge(col)
@@ -225,27 +241,40 @@ fun CollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, onShow:
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
     val haptic = rememberHaptic()
     val done = col.found(collected)
+    var query by rememberSaveable(col.id) { mutableStateOf("") }
+    val q = query.trim()
+    val found = remember(col.id, q) { pack.search(q, col.items) }
+    // With a search, tick / un-tick all act on what it found here.
+    val shownKeys = remember(found, q) { if (q.isEmpty()) col.keys else found.here.flatMapTo(LinkedHashSet()) { it.keys } }
+    BackHandler(enabled = query.isNotEmpty()) { query = "" }
     PageScaffold(col.name, onBack, actions = {
         TipIconButton(R.drawable.ic_check_circle, "Tick them all", { confirmAll = true })
         TipIconButton(R.drawable.ic_undo, "Un-tick them all", { confirmAll = false })
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            item(key = "header") { CollectionHeader(col, done) }
-            items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
-            item { Spacer(Modifier.height(24.dp)) }
+        Scaffold(
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            bottomBar = { BottomSearch(query, { query = it }, searchHint(pack, col.name)) },
+        ) { inner ->
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = inner.calculateBottomPadding() + 16.dp)) {
+                if (q.isNotEmpty()) searchResults(pack, q, found, col.name, collected, onShow)
+                else {
+                    item(key = "header") { CollectionHeader(col, done) }
+                    items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+                }
+            }
         }
     }
     confirmAll?.let { tick ->
         WideAlertDialog(
             onDismiss = { confirmAll = null },
-            title = if (tick) "Tick off all ${col.total}?" else "Un-tick all ${col.total}?",
+            title = if (tick) "Tick off all ${shownKeys.size}?" else "Un-tick all ${shownKeys.size}?",
             text = { Text(if (tick) "Every ${col.name.lowercase()} will be marked as found." else "Every ${col.name.lowercase()} will be marked as not found.") },
             confirm = {
-                TextButton(onClick = { tickAll(pack, col.keys, tick, col.id, haptic); confirmAll = null }) {
+                TextButton(onClick = { tickAll(pack, shownKeys, tick, col.id, haptic); confirmAll = null }) {
                     Text(if (tick) "Tick all" else "Un-tick all")
                 }
             },
-            dismiss = { TextButton(onClick = { confirmAll = null }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { confirmAll = null }) { Text("Cancel") } },
         )
     }
 }

@@ -15,7 +15,8 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
 └── ui/                  MainActivity (tabs + pages), MapScreen, CollectionsScreen, Sheets (item, game picker,
                          filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
                          Haptics.kt (a vibration pattern for each action; mark()/tickAll() tick with one),
-                         Celebration.kt (confetti and toast when a category is finished)
+                         Celebration.kt (confetti and toast when a category is finished),
+                         SearchAll.kt (the bottom search bar of every Collections page: the page, then the game)
                          Theme.kt feeds the prefs to app-common's AppTheme
 app/src/main/assets/packs/<id>/pack.json   one per game, written by tools/build_packs.py
 app/src/main/assets/packs/<id>/logo.png    the game's logo for the game picker, made by tools/make_game_logos.py
@@ -77,7 +78,13 @@ pin layer. Tiles go through MapLibre's ambient cache (512 MB), item pictures thr
 `ui/MainActivity.kt` shows the Map, Collections and Settings tabs, and keeps a stack of `Page` keys above them
 (Collection, Search, Backup, About, Changelog, Features, Updates) in `rememberSaveable`. `open(page)` pushes, back
 pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and sets a `Focus` that flies there and
-opens the item's sheet.
+opens the item's sheet. It also remembers where it came from (`returnTo`: the tab and its pages, whose saved state
+is kept): Back on the item sheet (`SheetBackHandler`, added to the sheet dialog's own back dispatcher, so a swipe down
+or a tap outside still just closes it) or on the map goes back there. Changing tab forgets it.
+
+`ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
+names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game. `BottomSearch` is
+the bar every Collections page has at the bottom (`Scaffold` bottom bar, above the keyboard).
 
 `ui/Haptics.kt` gives each action (`Haptic.ON`, `OFF`, `DONE`, `CONFIRM`, `REJECT`, `TAP`, `SELECT`) a vibration
 pattern of its own, written with multihaptic's `HapticEffect` DSL (the `VIBRATE` permission). multihaptic plays them
