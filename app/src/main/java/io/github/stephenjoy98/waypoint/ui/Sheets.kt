@@ -333,7 +333,8 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        LazyColumn(Modifier.navigationBarsPadding().imePadding()) {
+        // Full height whatever the list holds, so picking a short section or searching doesn't drop the sheet.
+        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             item {
                 Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("On the map", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))

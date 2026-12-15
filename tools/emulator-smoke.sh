@@ -199,7 +199,10 @@ shot 05-filters 2
 tap text "Collectible cards"
 tap text "Exploration"
 shot 05a-filters-one-section 2
-tap text "Exploration"
+# A short section keeps the sheet at full height.
+tap text "Stunts"
+shot 05a2-filters-short-section 2
+tap text "Stunts"
 # The sheet's search finds collections by their types too: "cars" lists Standout vehicles (1.10.0).
 tap prefix "Search collections"
 sleep 1

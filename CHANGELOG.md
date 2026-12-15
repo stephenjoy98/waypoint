@@ -12,6 +12,11 @@ Everything that changes in Waypoint, newest first. The format follows
   you've chosen to show on the map.
 - The section pills in "On the map" pick one section at a time; tap it again for all sections.
 
+### Fixed
+
+- "On the map" stays at full height when a section or a search shows only a few collections, instead of dropping
+  halfway down the screen.
+
 ## [1.12.0] - 2026-12-15
 
 ### Changed
