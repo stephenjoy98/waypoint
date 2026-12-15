@@ -1,17 +1,18 @@
 package io.github.stephenjoy98.waypoint.ui
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.os.Build
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.provider.Settings
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import top.ltfan.multihaptic.HapticEffect
+import top.ltfan.multihaptic.getVibrator
+import kotlin.time.Duration.Companion.milliseconds
+import top.ltfan.multihaptic.vibrator.Vibrator as MultiVibrator
 import io.github.stephenjoy98.waypoint.data.Prefs
 import io.github.stephenjoy98.waypoint.pack.MapPack
 import io.github.stephenjoy98.waypoint.progress.Progress
@@ -40,82 +41,47 @@ enum class Haptic {
     SELECT,
 }
 
-/** Builds and plays the patterns: rich primitives where the phone has them, simpler effects or timings otherwise. */
+/**
+ * The patterns, written with multihaptic's [HapticEffect] DSL and played by its vibrator. It follows the advice of
+ * Hapticlabs' comparison of Android's haptics APIs: the phone's own tuned primitives
+ * (`VibrationEffect.Composition`, Android 11+) where it has them, else envelopes (Android 16), else waveforms with
+ * strength control, else plain on/off buzzes, so every phone gets a version of each pattern.
+ */
 private object Patterns {
-    private fun vibrator(context: Context): Vibrator? =
-        if (Build.VERSION.SDK_INT >= 31) (context.getSystemService(VibratorManager::class.java))?.defaultVibrator
-        else @Suppress("DEPRECATION") (context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
+    private var vibrator: MultiVibrator? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    fun play(context: Context, h: Haptic) {
-        val v = vibrator(context)?.takeIf { it.hasVibrator() } ?: return
-        val effect = composed(v, h) ?: predefined(h) ?: waveform(v, h)
-        if (Build.VERSION.SDK_INT >= 33) {
-            // Touch usage: follows the phone's touch vibration strength, and is off when touch feedback is off.
-            v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
-        } else {
-            @Suppress("DEPRECATION")
-            v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build())
-        }
-    }
+    private fun vibrator(context: Context): MultiVibrator =
+        vibrator ?: getVibrator(scope, context.applicationContext).also { vibrator = it }
 
-    /** Android 11+: the vibrator's own primitives (click, tick, thud, rise), when it has them all. */
-    private fun composed(v: Vibrator, h: Haptic): VibrationEffect? {
-        if (Build.VERSION.SDK_INT < 30) return null
-        val C = VibrationEffect.Composition.PRIMITIVE_CLICK
-        val T = VibrationEffect.Composition.PRIMITIVE_TICK
-        val RISE = VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
-        val LOW = if (Build.VERSION.SDK_INT >= 31) VibrationEffect.Composition.PRIMITIVE_LOW_TICK else T
-        val THUD = if (Build.VERSION.SDK_INT >= 31) VibrationEffect.Composition.PRIMITIVE_THUD else C
-        // (primitive, strength 0–1, pause before it in ms)
-        val steps: List<Triple<Int, Float, Int>> = when (h) {
-            Haptic.ON -> listOf(Triple(C, 0.9f, 0))
-            Haptic.OFF -> listOf(Triple(LOW, 0.6f, 0))
-            Haptic.TAP -> listOf(Triple(T, 0.7f, 0))
-            Haptic.SELECT -> listOf(Triple(T, 0.35f, 0))
-            Haptic.CONFIRM -> listOf(Triple(C, 0.6f, 0), Triple(C, 1f, 90))
-            Haptic.REJECT -> listOf(Triple(THUD, 1f, 0), Triple(THUD, 1f, 140))
-            Haptic.DONE -> listOf(Triple(RISE, 0.7f, 0), Triple(C, 1f, 40), Triple(C, 0.8f, 90), Triple(C, 1f, 90))
-        }
-        if (!v.areAllPrimitivesSupported(*steps.map { it.first }.distinct().toIntArray())) return null
-        return VibrationEffect.startComposition().apply { steps.forEach { (p, s, d) -> addPrimitive(p, s, d) } }.compose()
-    }
+    private val effects: Map<Haptic, HapticEffect> = mapOf(
+        Haptic.ON to HapticEffect { click { scale = 0.9f } },
+        Haptic.OFF to HapticEffect { lowTick { scale = 0.6f } },
+        Haptic.TAP to HapticEffect { tick { scale = 0.7f } },
+        Haptic.SELECT to HapticEffect { tick { scale = 0.35f } },
+        Haptic.CONFIRM to HapticEffect {
+            click { scale = 0.6f }
+            click { delay = 90.milliseconds }
+        },
+        Haptic.REJECT to HapticEffect {
+            thud
+            thud { delay = 140.milliseconds }
+        },
+        Haptic.DONE to HapticEffect {
+            quickRise { scale = 0.7f }
+            click { delay = 40.milliseconds }
+            click { scale = 0.8f; delay = 90.milliseconds }
+            click { delay = 90.milliseconds }
+        },
+    )
 
-    /** Android 10: the phone's tuned effects, for the single-pulse kinds. */
-    private fun predefined(h: Haptic): VibrationEffect? {
-        if (Build.VERSION.SDK_INT < 29) return null
-        return when (h) {
-            Haptic.ON -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
-            Haptic.OFF, Haptic.TAP, Haptic.SELECT -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
-            Haptic.CONFIRM -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
-            else -> null // DONE and REJECT keep their own rhythm below
-        }
-    }
-
-    /** Timings in ms (off, on, off, on…) and strengths; strengths only where the motor can vary them. */
-    private fun waveform(v: Vibrator, h: Haptic): VibrationEffect {
-        val (timings, amps) = when (h) {
-            Haptic.ON -> longArrayOf(0, 20) to intArrayOf(0, 200)
-            Haptic.OFF -> longArrayOf(0, 12) to intArrayOf(0, 70)
-            Haptic.TAP -> longArrayOf(0, 10) to intArrayOf(0, 120)
-            Haptic.SELECT -> longArrayOf(0, 8) to intArrayOf(0, 60)
-            Haptic.CONFIRM -> longArrayOf(0, 20, 90, 30) to intArrayOf(0, 150, 0, 255)
-            Haptic.REJECT -> longArrayOf(0, 70, 130, 70) to intArrayOf(0, 255, 0, 255)
-            Haptic.DONE -> longArrayOf(0, 50, 50, 20, 70, 20, 70, 40) to intArrayOf(0, 120, 0, 255, 0, 200, 0, 255)
-        }
-        return if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amps, -1)
-        else VibrationEffect.createWaveform(timings, -1)
-    }
+    fun play(context: Context, h: Haptic) = vibrator(context).vibrate(effects.getValue(h))
 }
 
-/**
- * Plays [h], unless Settings → Vibration is off or the phone's touch feedback is off (Android 13 and later check
- * that themselves, through the touch usage).
- */
+/** Plays [h], unless Settings → Vibration or the phone's own touch feedback is off. */
 fun View.haptic(h: Haptic) {
     if (!Prefs.haptics.value) return
-    if (Build.VERSION.SDK_INT < 33 &&
-        Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0
-    ) return
+    if (Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
     runCatching { Patterns.play(context, h) }
 }
 

@@ -196,6 +196,7 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
 private val LIBRARIES = listOf(
     Credit("app-common (shared look of @stephenjoy98's apps)", "GNU GPL 3.0 or later", "https://github.com/stephenjoy98/app-common"),
     Credit("MapLibre Native for Android", "BSD 2-Clause License", "https://github.com/maplibre/maplibre-native"),
+    Credit("multihaptic", "MIT License", "https://github.com/xfqwdsj/multihaptic"),
     Credit("Konfetti", "ISC License", "https://github.com/DanielMartinus/Konfetti"),
     Credit("Jetpack Compose, Material 3 and AndroidX (incl. WorkManager, Credential Manager)", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
     Credit("Kotlin and kotlinx.coroutines", "Apache License 2.0", "https://github.com/Kotlin/kotlinx.coroutines"),

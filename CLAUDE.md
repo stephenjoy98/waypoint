@@ -104,7 +104,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   About. The user went ahead with it (2026-12-13) and asked for the disclaimer to go; the built About page has the
   shared parts (features, links, Maps and data credits, libraries, apps list, MadeWith).
 - **Haptics (user, 2026-12-15: "Add haptic feedbacks to actions", then "Use distinct vibration so it makes a task
-  easily recognizable"), 1.7.0:** `ui/Haptics.kt`, a pattern per kind through the `Vibrator`: tick one click, un-tick
+  easily recognizable", then "Use these libraries": Hapticlabs' API comparison, P4ALLcerthiti/AndroidVibrationModule,
+  xfqwdsj/multihaptic), 1.7.0:** `ui/Haptics.kt`, a pattern per kind in **multihaptic 0.2.2** (MIT; 0.3+ needs
+  Kotlin 2.3, 0.4 Kotlin 2.4 and Compose 1.12: bump when the toolchain moves). AndroidVibrationModule wasn't used:
+  2017, View-listener API, not published to Maven/JitPack. Patterns: tick one click, un-tick
   a low tick, `DONE` rise + three clicks, `CONFIRM` (tick all, backups, restores, new game) two clicks, `REJECT`
   (un-tick all, start again, failures) two thuds, `TAP` pins, `SELECT` chips/layers/theme. Tick through `mark()` or
   `tickAll()`, wrap switches in `haptic.switch(...)`. Plain navigation doesn't buzz. Settings → Feel → Vibration (on

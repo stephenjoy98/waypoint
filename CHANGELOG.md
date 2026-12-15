@@ -20,7 +20,8 @@ Everything that changes in Waypoint, newest first. The format follows
   - Tick all, a new game, a backup, restore or import that went through: two clicks, the second stronger.
   - Un-tick all, start again, or something failed: two long, heavy thuds.
   - Opening a pin: a light tick. Picking a chip, map layer or theme: a faint tick. Switches: click on, tick off.
-  Phones with richer vibration motors (Android 11 and later) play them best; others get a simpler version of each.
+  Made with multihaptic: phones with richer vibration motors (Android 11 and later) play the phone's own tuned
+  clicks and thuds, and others get the closest version their motor can do.
   Settings → Feel → Vibration turns it off, and it follows your phone's touch feedback setting.
 
 ## [1.6.0] - 2026-12-15

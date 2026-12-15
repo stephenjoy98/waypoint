@@ -80,10 +80,11 @@ pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and 
 opens the item's sheet.
 
 `ui/Haptics.kt` gives each action (`Haptic.ON`, `OFF`, `DONE`, `CONFIRM`, `REJECT`, `TAP`, `SELECT`) a vibration
-pattern of its own, played through the `Vibrator` (the `VIBRATE` permission): a `VibrationEffect.Composition` of
-primitives where the motor has them (Android 11+), else a predefined effect (Android 10) or a timed waveform. It uses
-the touch vibration usage, so the phone's touch feedback setting and strength apply, and `Prefs.haptics` turns it
-off. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
+pattern of its own, written with multihaptic's `HapticEffect` DSL (the `VIBRATE` permission). multihaptic plays them
+as Hapticlabs' comparison of Android's haptics APIs advises: a `VibrationEffect.Composition` of the phone's tuned
+primitives where it has them (Android 11+), else envelopes (Android 16), else amplitude waveforms, else on/off
+buzzes. It's version 0.2.2, the last built with this project's Kotlin 2.2.21. Nothing plays when the phone's touch
+feedback setting or `Prefs.haptics` is off. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
 change finished the collection, a type or a kind, and if so buzz `DONE` and show `ui/Celebration.kt`: Konfetti
 confetti and a toast in a popup window that ignores touches. Bottom sheets are windows above the app's, so the item
 and stack sheets wrap their content in `SheetCelebrations`, which shows it above the sheet while it's open; the
