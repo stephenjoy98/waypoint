@@ -1,0 +1,249 @@
+"""Mockups for finding a vehicle in GTA VI's standout vehicles faster (dark theme, Material Round icons).
+
+Three ways to get to, say, the helicopters without scrolling past 189 cars:
+  A  Type chips: chips for the types (and sub-types of the chosen one) filter the list, plus a search field.
+  B  Type tiles: the page is a set of tiles, one per type and sub-type with its count; a tile opens its own list.
+  C  Folded types: every type is a folded row with its count; open one, then its sub-types, to see the vehicles.
+
+Needs Pillow + cairosvg and ./package/round (npm @material-design-icons/svg). Writes standout-browse-mockups.png.
+"""
+import io
+import os
+import sys
+
+import cairosvg
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ICONS = os.path.join(sys.argv[1] if len(sys.argv) > 1 else HERE, "package/round/")
+K = 2
+W, H = 412, 892
+BG = (24, 24, 24); ON = (230, 230, 230); VAR = (190, 192, 191); OUTV = (70, 72, 72)
+TILE = (40, 41, 42); TILE_HI = (52, 54, 56); SEL = (66, 68, 70); PRI = (230, 230, 230)
+YELLOW = (255, 213, 79); GREEN = (129, 199, 132)
+FONT = "/usr/share/fonts/opentype/inter/Inter-%s.otf"
+_fc, _ic = {}, {}
+
+
+def f(size, w="Regular"):
+    if (size, w) not in _fc:
+        _fc[(size, w)] = ImageFont.truetype(FONT % w, int(size * K))
+    return _fc[(size, w)]
+
+
+def icon(img, name, x, y, size=24, color=VAR):
+    key = (name, size, color)
+    if key not in _ic:
+        svg = open(ICONS + name + ".svg").read().replace("<svg", f'<svg fill="rgb{color}"', 1)
+        _ic[key] = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=size * K,
+                                                          output_height=size * K))).convert("RGBA")
+    img.alpha_composite(_ic[key], (int(x * K), int(y * K)))
+
+
+def R(d, x, y, w, h, r, fill, outline=None):
+    d.rounded_rectangle([x * K, y * K, (x + w) * K, (y + h) * K], r * K, fill=fill, outline=outline,
+                        width=K if outline else 0)
+
+
+def T(d, x, y, s, size=16, color=ON, w="Regular", anchor="la"):
+    d.text((x * K, y * K), s, font=f(size, w), fill=color, anchor=anchor)
+
+
+def tw(s, size, w="Regular"):
+    return f(size, w).getlength(s) / K
+
+
+def tile_r(i, n):
+    """Corner radii of tile i of n, as the app's tiles: 24 dp outside, 4 dp inside."""
+    return (24 if i == 0 else 4, 24 if i == n - 1 else 4)
+
+
+def tile(d, x, y, w, h, i, n, fill=TILE):
+    top, bottom = tile_r(i, n)
+    d.rounded_rectangle([x * K, y * K, (x + w) * K, (y + h) * K], bottom * K, fill=fill)
+    d.rounded_rectangle([x * K, y * K, (x + w) * K, (y + h / 2) * K], top * K, fill=fill)
+    d.rectangle([x * K, (y + h / 3) * K, (x + w) * K, (y + h * 2 / 3) * K], fill=fill)
+
+
+def status(img, d):
+    T(d, 32, 18, "22:14", 15, ON, "Medium")
+    for i, n in enumerate(["signal_cellular_alt", "wifi", "battery_full"]):
+        if os.path.exists(ICONS + n + ".svg"):
+            icon(img, n, 330 + i * 22, 16, 18, ON)
+
+
+def top_bar(img, d, title, back=True):
+    status(img, d)
+    if back:
+        icon(img, "arrow_back", 16, 62, 24, ON)
+    T(d, 60 if back else 16, 62, title, 22, ON, "Medium")
+    icon(img, "check_circle", 324, 62, 24, ON)
+    icon(img, "undo", 368, 62, 24, ON)
+
+
+def summary(img, d, y, done=12, total=275):
+    """The collection's header card, kept short so the list starts high."""
+    R(d, 16, y, W - 32, 64, 20, TILE)
+    icon(img, "directions_car", 32, y + 18, 28, YELLOW)
+    T(d, 76, y + 13, f"{done} of {total} found", 16, ON, "SemiBold")
+    T(d, 76, y + 37, "Unique vehicles parked around Leonida", 12, VAR)
+    return y + 64
+
+
+def chip(img, d, x, y, label, count=None, sel=False, ic=None, small=False):
+    h = 30 if small else 34
+    size = 13 if small else 14
+    text = label + (f"  {count}" if count is not None else "")
+    w = tw(text, size, "Medium") + 28 + (24 if ic else 0) + (18 if sel and not ic else 0)
+    R(d, x, y, w, h, 8, SEL if sel else BG, None if sel else OUTV)
+    tx = x + 14
+    if sel and not ic:
+        icon(img, "check", x + 8, y + (h - 16) / 2, 16, ON)
+        tx += 18
+    if ic:
+        icon(img, ic, x + 10, y + (h - 18) / 2, 18, ON if sel else VAR)
+        tx += 24
+    T(d, tx, y + (h - size * 1.2) / 2, label, size, ON, "Medium")
+    if count is not None:
+        T(d, tx + tw(label + "  ", size, "Medium"), y + (h - size * 1.2) / 2, str(count), size, VAR, "Medium")
+    return x + w + 8
+
+
+def row(img, d, y, name, sub, done=False):
+    icon(img, "directions_car", 20, y + 14, 30, YELLOW)
+    T(d, 66, y + 10, name, 15, ON)
+    T(d, 66, y + 32, sub[:44] + ("…" if len(sub) > 44 else ""), 12, VAR)
+    icon(img, "check_box" if done else "check_box_outline_blank", 370, y + 16, 24, PRI if done else VAR)
+    return y + 58
+
+
+def count_header(d, y, title, done, total, small=False, x=16):
+    T(d, x, y, title, 13 if small else 14, VAR if small else ON, "Medium" if small else "SemiBold")
+    T(d, W - 16, y, f"{done} / {total}", 13, VAR, "Medium", "ra")
+    return y + (26 if small else 30)
+
+
+HELIS = [("Avalanche Supervolito", "One-off Buckingham Supervolito with a custom design", True),
+         ("Buckingham Atlantic Volatus", "One-of-a-kind Buckingham Volatus, ocean camo finish", False),
+         ("Buckingham Black Dragon Maverick", "Buckingham Maverick with a one-off livery", False),
+         ("Buckingham Dragonfly Volatus", "Unique Buckingham Volatus with a pearlescent finish", False),
+         ("Nagasaki Bogskimmer Sea Sparrow", "Nagasaki Sea Sparrow with a swamp-themed scheme", False)]
+PLANES = [("Bottcher Meteor Duster", "One-of-a-kind Bottcher Duster with a unique livery"),
+          ("Buckingham Cellerica Shamal", "Buckingham Shamal owned by Cecilia"),
+          ("Buckingham Love Fist Shamal", "Shamal covered in branding for Love Fist")]
+TYPES = [("Cars", "directions_car", 9, 189), ("Motorcycles and bicycles", "two_wheeler", 2, 53),
+         ("Boats", "directions_boat", 0, 17), ("Aircraft", "flight", 1, 15)]
+
+
+def screen_a():
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Standout vehicles")
+    y = summary(img, d, 108) + 12
+    R(d, 16, y, W - 32, 48, 24, TILE_HI)
+    icon(img, "search", 32, y + 12, 24, VAR)
+    T(d, 68, y + 14, "Search 275 vehicles", 15, VAR)
+    y += 60
+    x = 16
+    for lab, ic, cnt, sel in [("All", None, 275, False), ("Cars", "directions_car", 189, False),
+                              ("Bikes", "two_wheeler", 53, False), ("Boats", "directions_boat", 17, False),
+                              ("Aircraft", "flight", 15, True)]:
+        x = chip(img, d, x, y, lab, cnt, sel, ic)
+    y += 44
+    x = 16
+    for lab, cnt, sel in [("Both", 15, False), ("Planes", 10, False), ("Helicopters", 5, True)]:
+        x = chip(img, d, x, y, lab, cnt, sel, small=True)
+    y += 44
+    d.line([(16 * K, y * K), ((W - 16) * K, y * K)], fill=OUTV, width=K)
+    y = count_header(d, y + 12, "Helicopters", 1, 5)
+    for n, s, done in HELIS:
+        y = row(img, d, y, n, s, done)
+    T(d, W / 2, y + 14, "The chips stay at the top while you scroll", 12, VAR, anchor="ma")
+    return img
+
+
+def screen_b():
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Standout vehicles")
+    y = summary(img, d, 108) + 20
+    groups = [("Cars", "directions_car", [("Supercars", 21), ("Sports cars", 12), ("Muscle cars", 44), ("Coupes", 22),
+                                          ("Sedans", 12), ("SUVs", 18), ("Pickup trucks", 22), ("Off-road", 9),
+                                          ("Vans", 16), ("Utility and work", 13)], 189),
+              ("Motorcycles and bicycles", "two_wheeler", [("Motorcycles", 47), ("Bicycles", 6)], 53),
+              ("Boats and aircraft", None, [("Boats", 17), ("Planes", 10), ("Helicopters", 5)], 32)]
+    done_of = {"Muscle cars": 4, "Supercars": 3, "Coupes": 2, "Motorcycles": 2, "Helicopters": 1}
+    ics = {"Boats": "directions_boat", "Planes": "flight", "Helicopters": "flight", "Bicycles": "pedal_bike",
+           "Motorcycles": "two_wheeler", "Pickup trucks": "local_shipping", "Vans": "airport_shuttle"}
+    cw = (W - 32 - 6) / 2
+    for gname, gic, subs, total in groups:
+        T(d, 16, y, gname, 14, ON, "SemiBold")
+        T(d, W - 16, y, f"{sum(done_of.get(s, 0) for s, _ in subs)} / {total}", 13, VAR, "Medium", "ra")
+        y += 26
+        rows = (len(subs) + 1) // 2
+        for i, (s, n) in enumerate(subs):
+            cx = 16 + (i % 2) * (cw + 6)
+            cy = y + (i // 2) * 58
+            r = rows == 1
+            R(d, cx, cy, cw, 52, 16 if r else (16 if i // 2 in (0, rows - 1) else 6), TILE_HI if s == "Helicopters" else TILE)
+            icon(img, ics.get(s, gic or "directions_car"), cx + 12, cy + 14, 22, YELLOW)
+            T(d, cx + 42, cy + 9, s, 14, ON, "Medium")
+            T(d, cx + 42, cy + 29, f"{done_of.get(s, 0)} / {n}", 12, VAR)
+        y += rows * 58 + 14
+    T(d, W / 2, y + 2, "Tap a tile to see just those vehicles", 12, VAR, anchor="ma")
+    return img
+
+
+def screen_c():
+    img = Image.new("RGBA", (W * K, H * K), BG)
+    d = ImageDraw.Draw(img)
+    top_bar(img, d, "Standout vehicles")
+    y = summary(img, d, 108) + 16
+    n = len(TYPES)
+    for i, (name, ic, done, total) in enumerate(TYPES):
+        open_ = name == "Aircraft"
+        tile(d, 16, y, W - 32, 60, i, n, TILE_HI if open_ else TILE)
+        icon(img, ic, 32, y + 18, 24, YELLOW)
+        T(d, 70, y + 12, name, 15, ON, "Medium")
+        subs = {"Cars": "10 kinds", "Motorcycles and bicycles": "Motorcycles · Bicycles", "Boats": "",
+                "Aircraft": "Planes · Helicopters"}[name]
+        T(d, 70, y + 33, subs or "17 boats", 12, VAR)
+        T(d, W - 64, y + 20, f"{done} / {total}", 13, VAR, "Medium", "ra")
+        icon(img, "expand_less" if open_ else "expand_more", W - 56, y + 18, 24, VAR)
+        y += 62
+        if open_:
+            y += 6
+            for sname, sdone, stotal, sopen in [("Planes", 0, 10, False), ("Helicopters", 1, 5, True)]:
+                R(d, 32, y, W - 48, 44, 14, TILE)
+                T(d, 48, y + 13, sname, 14, ON, "Medium")
+                T(d, W - 64, y + 14, f"{sdone} / {stotal}", 13, VAR, "Medium", "ra")
+                icon(img, "expand_less" if sopen else "expand_more", W - 56, y + 10, 24, VAR)
+                y += 50
+                if sopen:
+                    for hn, hs, hd in HELIS:
+                        y = row(img, d, y - 2, hn, hs, hd)
+            y += 4
+    T(d, W / 2, y + 10, "Everything starts folded; open what you're after", 12, VAR, anchor="ma")
+    return img
+
+
+def main():
+    shots = [("A · Type chips", "Filter by type, then kind; search by name", screen_a()),
+             ("B · Type tiles", "A tile for each kind opens its own list", screen_b()),
+             ("C · Folded types", "Open a type, then a kind, to see its vehicles", screen_c())]
+    gap, top = 40, 110
+    out = Image.new("RGBA", ((W * 3 + gap * 4) * K, (H + top + 40) * K), (12, 12, 12))
+    d = ImageDraw.Draw(out)
+    T(d, gap, 24, "Standout vehicles: getting to a type fast", 26, ON, "SemiBold")
+    for i, (title, sub, img) in enumerate(shots):
+        x = gap + i * (W + gap)
+        T(d, x, 66, title, 18, ON, "SemiBold")
+        T(d, x + tw(title, 18, "SemiBold") + 12, 69, sub, 14, VAR)
+        mask = Image.new("L", img.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.width - 1, img.height - 1], 36 * K, fill=255)
+        out.paste(img, (x * K, top * K), mask)
+    out.convert("RGB").save(os.path.join(HERE, "standout-browse-mockups.png"), optimize=True)
+
+
+if __name__ == "__main__":
+    main()
