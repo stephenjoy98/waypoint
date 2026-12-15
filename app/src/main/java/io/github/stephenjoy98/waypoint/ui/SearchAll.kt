@@ -85,7 +85,7 @@ fun LazyListScope.searchResults(
 
 /** The search field's hint: the page and the game, or only the game (the Collections tab, the map, Settings). */
 fun searchHint(pack: MapPack, here: String?): String =
-    if (here == null) "Search all of ${pack.short}" else "Search ${here.lowercase()} and all of ${pack.short}"
+    if (here == null) "Search ${pack.region}" else "Search ${here.lowercase()} and all of ${pack.region}"
 
 /**
  * A category that matches a search: a section of the game (Vehicles), a collection (Standout vehicles), or a type or

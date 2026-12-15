@@ -13,7 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import io.github.stephenjoy98.common.theme.LocalExpressive
+import androidx.compose.ui.unit.IntOffset
+import io.github.stephenjoy98.common.theme.effectsSpring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -279,13 +282,17 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // On Collections or Settings, back goes to the map first.
     BackHandler(enabled = stack.isEmpty() && tab != Tab.MAP) { tab = Tab.MAP }
 
+    // Material 3 expressive motion: pages slide on the spatial spring (a little bounce with Material expressive) and
+    // fade on the effects spring.
+    val expressive = LocalExpressive.current
     CompositionLocalProvider(LocalSearchScopes provides searchScopes, LocalDockInset provides dockInset()) {
     AnimatedContent(
         targetState = stack.lastOrNull(),
         transitionSpec = {
             val dir = if (popping) -1 else 1
-            (slideInHorizontally(tween(300)) { dir * it / 5 } + fadeIn(tween(300)))
-                .togetherWith(slideOutHorizontally(tween(300)) { -dir * it / 5 } + fadeOut(tween(200)))
+            val slide = if (expressive) spring<IntOffset>(dampingRatio = 0.8f, stiffness = 380f) else spring(stiffness = 600f)
+            (slideInHorizontally(slide) { dir * it / 5 } + fadeIn(effectsSpring()))
+                .togetherWith(slideOutHorizontally(slide) { -dir * it / 5 } + fadeOut(effectsSpring()))
         },
         label = "pages",
     ) { page ->
@@ -415,8 +422,18 @@ private fun Tabs(
     collections: @Composable () -> Unit,
     settings: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        when (tab) {
+    // Switching tabs: the new one fades in and grows a touch (Material 3 expressive's fade through).
+    val expressive = LocalExpressive.current
+    AnimatedContent(
+        targetState = tab,
+        transitionSpec = {
+            val grow = if (expressive) spring<Float>(dampingRatio = 0.8f, stiffness = 380f) else spring(stiffness = 600f)
+            (fadeIn(effectsSpring()) + androidx.compose.animation.scaleIn(grow, initialScale = 0.96f)).togetherWith(fadeOut(effectsSpring()))
+        },
+        modifier = Modifier.fillMaxSize(),
+        label = "tabs",
+    ) { t ->
+        when (t) {
             Tab.MAP -> map()
             Tab.COLLECTIONS -> collections()
             Tab.SETTINGS -> settings()

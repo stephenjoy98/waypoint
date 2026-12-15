@@ -4,6 +4,20 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] - 2026-12-15
+
+### Changed
+
+- **One set of colours everywhere**: the Collections cards, the map's chips, buttons and progress pill now use the
+  same colour as the Settings tiles. The dock and its search button are a step lighter than the cards, for less
+  contrast.
+- The search says "Search Leonida" (the game's region) everywhere, not "Search all of GTA VI".
+- **Connected button groups**: Theme (Light · Dark · System) and the backup frequency are Material 3 expressive
+  button groups: separate buttons, the chosen one filled and fully round.
+- **Material 3 expressive motion**: pages, tabs, the search card, the dock and the button groups move on springs
+  (with a little bounce when Material expressive is on), and colours fade without one.
+- **Firmer vibration**: every kind of haptic is a step stronger.
+
 ## [1.10.1] - 2026-12-15
 
 ### Changed

@@ -306,6 +306,8 @@ adb shell input text "volatus"
 sleep 2
 shot 11e-standout-search 2
 tap desc "Close search"
+# Let the card and the keyboard finish closing, or Back lands on them instead of the page.
+sleep 2
 back
 tap_scrolling text "Landmarks"
 shot 12-collection-landmarks 3

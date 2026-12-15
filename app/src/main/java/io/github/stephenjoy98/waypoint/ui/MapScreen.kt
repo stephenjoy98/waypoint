@@ -481,14 +481,14 @@ fun MapScreen(
                 }
                 SmallFloatingActionButton(
                     onClick = { haptic(Haptic.SELECT); Prefs.setLayer(pack.id, next.id) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.size(56.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) { MaterialIcon(icon, "Show the ${next.name.lowercase()} map") }
             }
             SmallFloatingActionButton(
                 onClick = tapped(onClick = onFilters),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.size(56.dp),
                 shape = RoundedCornerShape(16.dp),
             ) { MaterialIcon(R.drawable.ic_layers, "What the map shows") }
@@ -505,7 +505,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
         )
         // The game, to change it: the search is the dock's search button, which says "Search Leonida" here.
@@ -534,7 +534,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
 
 @Composable
 private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp, modifier = modifier) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp, modifier = modifier) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).width(180.dp)) {
             Text("%,d of %,d found".format(done, total), style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
@@ -551,7 +551,7 @@ private fun ProgressPill(done: Int, total: Int, modifier: Modifier) {
 /** Zoom in above zoom out, in one pill, as in Location Ticker (heat-map). */
 @Composable
 private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) {
         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(onClick = tapped(onClick = onZoomIn), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_add, "Zoom in") }
             HorizontalDivider(Modifier.width(28.dp), color = MaterialTheme.colorScheme.outlineVariant)

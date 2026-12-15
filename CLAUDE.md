@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.10.1**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.11.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -125,6 +125,16 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   (`FloatingDock`, `SearchPanel`, `SearchScopeEffect`, `LocalDockInset`); Page.Search and the bottom search bars
   are gone. Confetti: each celebration is its own touch-through window added to the activity (above an open sheet),
   fresh Konfetti every time.
+- **1.11.0 (user, 2026-12-15, screenshots):** cards and map controls use `surfaceContainer` like Settings' tiles
+  (never `surfaceContainerHigh` for cards); dock `surfaceContainerHigh` (lighter, less contrast); hints say the region
+  ("Search Leonida"); single choices are app-common's `ConnectedButtonGroup` (M3 expressive connected button group,
+  not segmented buttons); motion is M3 expressive springs: app-common's `spatialSpring()` / `fastSpatialSpring()` /
+  `effectsSpring()` (no tweens); haptic strengths raised a step in app-common. Next (user): the same motion in every
+  app, after Waypoint.
+- **Rule (user, 2026-12-15): "All UI, UX and animations follow M3 Expressive"**, in every app. Springs from
+  app-common (no `tween`), connected button groups for single choices, rounded/morphing shapes, the shared tile and
+  card colours, expressive type. material3 1.4.0 has no public expressive components (ButtonGroup, LoadingIndicator,
+  FloatingToolbar…): build them in app-common on the M3 expressive specs until a stable release has them.
 - **1.10.0 (user, 2026-12-15, screenshot):** search button shadow like the dock's (no `clip` on its Surface: it cut
   the shadow off; `Surface(onClick)`); no search bar at the top of the map, the dock's search says "Search Leonida"
   there (`SearchScope.hint`), game switcher as the first map chip; dock a step darker than the cards

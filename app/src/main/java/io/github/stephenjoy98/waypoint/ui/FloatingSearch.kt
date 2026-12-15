@@ -3,7 +3,14 @@ package io.github.stephenjoy98.waypoint.ui
 import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.unit.IntOffset
+import io.github.stephenjoy98.common.theme.LocalExpressive
+import io.github.stephenjoy98.common.theme.effectsSpring
+import io.github.stephenjoy98.common.theme.fastSpatialSpring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -101,13 +108,13 @@ fun SearchScopeEffect(name: String?, items: List<Item>, hint: String? = null) {
 }
 
 /**
- * The dock's colour: a step darker than the cards it floats over (they're surfaceContainerHigh), so it stands out from
- * them; in a light theme a step darker than the page.
+ * The dock's colour: a step lighter than the cards it floats over (they're surfaceContainer, as Settings' tiles), so
+ * it stands out from them without the contrast of black; in a light theme a step darker than the page.
  */
 @Composable
 private fun dockColor(): Color {
     val c = MaterialTheme.colorScheme
-    return if (c.background.luminance() < 0.5f) c.surfaceContainerLowest else c.surfaceContainerHighest
+    return if (c.background.luminance() < 0.5f) c.surfaceContainerHigh else c.surfaceContainerHighest
 }
 
 /**
@@ -130,15 +137,21 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (t in Tab.entries) {
                     val selected = t == tab
+                    // The chosen tab's pill fades in and its icon pops (Material 3 expressive springs).
+                    val pill by animateColorAsState(
+                        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0f),
+                        effectsSpring(), label = "pill",
+                    )
+                    val pop by animateFloatAsState(if (selected) 1.1f else 1f, fastSpatialSpring(), label = "pop")
                     Box(
                         Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(24.dp))
-                            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                            .background(pill)
                             .clickable { haptic(if (selected) Haptic.TAP else Haptic.SELECT); onTab(t) }
                             .semantics { contentDescription = t.label },
                         contentAlignment = Alignment.Center,
                     ) {
                         MaterialIcon(
-                            t.icon, null,
+                            t.icon, null, Modifier.scale(pop),
                             tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -171,7 +184,12 @@ fun SearchPanel(
     // Closing takes the keyboard with it, so the next Back acts on the page.
     val close = { keyboard?.hide(); onClose() }
     BackHandler(enabled = visible) { close() }
-    AnimatedVisibility(visible, enter = fadeIn(tween(150)), exit = fadeOut(tween(150))) {
+    // Material 3 expressive motion: the scrim fades on the effects spring, the card grows in on the spatial spring.
+    val expressive = LocalExpressive.current
+    val grow = if (expressive) spring<Float>(dampingRatio = 0.8f, stiffness = 380f) else spring(stiffness = 600f)
+    val drop = if (expressive) spring<IntOffset>(dampingRatio = 0.8f, stiffness = 380f) else spring(stiffness = 600f)
+    val quick = spring<Float>(stiffness = 3800f)
+    AnimatedVisibility(visible, enter = fadeIn(effectsSpring()), exit = fadeOut(effectsSpring())) {
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close),
@@ -179,8 +197,8 @@ fun SearchPanel(
     }
     AnimatedVisibility(
         visible,
-        enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.96f) + slideInVertically(tween(180)) { -it / 12 },
-        exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.96f) + slideOutVertically(tween(120)) { -it / 12 },
+        enter = fadeIn(effectsSpring()) + scaleIn(grow, initialScale = 0.92f) + slideInVertically(drop) { -it / 12 },
+        exit = fadeOut(quick) + scaleOut(quick, targetScale = 0.96f),
     ) {
         SearchCard(pack, scope, close, onShow) { keyboard?.hide(); onCategory(it) }
     }
