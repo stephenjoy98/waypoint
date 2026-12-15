@@ -10,7 +10,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -119,14 +118,13 @@ private fun dockColor(): Color {
 fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
     val haptic = rememberHaptic()
     val container = dockColor()
-    val edge = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     Row(
         modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = DOCK_GAP),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            shape = RoundedCornerShape(32.dp), color = container, shadowElevation = 8.dp, border = edge,
+            shape = RoundedCornerShape(32.dp), color = container, shadowElevation = 8.dp,
             modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).height(DOCK_HEIGHT),
         ) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,7 +148,7 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
         // The shadow is the Surface's own: clipping the Surface (as a clickable modifier would need) cuts it off.
         Surface(
             onClick = tapped(onClick = onSearch),
-            shape = CircleShape, color = container, shadowElevation = 8.dp, border = edge,
+            shape = CircleShape, color = container, shadowElevation = 8.dp,
             modifier = Modifier.size(DOCK_HEIGHT).semantics { contentDescription = "Search" },
         ) {
             Box(contentAlignment = Alignment.Center) { MaterialIcon(R.drawable.ic_search, null) }

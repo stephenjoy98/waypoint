@@ -4,6 +4,12 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.10.1] - 2026-12-15
+
+### Changed
+
+- The dock and its search button have no outline any more: the darker colour and the shadow set them apart.
+
 ## [1.10.0] - 2026-12-15
 
 ### Added
