@@ -88,6 +88,7 @@ fun nextNearby(pack: MapPack, item: Item, collected: Set<String>): Item? {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -> Unit) {
+    val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val col = pack.collection(item.collectionId) ?: return
@@ -115,12 +116,12 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
             if (item.hasChecklist) Checklist(pack, item, collected)
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (done) {
-                    OutlinedButton(onClick = { Progress.setAll(pack.id, item.keys, false) }) {
+                    OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
                         Text(if (item.hasChecklist) "All done" else "Found", Modifier.padding(start = 8.dp))
                     }
                 } else {
-                    Button(onClick = { Progress.setAll(pack.id, item.keys, true) }) {
+                    Button(onClick = { mark(pack, item.keys, true, item.collectionId, haptic) }) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
                         Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
                     }
@@ -160,6 +161,7 @@ fun ItemSheet(pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -
 @Composable
 fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -177,7 +179,7 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
                 Surface(
                     shape = tileShape(i, packs.size),
                     color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(tileShape(i, packs.size)).clickable { onPick(p.id) },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(tileShape(i, packs.size)).clickable { if (p.id != current) haptic(Haptic.CONFIRM); onPick(p.id) },
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         GameLogo(p)
@@ -247,6 +249,7 @@ fun tileShape(index: Int, count: Int): RoundedCornerShape =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
+    val haptic = rememberHaptic()
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
     val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
     val marks by Progress.marks.collectAsStateWithLifecycle()
@@ -256,19 +259,19 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
             item {
                 Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("On the map", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, true) } }) { Text("All") }
-                    TextButton(onClick = { pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, false) } }) { Text("None") }
+                    TextButton(onClick = { haptic(Haptic.ON); pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, true) } }) { Text("All") }
+                    TextButton(onClick = { haptic(Haptic.OFF); pack.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, false) } }) { Text("None") }
                 }
             }
             item {
-                Row(Modifier.fillMaxWidth().clickable { Prefs.setShowCollected(!showCollected) }.padding(horizontal = 24.dp, vertical = 8.dp),
+                Row(Modifier.fillMaxWidth().clickable { haptic.switch(Prefs::setShowCollected)(!showCollected) }.padding(horizontal = 24.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     MaterialIcon(if (showCollected) R.drawable.ic_visibility else R.drawable.ic_visibility_off, null)
                     Column(Modifier.weight(1f).padding(start = 16.dp)) {
                         Text("Show found items", style = MaterialTheme.typography.bodyLarge)
                         Text("Greyed out, with a tick", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = showCollected, onCheckedChange = Prefs::setShowCollected)
+                    Switch(checked = showCollected, onCheckedChange = haptic.switch(Prefs::setShowCollected))
                 }
             }
             for (section in pack.sections) {
@@ -276,7 +279,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                 items(section.collections, key = { it.id }) { col ->
                     val on = Prefs.isVisible(hidden, pack.id, col.id, col.visibleByDefault)
                     Row(
-                        Modifier.fillMaxWidth().clickable { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, !on) }
+                        Modifier.fillMaxWidth().clickable { haptic.switch { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) }(!on) }
                             .padding(horizontal = 24.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -286,7 +289,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                             Text("${col.found(collected)} of ${col.total} found",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = on, onCheckedChange = { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) })
+                        Switch(checked = on, onCheckedChange = haptic.switch { Prefs.setVisible(pack.id, col.id, col.visibleByDefault, it) })
                     }
                 }
             }
@@ -380,6 +383,7 @@ fun ItemRow(
     subtitle: String? = null,
     onClick: () -> Unit,
 ) {
+    val haptic = rememberHaptic()
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -394,7 +398,7 @@ fun ItemRow(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        androidx.compose.material3.Checkbox(checked = done, onCheckedChange = { Progress.setAll(pack.id, item.keys, it) })
+        androidx.compose.material3.Checkbox(checked = done, onCheckedChange = { mark(pack, item.keys, it, item.collectionId, haptic) })
     }
 }
 
@@ -404,6 +408,7 @@ fun ItemRow(
  */
 @Composable
 private fun Checklist(pack: MapPack, item: Item, collected: Set<String>) {
+    val haptic = rememberHaptic()
     Column(Modifier.padding(top = 12.dp)) {
         Text(
             "${item.found(collected)} of ${item.keys.size} done",
@@ -417,10 +422,10 @@ private fun Checklist(pack: MapPack, item: Item, collected: Set<String>) {
             g.entries.filter { seen.add(it.key) }.forEach { c ->
                 val on = c.key in collected
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Progress.set(pack.id, c.key, !on) },
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { mark(pack, listOf(c.key), !on, item.collectionId, haptic) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { Progress.set(pack.id, c.key, it) })
+                    androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { mark(pack, listOf(c.key), it, item.collectionId, haptic) })
                     Text(c.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 }
             }

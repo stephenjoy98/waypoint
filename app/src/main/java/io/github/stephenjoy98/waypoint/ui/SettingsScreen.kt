@@ -52,6 +52,9 @@ fun SettingsScreen(open: (Page) -> Unit) {
     val dynamic by Prefs.dynamicColor.collectAsStateWithLifecycle()
     val expressive by Prefs.expressive.collectAsStateWithLifecycle()
     val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
+    val haptics by Prefs.haptics.collectAsStateWithLifecycle()
+    val hapticsTried by Prefs.hapticsTried.collectAsStateWithLifecycle()
+    val haptic = rememberHaptic()
     val packId by Prefs.pack.collectAsStateWithLifecycle()
     val user by Account.user.collectAsStateWithLifecycle()
     val last by Prefs.lastBackup.collectAsStateWithLifecycle()
@@ -90,7 +93,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                 tile {
                     Column {
                         SettingRow(R.drawable.ic_dark_mode, "Theme")
-                        ThemeChoice(theme, Prefs::setTheme)
+                        ThemeChoice(theme) { haptic(Haptic.SELECT); Prefs.setTheme(it) }
                     }
                 }
                 tile {
@@ -99,13 +102,23 @@ fun SettingsScreen(open: (Page) -> Unit) {
                         if (dynamicColorSupported) "Match your phone's colours" else "Needs Android 12 or later",
                         checked = dynamic && dynamicColorSupported,
                         enabled = dynamicColorSupported,
-                        onChecked = Prefs::setDynamicColor,
+                        onChecked = haptic.switch(Prefs::setDynamicColor),
                     )
                 }
                 tile {
                     SettingRow(
                         R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes, bolder type and springier motion",
-                        checked = expressive, onChecked = Prefs::setExpressive,
+                        checked = expressive, onChecked = haptic.switch(Prefs::setExpressive),
+                    )
+                }
+            }
+            SettingsGroup("Feel") {
+                tile(highlight = !hapticsTried) {
+                    SettingRow(
+                        R.drawable.ic_touch_app, "Vibration", "A little buzz when you tick things off, tap a pin or switch a setting",
+                        checked = haptics, new = !hapticsTried,
+                        // Buzz after switching on, so the buzz itself shows it works; nothing after switching off.
+                        onChecked = { Prefs.setHaptics(it); if (it) haptic(Haptic.ON) },
                     )
                 }
             }
@@ -113,7 +126,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                 tile {
                     SettingRow(
                         R.drawable.ic_visibility, "Show found items", "Greyed out with a tick, instead of hidden",
-                        checked = showCollected, onChecked = Prefs::setShowCollected,
+                        checked = showCollected, onChecked = haptic.switch(Prefs::setShowCollected),
                     )
                 }
             }
@@ -164,7 +177,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
             title = "Start ${pack.short} again?",
             text = { Text("Everything you've ticked off in ${pack.name} is un-ticked, on this phone and, at the next backup, in your backup.") },
             confirm = {
-                TextButton(onClick = { Progress.reset(pack.id); confirmReset = false; SyncWorker.runNow(context, changed = true) }) {
+                TextButton(onClick = { haptic(Haptic.REJECT); Progress.reset(pack.id); confirmReset = false; SyncWorker.runNow(context, changed = true) }) {
                     Text("Start again")
                 }
             },
@@ -193,6 +206,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                         Progress.setAll(p, m.keys, true)
                         n += Progress.collected(Progress.marks.value, p).size - before
                     }
+                    haptic(Haptic.CONFIRM)
                     scope.launch { snackbar.showSnackbar(if (n == 1) "Ticked off 1 item" else "Ticked off $n items") }
                 }) { Text("Import") }
             },

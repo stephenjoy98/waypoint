@@ -40,6 +40,8 @@ The episodes are games of their own here, each with its own progress, as each ha
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
 - **Offline:** maps and pictures you've looked at stay on the phone (up to 512 MB of map, 300 MB of pictures).
+- **Vibration:** a buzz as you tick things off (a stronger one for the last of a collection), tap pins, switch
+  settings and back up; off in Settings, and it follows your phone's touch feedback setting.
 - Light and dark themes, colours from your wallpaper, Material expressive; updates itself from this repo's releases.
 
 ## Privacy

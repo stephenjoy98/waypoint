@@ -4,6 +4,15 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-15
+
+### Added
+
+- **Vibration**: a little buzz as you act. Ticking something off and un-ticking it feel different, and finding the
+  last one of a collection gives a stronger one. Tapping a pin, picking a chip or a map layer, switching a setting,
+  ticking or un-ticking a whole list, changing game, a backup or restore that went through or failed all buzz too.
+  Settings → Feel → Vibration turns it off; it also follows your phone's own touch feedback setting.
+
 ## [1.6.0] - 2026-12-15
 
 ### Added

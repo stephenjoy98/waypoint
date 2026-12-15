@@ -14,6 +14,7 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
 ├── update/              Self-update from GitHub releases
 └── ui/                  MainActivity (tabs + pages), MapScreen, CollectionsScreen, Sheets (item, game picker,
                          filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
+                         Haptics.kt (the buzz for each action, and mark(): tick with a buzz)
                          Theme.kt feeds the prefs to app-common's AppTheme
 app/src/main/assets/packs/<id>/pack.json   one per game, written by tools/build_packs.py
 app/src/main/assets/packs/<id>/logo.png    the game's logo for the game picker, made by tools/make_game_logos.py
@@ -76,6 +77,12 @@ pin layer. Tiles go through MapLibre's ambient cache (512 MB), item pictures thr
 (Collection, Search, Backup, About, Changelog, Features, Updates) in `rememberSaveable`. `open(page)` pushes, back
 pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and sets a `Focus` that flies there and
 opens the item's sheet.
+
+`ui/Haptics.kt` maps the app's actions (`Haptic.ON`, `OFF`, `DONE`, `CONFIRM`, `REJECT`, `TAP`, `SELECT`) to Android's
+`HapticFeedbackConstants`, newer ones (Android 11's confirm and reject, Android 14's toggles) falling back on older
+phones. `View.haptic()` skips everything when `Prefs.haptics` is off, and `performHapticFeedback` itself follows the
+phone's touch feedback setting. Ticking goes through `mark()`, which buzzes `DONE` when it finds a collection's last
+one. Switches use `haptic.switch(onChange)`.
 
 ## Shared code (app-common)
 

@@ -83,6 +83,7 @@ private val FEATURES = listOf(
     R.drawable.ic_backup to "Backs up your progress to your Google account, automatically or by hand, and keeps phones signed in to it in step",
     R.drawable.ic_file_download to "Saves your progress to a file and imports it again, or imports GTAVIMap's own export",
     R.drawable.ic_wifi to "Maps and pictures you've looked at stay on your phone, so they open without a connection",
+    R.drawable.ic_touch_app to "A buzz as you tick things off, a stronger one for the last of a collection; off in Settings",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
     R.drawable.ic_open_in_new to "Lists my other apps: open the ones you have, read about and install the others",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",

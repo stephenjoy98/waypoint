@@ -151,6 +151,7 @@ private fun Card(content: @Composable () -> Unit) {
 @Composable
 private fun BackupCard(snackbar: SnackbarHostState) {
     val context = LocalContext.current
+    val haptic = rememberHaptic()
     val scope = rememberCoroutineScope()
     val last by Prefs.lastBackup.collectAsStateWithLifecycle()
     val count by Prefs.backupCount.collectAsStateWithLifecycle()
@@ -174,6 +175,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
                 scope.launch {
                     runCatching { Backup.backUp() }
                         .onSuccess {
+                            haptic(Haptic.CONFIRM)
                             snackbar.showSnackbar(
                                 when {
                                     it.nothing -> "Already up to date"
@@ -182,7 +184,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
                                 },
                             )
                         }
-                        .onFailure { snackbar.showSnackbar("Backup failed: ${it.message}") }
+                        .onFailure { haptic(Haptic.REJECT); snackbar.showSnackbar("Backup failed: ${it.message}") }
                     busy = null
                 }
             }) { Text("Back up now") }
@@ -241,8 +243,8 @@ private fun BackupCard(snackbar: SnackbarHostState) {
                     busy = "Restoring…"
                     scope.launch {
                         runCatching { Backup.restore(p) }
-                            .onSuccess { snackbar.showSnackbar(if (it == 1) "Restored 1 item" else "Restored $it items") }
-                            .onFailure { snackbar.showSnackbar("Restore failed: ${it.message}") }
+                            .onSuccess { haptic(Haptic.CONFIRM); snackbar.showSnackbar(if (it == 1) "Restored 1 item" else "Restored $it items") }
+                            .onFailure { haptic(Haptic.REJECT); snackbar.showSnackbar("Restore failed: ${it.message}") }
                         busy = null
                     }
                 }) { Text("Restore") }
@@ -254,13 +256,14 @@ private fun BackupCard(snackbar: SnackbarHostState) {
 
 @Composable
 private fun ToggleRow(title: String, subtitle: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val haptic = rememberHaptic()
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked && enabled, onCheckedChange = onChange, enabled = enabled)
+        Switch(checked = checked && enabled, onCheckedChange = haptic.switch(onChange), enabled = enabled)
     }
 }
 

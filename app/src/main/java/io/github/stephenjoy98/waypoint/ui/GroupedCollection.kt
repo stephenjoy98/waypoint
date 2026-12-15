@@ -81,6 +81,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
     var kindName by rememberSaveable(col.id) { mutableStateOf<String?>(null) }
     var query by rememberSaveable(col.id) { mutableStateOf("") }
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
+    val haptic = rememberHaptic()
     val type = col.groups.firstOrNull { it.name == typeName }
     val kind = type?.subgroups?.firstOrNull { it.name == kindName }
 
@@ -137,7 +138,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
-                        if (type.subgroups.isNotEmpty()) KindChips(type, kind, collected) { kindName = it?.name }
+                        if (type.subgroups.isNotEmpty()) KindChips(type, kind, collected) { haptic(Haptic.SELECT); kindName = it?.name }
                         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                 }
@@ -186,7 +187,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
                 )
             },
             confirm = {
-                TextButton(onClick = { Progress.setAll(pack.id, shownKeys, tick); confirmAll = null }) {
+                TextButton(onClick = { haptic(if (tick) Haptic.CONFIRM else Haptic.REJECT); Progress.setAll(pack.id, shownKeys, tick); confirmAll = null }) {
                     Text(if (tick) "Tick all" else "Un-tick all")
                 }
             },

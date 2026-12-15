@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.6.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.7.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -103,3 +103,8 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - `docs/design/waypoint-1.0-mockup.png` (drawn by `docs/design/mock.py`): Map, Collections, Item sheet, Game picker,
   About. The user went ahead with it (2026-12-13) and asked for the disclaimer to go; the built About page has the
   shared parts (features, links, Maps and data credits, libraries, apps list, MadeWith).
+- **Haptics (user, 2026-12-15: "Add haptic feedbacks to actions"), 1.7.0:** `ui/Haptics.kt`. Every action that
+  changes something buzzes: tick/un-tick feel different (`ON`/`OFF`), the last of a collection `DONE`, tick-all,
+  backups, restores and a new game `CONFIRM`, un-tick-all, start again and failures `REJECT`, pin taps `TAP`, chips,
+  layers and the theme `SELECT`. Tick through `mark()`, wrap switches in `haptic.switch(...)`. Plain navigation
+  (opening a page, back) doesn't buzz. Settings → Feel → Vibration (on by default, NEW until switched once).
