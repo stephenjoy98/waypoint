@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.shadow
 import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.TransformOrigin
@@ -117,6 +119,13 @@ fun SearchScopeEffect(name: String?, items: List<Item>, hint: String? = null) {
  * it stands out from them without the contrast of black; in a light theme a step darker than the page. Everything
  * floating on the map uses it too (cards, chips, buttons), with the dock's selected colour, secondaryContainer.
  */
+/**
+ * The shadow under everything floating on the map (dock, cards, buttons, chips): a soft wide one and a tighter one
+ * under it, darker and larger than a single Surface elevation gives.
+ */
+fun Modifier.floatShadow(shape: Shape, elevation: Dp = 12.dp): Modifier =
+    shadow(elevation, shape, clip = false).shadow(elevation / 3, shape, clip = false)
+
 @Composable
 fun dockColor(): Color {
     val c = MaterialTheme.colorScheme
@@ -137,8 +146,9 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            shape = RoundedCornerShape(32.dp), color = container, shadowElevation = 8.dp,
-            modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).height(DOCK_HEIGHT),
+            shape = RoundedCornerShape(32.dp), color = container,
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).height(DOCK_HEIGHT)
+                .floatShadow(RoundedCornerShape(32.dp)),
         ) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (t in Tab.entries) {
@@ -164,11 +174,11 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
                 }
             }
         }
-        // The shadow is the Surface's own: clipping the Surface (as a clickable modifier would need) cuts it off.
+        // The shadow sits outside the Surface's own clip, so it isn't cut off.
         Surface(
             onClick = tapped(onClick = onSearch),
-            shape = CircleShape, color = container, shadowElevation = 8.dp,
-            modifier = Modifier.size(DOCK_HEIGHT).semantics { contentDescription = "Search" },
+            shape = CircleShape, color = container,
+            modifier = Modifier.size(DOCK_HEIGHT).floatShadow(CircleShape).semantics { contentDescription = "Search" },
         ) {
             Box(contentAlignment = Alignment.Center) { MaterialIcon(R.drawable.ic_search, null) }
         }

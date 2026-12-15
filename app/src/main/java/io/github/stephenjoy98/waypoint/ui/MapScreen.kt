@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import androidx.compose.material3.FloatingActionButtonDefaults
 import io.github.stephenjoy98.common.haptics.*
 import android.annotation.SuppressLint
 import android.content.Context
@@ -489,15 +490,15 @@ fun MapScreen(
                 SmallFloatingActionButton(
                     onClick = { haptic(Haptic.SELECT); Prefs.setLayer(pack.id, next.id) },
                     containerColor = dockColor(),
-                    modifier = Modifier.size(56.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.size(56.dp).floatShadow(RoundedCornerShape(16.dp)),
+                    shape = RoundedCornerShape(16.dp), elevation = noFabShadow(),
                 ) { MaterialIcon(icon, "Show the ${next.name.lowercase()} map") }
             }
             SmallFloatingActionButton(
                 onClick = tapped(onClick = onFilters),
                 containerColor = dockColor(),
-                modifier = Modifier.size(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.size(56.dp).floatShadow(RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp), elevation = noFabShadow(),
             ) { MaterialIcon(R.drawable.ic_layers, "What the map shows") }
         }
     }
@@ -517,9 +518,10 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         )
         // Like the dock: no outline, and lifted off the map.
         val border = FilterChipDefaults.filterChipBorder(enabled = true, selected = false, borderColor = Color.Transparent)
-        val elevation = FilterChipDefaults.filterChipElevation(elevation = 3.dp)
+        val elevation = FilterChipDefaults.filterChipElevation(elevation = 0.dp)
+        val chipShadow = Modifier.floatShadow(FilterChipDefaults.shape, 6.dp)
         FilterChip(
-            selected = true, onClick = tapped(onClick = onFilters), colors = colors, border = null, elevation = elevation,
+            selected = true, onClick = tapped(onClick = onFilters), colors = colors, border = null, elevation = elevation, modifier = chipShadow,
             label = { Text(if (shown == pack.collections.size) "Showing all" else "Showing $shown of ${pack.collections.size}") },
             leadingIcon = { MaterialIcon(R.drawable.ic_tune, null, Modifier.size(18.dp)) },
         )
@@ -527,7 +529,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         for (section in pack.sections) {
             val on = section.collections.all { visible(it.id) }
             FilterChip(
-                selected = on, colors = colors, border = if (on) null else border, elevation = elevation,
+                selected = on, colors = colors, border = if (on) null else border, elevation = elevation, modifier = chipShadow,
                 onClick = { haptic(if (on) Haptic.OFF else Haptic.ON); section.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, !on) } },
                 label = { Text(section.name) },
             )
@@ -540,7 +542,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
 private fun GameCard(pack: MapPack, onPickGame: () -> Unit, modifier: Modifier) {
     Surface(
         onClick = tapped(onClick = onPickGame), shape = RoundedCornerShape(16.dp),
-        color = dockColor(), shadowElevation = 3.dp, modifier = modifier,
+        color = dockColor(), modifier = modifier.floatShadow(RoundedCornerShape(16.dp)),
     ) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             MaterialIcon(R.drawable.ic_sports_esports, null, Modifier.size(20.dp))
@@ -556,7 +558,7 @@ private fun GameCard(pack: MapPack, onPickGame: () -> Unit, modifier: Modifier) 
 /** Found of every collectible in the game, with a bar. */
 @Composable
 private fun ProgressCard(done: Int, total: Int, modifier: Modifier) {
-    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = modifier) {
+    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), modifier = modifier.floatShadow(RoundedCornerShape(16.dp))) {
         Column(Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
             Text("%,d of %,d found".format(done, total), style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
@@ -573,7 +575,7 @@ private fun ProgressCard(done: Int, total: Int, modifier: Modifier) {
 /** Zoom in above zoom out, in one pill, as in Location Ticker (heat-map). */
 @Composable
 private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), modifier = Modifier.floatShadow(RoundedCornerShape(16.dp))) {
         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(onClick = tapped(onClick = onZoomIn), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_add, "Zoom in") }
             HorizontalDivider(Modifier.width(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -584,3 +586,7 @@ private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
 
 /** A colour from a pack (ARGB int) for Compose. */
 fun packColor(argb: Int) = Color(argb)
+
+/** No elevation of the button's own: [floatShadow] draws its shadow. */
+@Composable
+private fun noFabShadow() = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
