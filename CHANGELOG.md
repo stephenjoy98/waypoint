@@ -4,6 +4,14 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.13.0] - 2026-12-15
+
+### Changed
+
+- The map's top row holds two cards the same height: the game, to change it, and your progress (found of every
+  collectible in the game, with a bar), 40 / 60 across. The filter chips sit below them, and the bottom-left corner
+  of the map is clear.
+
 ## [1.12.1] - 2026-12-15
 
 ### Changed
