@@ -16,7 +16,7 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
                          filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
                          Haptics.kt (a vibration pattern for each action; mark()/tickAll() tick with one),
                          Celebration.kt (confetti and toast when a category is finished),
-                         SearchAll.kt (the bottom search bar of every Collections page: the page, then the game)
+                         SearchAll.kt (search: the page, then the game), FloatingSearch.kt (floating dock, search card)
                          Theme.kt feeds the prefs to app-common's AppTheme
 app/src/main/assets/packs/<id>/pack.json   one per game, written by tools/build_packs.py
 app/src/main/assets/packs/<id>/logo.png    the game's logo for the game picker, made by tools/make_game_logos.py
@@ -40,7 +40,7 @@ A pack is `assets/packs/<id>/pack.json`:
   `desc`, shown on its page) → `items`
   `[key, x, y, title, description, picture, checks?, group?]` (`checks` may be null when there is a `group`:
   `["Cars", "Muscle cars"]`, its type and sub-type; `Collection.groups` holds them, and a collection that has them is
-  shown by `GroupedCollectionScreen`: tiles per kind, a page per type with its kinds as chips, a bottom search bar) (picture: a path under the pack's `pictureBase`, or a full `https://` URL, as GTABase's); `anchor: "bottom"` when the blip is a pin whose point is its
+  shown by `GroupedCollectionScreen`: tiles per kind, a page per type with its kinds as chips) (picture: a path under the pack's `pictureBase`, or a full `https://` URL, as GTABase's); `anchor: "bottom"` when the blip is a pin whose point is its
   tip (GTAIVMap's). Item keys are unique in a pack. Progress remembers an item's own key, or, when it has `checks`
   (`[[heading or null, [[key, label], …]], …]`: a contact's missions, a friend's activities), the keys of its
   checklist; those can be shared between items (one friend at several diners) and every count takes each key once
@@ -76,15 +76,20 @@ pin layer. Tiles go through MapLibre's ambient cache (512 MB), item pictures thr
 ## Pages
 
 `ui/MainActivity.kt` shows the Map, Collections and Settings tabs, and keeps a stack of `Page` keys above them
-(Collection, Search, Backup, About, Changelog, Features, Updates) in `rememberSaveable`. `open(page)` pushes, back
+(Collection, Backup, About, Changelog, Features, Updates) in `rememberSaveable`. `open(page)` pushes, back
 pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and sets a `Focus` that flies there and
 opens the item's sheet. It also remembers where it came from (`returnTo`: the tab and its pages, whose saved state
 is kept): Back on the item sheet (`SheetBackHandler`, added to the sheet dialog's own back dispatcher, so a swipe down
 or a tap outside still just closes it) or on the map goes back there. Changing tab forgets it.
 
 `ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
-names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game. `BottomSearch` is
-the bar every Collections page has at the bottom (`Scaffold` bottom bar, above the keyboard).
+names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game.
+
+`ui/FloatingSearch.kt`: `FloatingDock` (the tabs in a floating pill and a round search button, drawn by `App` over
+the tabs and collection pages; pages leave `LocalDockInset` free at the bottom so their last rows scroll clear of
+it) and `SearchPanel` (search in a floating card at the top over the current screen, keyboard up, results under the
+field, the card only as tall as its results). Each page says what it holds with `SearchScopeEffect(name, items)`
+(a list in `LocalSearchScopes`, newest last); the card searches the last one first, then the whole game.
 
 The vibrations come from app-common's haptics engine (`io.github.stephenjoy98.common.haptics`): a `Haptic` kind per
 kind of action (TAP, SELECT, ON, OFF, LONG_PRESS, CONFIRM, WARNING, REJECT, DONE), each with its own pattern played by

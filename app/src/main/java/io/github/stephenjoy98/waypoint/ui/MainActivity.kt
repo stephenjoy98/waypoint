@@ -9,6 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -61,7 +63,6 @@ import kotlinx.coroutines.launch
 /** The pages above the three tabs. */
 sealed interface Page {
     data class Collection(val packId: String, val id: String) : Page
-    data object Search : Page
     data object Backup : Page
     data object About : Page
     data object Changelog : Page
@@ -70,7 +71,6 @@ sealed interface Page {
 
     fun key(): String = when (this) {
         is Collection -> "collection:$packId:$id"
-        Search -> "search"
         Backup -> "backup"
         About -> "about"
         Changelog -> "changelog"
@@ -82,7 +82,6 @@ sealed interface Page {
         fun fromKey(key: String): Page? = when {
             key.startsWith("collection:") -> key.removePrefix("collection:").split(":", limit = 2)
                 .takeIf { it.size == 2 }?.let { Collection(it[0], it[1]) }
-            key == "search" -> Search
             key == "backup" -> Backup
             key == "about" -> About
             key == "changelog" -> Changelog
@@ -187,6 +186,9 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // Pins on one spot that were tapped together: the user picks one in StackSheet.
     var stackKeys by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var focus by remember { mutableStateOf<Focus?>(null) }
+    // The floating search card, and what the page on screen holds for it.
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchScopes = remember { mutableStateListOf<SearchScope>() }
     // Where "show on the map" came from (a collection, the search…): Back on the item sheet or the map goes there.
     var returnTo by remember { mutableStateOf<Pair<Tab, List<Page>>?>(null) }
     val packId by Prefs.pack.collectAsStateWithLifecycle()
@@ -270,6 +272,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // On Collections or Settings, back goes to the map first.
     BackHandler(enabled = stack.isEmpty() && tab != Tab.MAP) { tab = Tab.MAP }
 
+    CompositionLocalProvider(LocalSearchScopes provides searchScopes, LocalDockInset provides dockInset()) {
     AnimatedContent(
         targetState = stack.lastOrNull(),
         transitionSpec = {
@@ -299,7 +302,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                     focus = focus,
                                     onFocusHandled = { focus = null },
                                     onPickGame = { picking = true },
-                                    onSearch = { open(Page.Search) },
+                                    onSearch = { searching = true },
                                     onFilters = { filters = true },
                                     onOpenItem = { sheetKey = it.key },
                                     onToggleItem = ::toggle,
@@ -308,7 +311,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                 )
                             },
                             collections = {
-                                CollectionsScreen(pack, onPickGame = { picking = true }, onShow = ::showOnMap) { open(Page.Collection(pack.id, it.id)) }
+                                CollectionsScreen(pack, onPickGame = { picking = true }) { open(Page.Collection(pack.id, it.id)) }
                             },
                             settings = { SettingsScreen(::open) },
                         )
@@ -318,7 +321,6 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                 CollectionScreen(p, col, { if (stack.lastOrNull() == page) pop() }, ::showOnMap)
                             }
                         }
-                        Page.Search -> SearchScreen(pack, ::pop, ::showOnMap)
                         Page.Backup -> BackupScreen(::pop)
                         Page.About -> AboutScreen(::pop, ::open)
                         Page.Changelog -> ChangelogScreen(::pop)
@@ -329,6 +331,32 @@ private fun App(requested: String?, onHandled: () -> Unit) {
             }
         }
     }
+
+    // The floating dock on the tabs and on a collection's pages; a tab from a collection's page closes it.
+    val top = stack.lastOrNull()
+    if (top == null || top is Page.Collection) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            FloatingDock(
+                tab = tab,
+                onTab = { t ->
+                    forgetReturn()
+                    if (stack.isNotEmpty()) {
+                        popping = true
+                        stack.toList().forEach { saved.removeState(it.key()) }
+                        stack.clear()
+                    }
+                    tab = t
+                },
+                onSearch = { searching = true },
+            )
+        }
+    }
+    }
+    SearchPanel(
+        visible = searching, pack = pack, scope = searchScopes.lastOrNull(),
+        onClose = { searching = false },
+        onShow = { item -> searching = false; showOnMap(item) },
+    )
 
     sheetKey?.let { key ->
         val item = pack.item(key)
@@ -361,24 +389,11 @@ private fun Tabs(
     collections: @Composable () -> Unit,
     settings: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
-            when (tab) {
-                Tab.MAP -> map()
-                Tab.COLLECTIONS -> collections()
-                Tab.SETTINGS -> settings()
-            }
-        }
-        val haptic = rememberHaptic()
-        NavigationBar {
-            for (t in Tab.entries) {
-                NavigationBarItem(
-                    selected = t == tab,
-                    onClick = { haptic(if (t == tab) Haptic.TAP else Haptic.SELECT); onTab(t) },
-                    icon = { MaterialIcon(t.icon, null) },
-                    label = { Text(t.label) },
-                )
-            }
+    Box(Modifier.fillMaxSize()) {
+        when (tab) {
+            Tab.MAP -> map()
+            Tab.COLLECTIONS -> collections()
+            Tab.SETTINGS -> settings()
         }
     }
 }

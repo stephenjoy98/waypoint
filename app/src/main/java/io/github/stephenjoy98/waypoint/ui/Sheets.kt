@@ -134,64 +134,62 @@ fun ItemSheet(
         if (onBack != null) {
             SheetBackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onBack() } }
         }
-        SheetCelebrations {
-            Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-                pack.pictureUrl(item)?.let { url ->
-                    WebImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
-                    Spacer(Modifier.height(16.dp))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CollectionBadge(col)
-                    Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                        Text(item.title, style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "${col.name} · $found of ${col.total} found",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                item.description?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
-                }
-                if (item.hasChecklist) Checklist(pack, item, collected)
-                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (done) {
-                        OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }) {
-                            MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
-                            Text(if (item.hasChecklist) "All done" else "Found", Modifier.padding(start = 8.dp))
-                        }
-                    } else {
-                        Button(onClick = { mark(pack, item.keys, true, item.collectionId, haptic) }) {
-                            MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
-                            Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
-                        }
-                    }
-                    val next = nextNearby(pack, item, collected)
-                    OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }) {
-                        MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
-                        Text("Next nearby", Modifier.padding(start = 8.dp))
-                    }
-                }
-                Text(
-                    when {
-                        done && item.hasChecklist -> "Tap All done to un-tick everything here."
-                        done -> "Tap Found to un-tick it."
-                        item.hasChecklist -> "Long-press a pin on the map to tick off everything it has."
-                        else -> "Long-press a pin on the map to tick it off without opening it."
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                // Where it comes from: GTABase's own collections, or a picture from GTABase on another source's item.
-                val fromGtaBase = col.id.startsWith("gtabase_")
-                val pictureByGtaBase = !fromGtaBase && pack.pictureUrl(item)?.startsWith("https://www.gtabase.com/") == true
-                (if (fromGtaBase) "GTABase" else pack.credits.firstOrNull()?.name)?.let { source ->
+        Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            pack.pictureUrl(item)?.let { url ->
+                WebImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
+                Spacer(Modifier.height(16.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CollectionBadge(col)
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "From $source" + if (pictureByGtaBase) " · picture from GTABase" else "",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
+                        "${col.name} · $found of ${col.total} found",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            item.description?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+            }
+            if (item.hasChecklist) Checklist(pack, item, collected)
+            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (done) {
+                    OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }) {
+                        MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
+                        Text(if (item.hasChecklist) "All done" else "Found", Modifier.padding(start = 8.dp))
+                    }
+                } else {
+                    Button(onClick = { mark(pack, item.keys, true, item.collectionId, haptic) }) {
+                        MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
+                        Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
+                    }
+                }
+                val next = nextNearby(pack, item, collected)
+                OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }) {
+                    MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
+                    Text("Next nearby", Modifier.padding(start = 8.dp))
+                }
+            }
+            Text(
+                when {
+                    done && item.hasChecklist -> "Tap All done to un-tick everything here."
+                    done -> "Tap Found to un-tick it."
+                    item.hasChecklist -> "Long-press a pin on the map to tick off everything it has."
+                    else -> "Long-press a pin on the map to tick it off without opening it."
+                },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            // Where it comes from: GTABase's own collections, or a picture from GTABase on another source's item.
+            val fromGtaBase = col.id.startsWith("gtabase_")
+            val pictureByGtaBase = !fromGtaBase && pack.pictureUrl(item)?.startsWith("https://www.gtabase.com/") == true
+            (if (fromGtaBase) "GTABase" else pack.credits.firstOrNull()?.name)?.let { source ->
+                Text(
+                    "From $source" + if (pictureByGtaBase) " · picture from GTABase" else "",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
+                )
             }
         }
     }
@@ -339,56 +337,6 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
     }
 }
 
-/** Search the pack's items by name, collection and description; a result opens on the map. */
-@Composable
-fun SearchScreen(pack: MapPack, onBack: () -> Unit, onPick: (Item) -> Unit) {
-    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    val marks by Progress.marks.collectAsStateWithLifecycle()
-    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
-    val results = remember(query, pack.id) {
-        val q = query.trim()
-        if (q.length < 2) emptyList()
-        else pack.collections.flatMap { c ->
-            val colHit = c.name.contains(q, true)
-            c.items.filter { item ->
-                colHit || item.title.contains(q, true) || item.description?.contains(q, true) == true ||
-                    item.checks.any { g -> g.entries.any { it.label.contains(q, true) } }
-            }.map { c to it }
-        }.take(300)
-    }
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
-    androidx.compose.material3.Scaffold(
-        topBar = {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BackButton(onBack)
-                androidx.compose.material3.TextField(
-                    value = query, onValueChange = { query = it },
-                    placeholder = { Text("Search ${pack.region}") },
-                    singleLine = true,
-                    colors = androidx.compose.material3.TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f).focusRequester(focus),
-                )
-            }
-        },
-    ) { padding ->
-        LazyColumn(contentPadding = padding, modifier = Modifier.navigationBarsPadding()) {
-            if (query.trim().length >= 2 && results.isEmpty()) {
-                item {
-                    Text("Nothing matches “${query.trim()}”", style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
-                }
-            }
-            items(results, key = { it.second.key }) { (col, item) ->
-                ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
-            }
-        }
-    }
-}
-
 /**
  * Several pins on the same spot (a vehicle and a mission start at one garage): one row for each, so every one of
  * them can be opened or ticked off, not only the one drawn on top.
@@ -399,20 +347,18 @@ fun StackSheet(pack: MapPack, items: List<Item>, onPick: (Item) -> Unit, onDismi
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetCelebrations {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
-                Text(
-                    "${items.size} here", style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
-                )
-                Text(
-                    "These pins are on the same spot. Pick one.", style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                )
-                items.forEach { item ->
-                    val col = pack.collection(item.collectionId) ?: return@forEach
-                    ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
-                }
+        Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(
+                "${items.size} here", style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            )
+            Text(
+                "These pins are on the same spot. Pick one.", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
+            items.forEach { item ->
+                val col = pack.collection(item.collectionId) ?: return@forEach
+                ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
             }
         }
     }

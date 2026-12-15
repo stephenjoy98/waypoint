@@ -4,6 +4,7 @@ import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -80,31 +81,23 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     var typeName by rememberSaveable(col.id) { mutableStateOf<String?>(null) }
     var kindName by rememberSaveable(col.id) { mutableStateOf<String?>(null) }
-    var query by rememberSaveable(col.id) { mutableStateOf("") }
     var confirmAll by remember { mutableStateOf<Boolean?>(null) }
     val haptic = rememberHaptic()
     val type = col.groups.firstOrNull { it.name == typeName }
     val kind = type?.subgroups?.firstOrNull { it.name == kindName }
 
     fun openType(t: ItemGroup, k: ItemGroup?) {
-        typeName = t.name; kindName = k?.name; query = ""
+        typeName = t.name; kindName = k?.name
     }
     fun closeType() {
-        typeName = null; kindName = null; query = ""
+        typeName = null; kindName = null
     }
-    BackHandler(enabled = type != null || query.isNotEmpty()) {
-        if (query.isNotEmpty()) query = "" else closeType()
-    }
+    BackHandler(enabled = type != null) { closeType() }
 
-    // What the page holds: the search looks in it, and tick / un-tick all act on what's shown of it.
+    // What the page holds: the search looks in it first, and tick / un-tick all act on what's shown of it.
     val scope: List<Item> = type?.items ?: col.items
-    val q = query.trim()
-    val found = remember(scope, q) { pack.search(q, scope) }
-    val shown: List<Item> = when {
-        q.isNotEmpty() -> found.here
-        kind != null -> kind.items
-        else -> scope
-    }
+    SearchScopeEffect(type?.name ?: col.name, scope)
+    val shown: List<Item> = kind?.items ?: scope
     val shownKeys = remember(shown) { shown.flatMapTo(LinkedHashSet()) { it.keys } }
     val shownName = (kind ?: type)?.name ?: col.name
 
@@ -119,16 +112,8 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
             TipIconButton(R.drawable.ic_undo, "Un-tick them all", { confirmAll = false })
         },
     ) { padding ->
-        Scaffold(
-            modifier = Modifier.padding(top = padding.calculateTopPadding()),
-            bottomBar = {
-                BottomSearch(
-                    query, { query = it },
-                    searchHint(pack, type?.name ?: col.name),
-                )
-            },
-        ) { inner ->
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = inner.calculateBottomPadding() + 16.dp)) {
+        Box(Modifier.padding(top = padding.calculateTopPadding())) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
                 if (type != null) {
                     item(key = "chips") {
                         Text(
@@ -141,7 +126,6 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
                     }
                 }
                 when {
-                    q.isNotEmpty() -> searchResults(pack, q, found, type?.name ?: col.name, collected, onShow)
                     type == null -> {
                         item(key = "header") { CollectionHeader(col, col.found(collected)) }
                         for (t in col.groups) {
@@ -169,7 +153,7 @@ fun GroupedCollectionScreen(pack: MapPack, col: Collection, onBack: () -> Unit, 
             title = if (tick) "Tick off all ${shownKeys.size}?" else "Un-tick all ${shownKeys.size}?",
             text = {
                 Text(
-                    (if (q.isNotEmpty()) "Every one in ${shownName.lowercase()} matching “$q”" else "Every one in ${shownName.lowercase()}") +
+                    "Every one in ${shownName.lowercase()}" +
                         if (tick) " will be marked as found." else " will be marked as not found.",
                 )
             },

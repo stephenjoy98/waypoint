@@ -4,6 +4,28 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-15
+
+### Added
+
+- **A floating dock**: the Map, Collections and Settings tabs sit in a floating pill at the bottom, with a round
+  search button beside it. Lists and the map carry on behind it.
+- **Search in a floating card**: the search button (and the map's search bar) opens search in a card at the top,
+  over what you're looking at, with the keyboard up. Results appear as you type: what's on the page first, then the
+  rest of the game. Tap one to see it on the map; tap outside the card or press Back to close it.
+
+### Changed
+
+- The search bar at the bottom of the Collections pages and the separate search page are gone: the dock's search
+  button does both.
+
+### Fixed
+
+- The confetti fell only the first time: finishing a second category soon after showed the toast without it. Each
+  one now gets fresh confetti.
+- Finishing a category from an item's sheet showed nothing until the sheet closed. The confetti and the toast now
+  show over the sheet straight away.
+
 ## [1.8.0] - 2026-12-15
 
 ### Added

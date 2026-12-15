@@ -213,8 +213,8 @@ tap prefix "Search "
 sleep 2
 adb shell input text "flamingo"
 shot 09-search 3
-back 1
-back 1
+# The search is a floating card over the map (1.9.0); its back arrow closes it.
+tap desc "Close search"
 
 # A car's sheet with its picture (GTABase's): search, open the result on the map.
 front
@@ -224,22 +224,32 @@ adb shell input text "Infernus"
 sleep 2
 tap prefix "'96 Pegassi Infernus"
 shot 09b-vehicle-sheet 8
-# Back from a sheet opened from a page goes back to that page (1.8.0): the search, with its results.
 back 1
-shot 09c-back-to-search 2
-back 1
+
+# Finishing a category from an open sheet: the toast (and, with animations on, the confetti) shows above the sheet.
+front
+tap prefix "Search "
+sleep 2
+adb shell input text "Akane"
+sleep 2
+tap prefix "Declasse Akane"
+sleep 3
+tap text "Mark found"
+shot 09d-toast-over-sheet 1
+sleep 5
+tap text "Found"
 back 1
 
 front
-tap text "Collections"
+tap desc "Collections"
 shot 10-collections 3
-# One search bar at the bottom of every Collections page; on the tab it searches the whole game.
-tap prefix "Search all of"
+# The floating dock's search button opens the search card with the keyboard; on the tab it searches the whole game.
+tap desc "Search"
+sleep 1
 adb shell input text "gauntlet"
 sleep 2
 shot 10b-collections-search 2
-back 1
-back
+tap desc "Close search"
 tap_scrolling text "Cocaine Flamingos"
 shot 11-collection 3
 back
@@ -265,25 +275,25 @@ back
 tap_scrolling text "Helicopters"
 shot 11d-standout-helicopters 3
 back
-# The search bar searches the page first, then the whole game.
-tap prefix "Search standout"
+# The search searches the page first, then the whole game.
+tap desc "Search"
+sleep 1
 adb shell input text "volatus"
 sleep 2
 shot 11e-standout-search 2
-back 1
-back
+tap desc "Close search"
 back
 tap_scrolling text "Landmarks"
 shot 12-collection-landmarks 3
 back
 
-tap text "Settings"
+tap desc "Settings"
 shot 13-settings 2
 tap text "Light"
 shot 14-settings-light 2
-tap text "Map"
+tap desc "Map"
 shot 15-map-light 8
-tap text "Settings"
+tap desc "Settings"
 tap text "Dark"
 tap_scrolling text "Backup"
 shot 16-backup 3

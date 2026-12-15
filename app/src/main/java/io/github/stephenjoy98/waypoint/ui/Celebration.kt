@@ -1,6 +1,16 @@
 package io.github.stephenjoy98.waypoint.ui
 
 import android.provider.Settings
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.ComposeView
+import androidx.activity.ComponentActivity
+import android.os.Build
+import android.graphics.PixelFormat
+import android.content.ContextWrapper
+import android.content.Context
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -25,9 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,16 +45,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.fillMaxWidth
 import io.github.stephenjoy98.common.theme.LocalExpressive
-import androidx.compose.ui.window.PopupProperties
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.pack.Collection
 import io.github.stephenjoy98.waypoint.pack.MapPack
@@ -62,15 +63,10 @@ class Celebration(val title: String, val subtitle: String, val collection: Colle
     val color: Int get() = collection.color
 }
 
-/**
- * Celebrations waiting to be shown, and which overlay shows them. The item sheet and other bottom sheets are windows
- * of their own, above the app's, so while one is open it shows the confetti (on top of itself) and the app's own
- * overlay stays quiet.
- */
+/** Celebrations waiting to be shown. [CelebrationOverlay] shows each one in a window of its own. */
 object Celebrations {
     var current by mutableStateOf<Celebration?>(null)
         private set
-    internal var sheetHosts by mutableIntStateOf(0)
 
     fun show(c: Celebration) { current = c }
     internal fun done(c: Celebration) { if (current?.id == c.id) current = null }
@@ -94,80 +90,90 @@ object Celebrations {
     }
 }
 
-private val LocalInSheet = compositionLocalOf { false }
-
-/** Wraps a bottom sheet's content so a celebration shows above the sheet while it's open. */
-@Composable
-fun SheetCelebrations(content: @Composable () -> Unit) {
-    DisposableEffect(Unit) {
-        Celebrations.sheetHosts++
-        onDispose { Celebrations.sheetHosts-- }
-    }
-    CompositionLocalProvider(LocalInSheet provides true) { content() }
-    CelebrationOverlay()
-}
-
 /**
- * Confetti (Konfetti) from the top of the screen in the collection's colours, and a toast with a trophy for a few
- * seconds. Shown in a popup window that ignores touches, so the app stays usable under it. With animations turned
- * off on the phone (Settings → Accessibility), only the toast shows.
+ * Confetti (Konfetti) from the top of the screen in the collection's colours, and a toast for a few seconds.
+ *
+ * Each celebration gets a window of its own, added to the activity when it starts: app windows stack in the order
+ * they're added, so it sits above an open bottom sheet (a dialog window) as well as the app. The window ignores
+ * touches, so everything stays usable under it. A new celebration replaces the window, so its confetti always starts
+ * afresh. With animations turned off on the phone (Settings → Accessibility), only the toast shows.
  */
 @Composable
 fun CelebrationOverlay() {
-    val inSheet = LocalInSheet.current
     val c = Celebrations.current ?: return
-    if (!inSheet && Celebrations.sheetHosts > 0) return
     val context = LocalContext.current
-    // Measured in the app's window: the popup's own window may not be told about the status bar.
+    val activity = remember(context) { context.findActivity() } ?: return
+    // Measured in the app's window, which is told about the status bar.
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val expressive = LocalExpressive.current
+    LaunchedEffect(c.id) {
+        delay(5000) // 3.5 s of toast, then the last confetti falls
+        Celebrations.done(c)
+    }
+    DisposableEffect(c.id) {
+        val view = ComposeView(activity).apply {
+            setViewTreeLifecycleOwner(activity)
+            setViewTreeSavedStateRegistryOwner(activity)
+            setViewTreeViewModelStoreOwner(activity)
+            setContent {
+                WaypointTheme {
+                    CompositionLocalProvider(LocalExpressive provides expressive) { CelebrationContent(c, top) }
+                }
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            title = "Celebration"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        val added = runCatching { activity.windowManager.addView(view, params) }.isSuccess
+        onDispose { if (added) runCatching { activity.windowManager.removeViewImmediate(view) } }
+    }
+}
+
+/** The confetti and the toast, filling the celebration's window. */
+@Composable
+private fun CelebrationContent(c: Celebration, top: Dp) {
+    val context = LocalContext.current
     val animations = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
-    var toast by remember(c.id) { mutableStateOf(false) }
-    LaunchedEffect(c.id) {
+    var toast by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
         toast = true
         delay(3500)
         toast = false
-        delay(1500) // let the last confetti fall
-        Celebrations.done(c)
     }
-    Popup(
-        // Always the whole window from its top left: in a bottom sheet the anchor sits below the sheet's content.
-        popupPositionProvider = remember {
-            object : PopupPositionProvider {
-                override fun calculatePosition(
-                    anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
-                ) = IntOffset.Zero
+    Box(Modifier.fillMaxSize()) {
+        if (animations) {
+            val scheme = MaterialTheme.colorScheme
+            val colors = remember {
+                listOf(c.color, scheme.primary.toArgb(), scheme.tertiary.toArgb(), 0xFFFFC107.toInt(), 0xFF4CAF50.toInt(), 0xFFE91E63.toInt())
             }
-        },
-        properties = PopupProperties(
-            flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            inheritSecurePolicy = true, dismissOnBackPress = false, dismissOnClickOutside = false,
-            excludeFromSystemGesture = false, usePlatformDefaultWidth = false,
-        ),
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            if (animations) {
-                val scheme = MaterialTheme.colorScheme
-                val colors = remember(c.id) {
-                    listOf(c.color, scheme.primary.toArgb(), scheme.tertiary.toArgb(), 0xFFFFC107.toInt(), 0xFF4CAF50.toInt(), 0xFFE91E63.toInt())
-                }
-                KonfettiView(
-                    modifier = Modifier.fillMaxSize(),
-                    parties = remember(c.id) { parties(colors) },
-                )
-            }
-            AnimatedVisibility(
-                visible = toast,
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = top + 12.dp, start = 16.dp, end = 16.dp),
-            ) {
-                CelebrationToast(c)
-            }
+            KonfettiView(modifier = Modifier.fillMaxSize(), parties = remember { parties(colors) })
+        }
+        AnimatedVisibility(
+            visible = toast,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = top + 12.dp, start = 16.dp, end = 16.dp),
+        ) {
+            CelebrationToast(c)
         }
     }
+}
+
+private tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /** The toast: a card like the app's own, with the collection's badge, what's complete and a green tick. */
