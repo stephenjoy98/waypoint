@@ -133,9 +133,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   app, after Waypoint.
 - **1.13.1 (user: "elements of the map have the same colour as the dock with its selected and unselected variant"):**
   `dockColor()` (FloatingSearch.kt, now public) for every map control; selected chips `secondaryContainer`; chips
-  without outline. Shadows: `Modifier.floatShadow(shape, 12.dp)` (FloatingSearch.kt; two stacked shadow layers,
-  darker than one elevation) on the dock, search button and map controls, 6 dp on chips (user: "shadows slightly
-  darker and bigger").
+  without outline, elevation 3 dp.
 - **1.13.0 top cards (user: "move the game picker pill on top of the filter line and the progress card next to it",
   mockup `docs/design/map-top-row-mockup.png`, "40-60 ratio"):** `MapScreen` top `Row` of `GameCard` (weight 0.4) and
   `ProgressCard` (0.6), `IntrinsicSize.Min` height, then `FilterChips` (no game chip); no bottom-left progress pill.
