@@ -259,7 +259,7 @@ fun CollectionScreen(
         Box(Modifier.padding(top = padding.calculateTopPadding())) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
                 item(key = "header") { CollectionHeader(col, done) }
-                items(col.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+                items(col.sortedItems, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
             }
         }
     }

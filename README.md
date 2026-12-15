@@ -38,7 +38,7 @@ The episodes are games of their own here, each with its own progress, as each ha
   Cars, Motorcycles and bicycles, and Boats and aircraft; a tile opens its type's page with chips to switch kinds,
   and the search button on the floating dock finds things on the page first, then in the whole game; a
   section, collection or kind in the results opens it.
-  An item opened from a list shows on the map, and Back returns to the list.
+  Items are listed alphabetically. An item opened from a list shows on the map, and Back returns to the list.
 - **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.

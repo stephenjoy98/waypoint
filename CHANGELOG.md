@@ -20,6 +20,8 @@ Everything that changes in Waypoint, newest first. The format follows
 
 - The map's search bar at the top is gone: the dock's search button says "Search Leonida" there (or the game's
   region). The game switcher is now the first chip above the map.
+- Every list of items is in alphabetical order: a collection's items, each kind's list, the search results and
+  the list for pins on one spot. Numbers go in number order ("#2" before "#10"); a leading "The" is ignored.
 - The dock is a step darker, with a thin edge, so it stands out from the cards under it, and the search button now
   has the same shadow as the rest of the dock.
 

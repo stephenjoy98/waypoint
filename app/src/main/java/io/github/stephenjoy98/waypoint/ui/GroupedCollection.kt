@@ -140,11 +140,11 @@ fun GroupedCollectionScreen(
                     }
                     kind != null -> {
                         item(key = "k:" + kind.name) { CountHeader(kind.name, kind.found(collected), kind.keys.size) }
-                        items(kind.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+                        items(kind.sortedItems, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
                     }
                     else -> for (k in type.subgroups.ifEmpty { listOf(type) }) {
                         if (k !== type) item(key = "k:" + k.name) { CountHeader(k.name, k.found(collected), k.keys.size) }
-                        items(k.items, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+                        items(k.sortedItems, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
                     }
                 }
             }

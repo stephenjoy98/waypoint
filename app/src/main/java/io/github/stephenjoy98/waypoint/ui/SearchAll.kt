@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.alphabetical
 
 /** How many results from elsewhere in the game are listed, so a one-letter search stays quick. */
 private const val ELSEWHERE_MAX = 200
@@ -47,8 +48,8 @@ class SearchResults(val here: List<Item>, val elsewhere: List<Item>, val elsewhe
 fun MapPack.search(q: String, here: List<Item>): SearchResults {
     if (q.isBlank()) return SearchResults(emptyList(), emptyList(), 0)
     val hereKeys = here.mapTo(HashSet()) { it.key }
-    val inHere = here.filter { matches(it, q) }.distinctBy { it.title + it.group + it.collectionId }
-    val all = items.filter { it.key !in hereKeys && matches(it, q) }.distinctBy { it.title + it.group + it.collectionId }
+    val inHere = here.filter { matches(it, q) }.distinctBy { it.title + it.group + it.collectionId }.alphabetical()
+    val all = items.filter { it.key !in hereKeys && matches(it, q) }.distinctBy { it.title + it.group + it.collectionId }.alphabetical()
     return SearchResults(inHere, all.take(ELSEWHERE_MAX), (all.size - ELSEWHERE_MAX).coerceAtLeast(0))
 }
 

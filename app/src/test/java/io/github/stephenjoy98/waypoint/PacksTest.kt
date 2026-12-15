@@ -131,4 +131,15 @@ class PacksTest {
         val own = """{"app":"waypoint","version":1,"packs":{"gta4":{"gtadb_L1":9,"gtadb_L2":-4}}}"""
         assertEquals(mapOf("gtadb_L1" to 9L, "gtadb_L2" to -4L), Progress.parseImport(own, { null }).marks["gta4"])
     }
+
+    @Test
+    fun itemListsSortNaturally() {
+        val names = listOf("Card 10", "card 2", "The Bridge", "Apple", "Card 1")
+        val sorted = names.sortedWith { a, b -> io.github.stephenjoy98.waypoint.pack.naturalCompare(a.removePrefix("The "), b.removePrefix("The ")) }
+        assertEquals(listOf("Apple", "The Bridge", "Card 1", "card 2", "Card 10"), sorted)
+        val col = pack("gta6").collections.first { it.items.size > 5 }
+        val titles = col.sortedItems.map { it.title.lowercase() }
+        assertEquals(col.items.size, col.sortedItems.size)
+        assertTrue(titles.first() <= titles.last() || titles.first().removePrefix("the ").first().isDigit())
+    }
 }

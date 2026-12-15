@@ -80,6 +80,7 @@ import io.github.stephenjoy98.waypoint.pack.Blips
 import io.github.stephenjoy98.waypoint.pack.Collection
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.alphabetical
 import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
 import io.github.stephenjoy98.common.theme.LocalExpressive
@@ -459,7 +460,7 @@ fun StackSheet(pack: MapPack, items: List<Item>, onPick: (Item) -> Unit, onDismi
                 "These pins are on the same spot. Pick one.", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
-            items.forEach { item ->
+            items.alphabetical().forEach { item ->
                 val col = pack.collection(item.collectionId) ?: return@forEach
                 ItemRow(pack, col, item, item.done(collected), showCollection = true) { onPick(item) }
             }

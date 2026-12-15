@@ -133,7 +133,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   search lists matching categories (section → Collections tab scrolled to it, collection/type → its page).
   Zoom in / out pill on the map like heat-map's `ZoomButtons` (user: "like heat-map"). An item shown on the map
   goes 30 % from the top (`ITEM_AT`, `latBelow()`: Web Mercator, 512 dp world), above its sheet; the open item's pin
-  is drawn even when its collection is hidden (`pins(open)`).
+  is drawn even when its collection is hidden (`pins(open)`). Item lists alphabetical (user: "arrange all the items
+  in all lists alphabetically"): `ItemOrder` / `sortedItems` / `alphabetical()` in pack/MapPack.kt, natural number
+  order; types, kinds, sections and collections keep the pack's order.
 - **1.8.0 (user, 2026-12-15, screen recordings):** "one searchbar on every page with search all feature"
   (`ui/SearchAll.kt`, on the Collections tab and every collection page: the page first, then the game); Back from an
   item sheet opened from a list returns to the list (`returnTo` in MainActivity, `SheetBackHandler`); the toast
