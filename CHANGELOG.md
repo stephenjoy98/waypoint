@@ -4,6 +4,14 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.13.1] - 2026-12-15
+
+### Changed
+
+- Everything floating on the map takes the dock's colours: the game and progress cards, the zoom buttons, the map and
+  layers buttons and the chips, with a chip that's on in the dock's selected colour. Chips lose their outline and
+  float with a shadow like the dock.
+
 ## [1.13.0] - 2026-12-15
 
 ### Changed

@@ -120,7 +120,24 @@ tap_scrolling() {
     [ "$mode" = text ] && attr=text || attr=content-desc
     for _ in $(seq 20); do
         adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-        if adb shell cat /sdcard/ui.xml | grep -q "$attr=\"$label\""; then
+        if adb shell cat /sdcard/ui.xml > "$OUT/.ui.xml" && grep -q "$attr=\"$label\"" "$OUT/.ui.xml"; then
+            # Found, but low on the screen it can sit behind the floating dock: scroll it up a little first.
+            local y
+            y=$(python3 -I - "$OUT/.ui.xml" "$attr" "$label" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+path, attr, label = sys.argv[1:4]
+try:
+    root = ET.parse(path).getroot()
+except Exception:
+    sys.exit(0)
+for n in root.iter("node"):
+    if n.get(attr) == label:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
+        print((y1 + y2) // 2)
+        break
+PY
+)
+            if [ -n "$y" ] && [ "$y" -gt 1900 ]; then adb shell input swipe 540 1500 540 1000 400; sleep 1; fi
             tap "$mode" "$label"
             return
         fi
@@ -352,6 +369,9 @@ tap desc "Map"
 shot 15-map-light 8
 tap desc "Settings"
 tap text "Dark"
+tap desc "Map"
+shot 15b-map-dark 8
+tap desc "Settings"
 tap_scrolling text "Backup"
 shot 16-backup 3
 back
