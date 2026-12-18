@@ -323,8 +323,14 @@ adb shell input text "Dumpster"
 sleep 2
 tap prefix "Dumpster Lawyer"
 shot 09e-repeated-sheet 6
-adb shell input swipe 540 2000 540 1100 900
-shot 09f-other-spots-card 2
+# 1.17.0: the arrows beside Mark found step through the spots (the map hops there, its tile lit); only the list
+# scrolls, with its scrollbar.
+tap desc "Next spot"
+shot 09f-next-spot 3
+tap desc "Next spot"
+shot 09f2-next-spot-again 3
+adb shell input swipe 540 2250 540 1850 600
+shot 09f3-list-scrolled 2
 tap text "Show all"
 shot 09g-show-all 5
 tap text "Just this"

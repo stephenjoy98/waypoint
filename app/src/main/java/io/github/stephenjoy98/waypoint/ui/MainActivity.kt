@@ -209,7 +209,9 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     var sheetTop by remember { mutableStateOf<Float?>(null) }
     // The item's sheet made small (a touch on the map, or a swipe down): the map bright and in full view.
     var sheetSmall by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(sheetKey) { sheetSmall = false }
+    // Which of the open thing's spots the map is at (the arrows and the list in its sheet).
+    var spotIndex by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(sheetKey) { sheetSmall = false; spotIndex = 0 }
     // The floating search card, and what the page on screen holds for it.
     var searching by rememberSaveable { mutableStateOf(false) }
     val searchScopes = remember { mutableStateListOf<SearchScope>() }
@@ -418,6 +420,13 @@ private fun App(requested: String?, onHandled: () -> Unit) {
             onShowAll = { fitStamp = System.nanoTime(); allKey = item.key; sheetKey = null },
             onTop = { sheetTop = it },
             small = sheetSmall, onSmallChange = { sheetSmall = it },
+            spotIndex = spotIndex,
+            onSpot = { i ->
+                pack.spotsOf(item).getOrNull(i)?.let { spot ->
+                    spotIndex = i
+                    focus = Focus(pack.id, spot.item.key, open = false, hop = true)
+                }
+            },
         )
     }
     stackKeys?.let { keys ->
