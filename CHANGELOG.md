@@ -4,6 +4,21 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.14.0] - 2026-12-18
+
+### Added
+
+- GTA VI: eleven more things to find, from GTABase. In Exploration: Hidden packages, Easter eggs and the Vice City
+  portal (its 14 steps in order). In Missions: Side missions and Random events. Also Gang compounds (Illegal
+  operations), Fishing spots (Sports and activities), Car meets (Vehicles), and a new Places section with Parking
+  garages and Nightclubs. Each has GTABase's own icon, and pictures and descriptions where GTABase has them.
+- Random events, side missions and fish count once however many spots they turn up at, as GTABase counts them:
+  tick one at any spot and its other spots are ticked too.
+- Yellow loot boxes: GTAVIMap's boxes and GTABase's are one collection, with GTABase's pictures and where to look,
+  plus the boxes only GTABase has.
+- GTA VI also picks up what GTAVIMap added since the last update: Unique weapons, Messages in bottles, Yellow
+  payphones, and Challenges (helipad flyovers and skyscrapers).
+
 ## [1.13.1] - 2026-12-15
 
 ### Changed

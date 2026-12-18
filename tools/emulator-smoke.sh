@@ -287,7 +287,7 @@ tap desc "Search"
 sleep 2
 adb shell input text "Akane"
 sleep 2
-tap prefix "Declasse Akane"
+tap prefix "Declasse Cousin Carlo's Akane"
 sleep 3
 tap text "Mark found"
 shot 09d-toast-over-sheet 1
@@ -352,6 +352,17 @@ sleep 2
 back
 tap_scrolling text "Landmarks"
 shot 12-collection-landmarks 3
+back
+# GTABase's features (1.14.0): the Places section (last), random events counted once per event (Missions, above),
+# and the portal's steps in order (Exploration, further up).
+tap_scrolling text "Parking garages"
+shot 12b-places-parking-garages 3
+back
+tap_scrolling text "Random events" up
+shot 12c-random-events 3
+back
+tap_scrolling text "Vice City portal" up
+shot 12d-vice-city-portal 3
 back
 # A section opens the Collections tab scrolled to it.
 tap desc "Search"

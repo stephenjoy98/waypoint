@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.13.1**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.14.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -70,6 +70,15 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - Collections have a `desc` (the sites' own, or `DESCRIPTIONS` in build_packs.py: facts only) shown on the collection
   page. No rarity tags and no progress bars under headings, only counts (owner removed them, 2026-12-15). Pictures load from gtabase.com at run time (full URLs in
   `picture`). Same game units as GTAVIMap. Credit "GTABase" (About, README, NOTICE, notices).
+- **GTABase map features (owner, 2026-12-18, 1.14.0):** `GTABASE_COLLECTIONS` in build_packs.py, by section:
+  Hidden packages, Easter eggs, Vice City portal (Exploration; portal items named "Step n: …" in GTABase's id order so
+  lists keep the steps), Side missions and Random events (Missions), Gang compounds (Illegal operations), Fishing
+  spots (Sports), Car meets (Vehicles), Parking garages and Nightclubs (new section **Places**, last). Side missions,
+  random events and fishing count **once per name** (shared check key `<collection>_<name slug>`), matching GTABase's
+  tile counts (17, 487, 35); the rest once per pin. Pins: GTABase's icon file when its tile has one, else its tile's
+  Material symbol on its colour drawn by `tile_blip` (cairosvg) into `blips/<collection>.png`.
+  **Yellow loot boxes are one collection:** GTAVIMap's `native_yellow_loot_boxes` take the picture and where-to-look
+  of GTABase's nearest box within 30 units (`merge_yellow_boxes`), and GTABase's boxes with none near are added.
 
 ## Sources (read 2026-12-13)
 

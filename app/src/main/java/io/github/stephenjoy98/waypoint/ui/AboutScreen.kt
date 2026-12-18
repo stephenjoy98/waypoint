@@ -71,6 +71,7 @@ import io.github.stephenjoy98.common.about.*
 private val FEATURES = listOf(
     R.drawable.ic_map to "Game maps you can zoom and pan: GTA VI's Leonida by day or night, GTA V's satellite and road maps, and GTA IV's Liberty City",
     R.drawable.ic_place to "Every collectible as a pin, with the icons of jeanropke's maps: GTA VI, GTA V, GTA IV, The Lost and Damned and The Ballad of Gay Tony",
+    R.drawable.ic_explore to "GTA VI from GTABase too: hidden packages, easter eggs, the Vice City portal, side missions, random events, gang compounds, fishing spots, car meets, parking garages and nightclubs",
     R.drawable.ic_check_circle to "Tick things off as you find them: from the pin's sheet, with a long-press on the pin, or from a collection's list",
     R.drawable.ic_place to "A tap opens the pin nearest your finger; pins on the same spot show a list to pick from",
     R.drawable.ic_place to "The pin you open grows and the others turn grey, so you can see which one the sheet is about",
@@ -170,7 +171,7 @@ fun AboutScreen(onBack: () -> Unit, openPage: (Page) -> Unit) {
                     LinkRow(R.drawable.ic_sports_esports, "GTAVMap", "by jeanropke · GTA V: collectibles, missions and icons") {
                         browse("https://jeanropke.github.io/GTAVMap/")
                     }
-                    LinkRow(R.drawable.ic_directions_car, "GTABase", "GTA VI: standout vehicles and vehicle pictures") {
+                    LinkRow(R.drawable.ic_directions_car, "GTABase", "GTA VI: standout vehicles, hidden packages, easter eggs, random events and more") {
                         browse("https://www.gtabase.com/gta-6/map/")
                     }
                     LinkRow(R.drawable.ic_public, "gtadb.org", "The GTA IV and GTA V maps · CC BY 4.0, gtadb.org and all contributors") {

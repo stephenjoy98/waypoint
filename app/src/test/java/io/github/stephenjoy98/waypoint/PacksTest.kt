@@ -61,6 +61,35 @@ class PacksTest {
         assertEquals(cars.items.size, cars.subgroups.sumOf { it.items.size })
         assertEquals(listOf("Boats", "Planes", "Helicopters"), standouts.groups.first { it.name == "Boats and aircraft" }.subgroups.map { it.name })
         assertTrue(standouts.description!!.isNotBlank())
+
+        // GTABase's other features: each in its section with its own icon; random events, side missions and fish
+        // count once per kind (as GTABase counts them), the rest once per pin.
+        val added = mapOf(
+            "exploration" to listOf("gtabase_hidden_packages", "gtabase_easter_eggs", "gtabase_vice_city_portal"),
+            "missions" to listOf("gtabase_side_missions", "gtabase_random_events"),
+            "illegal_operations" to listOf("gtabase_gang_compounds"),
+            "sports" to listOf("gtabase_fishing_spots"),
+            "vehicles" to listOf("gtabase_car_meets"),
+            "places" to listOf("gtabase_parking_garages", "gtabase_nightclubs"),
+        )
+        val names = mapOf("gtabase_parking_garages" to "Parking garages", "gtabase_random_events" to "Random events",
+            "gtabase_vice_city_portal" to "Vice City portal")
+        for ((id, name) in names) assertEquals(name, six.collection(id)!!.name)
+        for ((section, ids) in added) for (id in ids) {
+            val c = six.collection(id)!!
+            assertTrue(id, six.sections.first { it.id == section }.collections.any { it.id == id })
+            assertTrue(id, c.items.isNotEmpty())
+            assertTrue(id, c.blip != null && c.description!!.isNotBlank())
+        }
+        for (id in listOf("gtabase_side_missions", "gtabase_random_events", "gtabase_fishing_spots")) {
+            val c = six.collection(id)!!
+            assertTrue(id, c.total < c.items.size)
+        }
+        assertEquals(14, six.collection("gtabase_vice_city_portal")!!.items.size)
+        assertEquals("Step 1: Badger R&D Tower", six.collection("gtabase_vice_city_portal")!!.sortedItems.first().title)
+        // Yellow loot boxes: GTAVIMap's and GTABase's in one collection, most with GTABase's pictures.
+        val boxes = six.collection("native_yellow_loot_boxes")!!
+        assertTrue(boxes.items.count { six.pictureUrl(it)?.startsWith("https://www.gtabase.com/") == true } > boxes.items.size / 2)
         assertTrue(six.collection("native_doubloons")!!.description!!.contains("doubloons", ignoreCase = true))
         assertTrue(six.collection("native_doubloons")!!.groups.isEmpty())
         assertTrue(
