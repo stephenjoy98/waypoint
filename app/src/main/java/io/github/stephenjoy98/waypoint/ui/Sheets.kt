@@ -230,7 +230,7 @@ fun ItemSheet(
             val tight = if (repeated) PaddingValues(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp) else ButtonDefaults.ContentPadding
             FlowRow(
                 Modifier.padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (repeated) 6.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (done) {
                     OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }, contentPadding = tight) {
@@ -304,12 +304,12 @@ private fun SpotArrows(onPrevious: () -> Unit, onNext: () -> Unit) {
         FilledTonalIconButton(
             onClick = tapped(Haptic.SELECT, onPrevious),
             shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-            modifier = Modifier.size(width = 48.dp, height = 40.dp),
+            modifier = Modifier.size(width = 42.dp, height = 40.dp),
         ) { MaterialIcon(R.drawable.ic_chevron_left, "Previous spot", Modifier.size(24.dp)) }
         FilledTonalIconButton(
             onClick = tapped(Haptic.SELECT, onNext),
             shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-            modifier = Modifier.size(width = 48.dp, height = 40.dp),
+            modifier = Modifier.size(width = 42.dp, height = 40.dp),
         ) { MaterialIcon(R.drawable.ic_chevron_right, "Next spot", Modifier.size(24.dp)) }
     }
 }
@@ -378,7 +378,7 @@ private fun SpotTiles(
         itemsIndexed(spots, key = { _, s -> s.item.key }) { i, spot ->
             val lit = i == current
             val colour by androidx.compose.animation.animateColorAsState(
-                if (lit) scheme.primaryContainer else scheme.surfaceContainerHigh, effectsSpring(), label = "tile",
+                if (lit) scheme.primaryContainer else scheme.surfaceContainerHighest, effectsSpring(), label = "tile",
             )
             Surface(
                 onClick = tapped { onSpot(i) },
