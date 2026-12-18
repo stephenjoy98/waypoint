@@ -39,6 +39,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -93,6 +102,10 @@ private const val BLIP_DP = 34
 private const val TAP_RADIUS_DP = 20
 // Pins closer than this on screen are on the same spot: a tap there offers all of them.
 private const val SAME_SPOT_DP = 3
+private const val SPOTS = "spots"
+private const val SPOTS_SOURCE = "spots-source"
+// The ring round a spot of a thing found at several, with room for its number badge.
+private const val RING_DP = 52
 
 /** How big pins are drawn at [zoom], as [pinLook] sizes them (without the open pin's 1.6). */
 private fun pinScale(zoom: Double, pack: MapPack): Float {
@@ -206,20 +219,21 @@ private fun pinBitmap(context: Context, icon: Int, color: Int, done: Boolean, di
 }
 
 /**
- * The pins as GeoJSON: visible collections only, ticked-off ones too unless they're hidden. The open item ([open]) is
- * always there, even when its collection is hidden or it's found, so the map shows where the sheet's item is.
+ * The pins as GeoJSON: visible collections only, ticked-off ones too unless they're hidden. The open item and its
+ * other spots ([open]) are always there, even when their collection is hidden or they're found, so the map shows
+ * where the sheet's item is.
  */
 private fun pins(
-    pack: MapPack, collected: Set<String>, visible: (String) -> Boolean, showCollected: Boolean, open: String? = null,
+    pack: MapPack, collected: Set<String>, visible: (String) -> Boolean, showCollected: Boolean, open: Set<String> = emptySet(),
 ): FeatureCollection {
     val features = ArrayList<Feature>(pack.items.size)
     for (col in pack.collections) {
         val shown = visible(col.id)
-        if (!shown && (open == null || col.items.none { it.key == open })) continue
+        if (!shown && col.items.none { it.key in open }) continue
         for (item in col.items) {
-            if (!shown && item.key != open) continue
+            if (!shown && item.key !in open) continue
             val done = item.done(collected)
-            if (done && !showCollected && item.key != open) continue
+            if (done && !showCollected && item.key !in open) continue
             val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
             val f = Feature.fromGeometry(Point.fromLngLat(lng, lat))
             f.addStringProperty("k", item.key)
@@ -238,9 +252,10 @@ private fun pins(
 
 /**
  * The pins' picture, order and size. With [selected] (the item whose sheet is open) that pin is 1.6 times as big and
- * drawn on top, and every other pin shows its grey picture ("g"), so it's clear which one the sheet is about.
+ * drawn on top, and every other pin shows its grey picture ("g"), so it's clear which one the sheet is about. The
+ * same thing's other spots ([spots]) keep their colour and draw above the grey ones.
  */
-private fun pinLook(pack: MapPack, selected: String?): Array<org.maplibre.android.style.layers.PropertyValue<*>> {
+private fun pinLook(pack: MapPack, selected: String?, spots: List<String> = emptyList()): Array<org.maplibre.android.style.layers.PropertyValue<*>> {
     fun size(base: Double): Expression =
         if (selected == null) Expression.literal(base)
         else Expression.switchCase(Expression.eq(Expression.get("k"), Expression.literal(selected)), Expression.literal(base * 1.6), Expression.literal(base))
@@ -252,11 +267,59 @@ private fun pinLook(pack: MapPack, selected: String?): Array<org.maplibre.androi
         PropertyFactory.iconSize(sizeByZoom),
     )
     val isSelected = Expression.eq(Expression.get("k"), Expression.literal(selected))
+    val others = spots.filter { it != selected }
+    val isSpot = if (others.isEmpty()) Expression.literal(false)
+    else Expression.match(Expression.get("k"), Expression.literal(false), *others.map { Expression.stop(it, true) }.toTypedArray())
     return arrayOf(
-        PropertyFactory.iconImage(Expression.switchCase(isSelected, Expression.get("img"), Expression.get("g"))),
-        PropertyFactory.symbolSortKey(Expression.switchCase(isSelected, Expression.literal(2), Expression.get("o"))),
+        PropertyFactory.iconImage(Expression.switchCase(isSelected, Expression.get("img"), isSpot, Expression.get("img"), Expression.get("g"))),
+        PropertyFactory.symbolSortKey(Expression.switchCase(isSelected, Expression.literal(3), isSpot, Expression.literal(2), Expression.get("o"))),
         PropertyFactory.iconSize(sizeByZoom),
     )
+}
+
+/** Sizes for the rings round a thing's spots, matching [pinLook]'s pins ("big": the open one, 1.6 times). */
+private fun ringSize(pack: MapPack): Expression {
+    fun size(base: Double): Expression =
+        Expression.switchCase(Expression.get("big"), Expression.literal(base * 1.6), Expression.literal(base))
+    return Expression.interpolate(Expression.linear(), Expression.zoom(),
+        Expression.stop(pack.minZoom, size(0.45)), Expression.stop(pack.minZoom + 3, size(0.8)), Expression.stop(pack.maxZoom, size(1.0)))
+}
+
+/**
+ * A ring in [color] to go round a pin, with its number [n] in a badge at the top right: one of the spots of a thing
+ * found at several. Drawn at [RING_DP] so it sits just outside a [BLIP_DP] pin.
+ */
+private fun ringBitmap(context: Context, n: Int, color: Int, onColor: Int): Bitmap {
+    val d = context.resources.displayMetrics.density
+    val size = (RING_DP * d).toInt()
+    val bmp = createBitmap(size, size)
+    val c = Canvas(bmp)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    val mid = size / 2f
+    val r = BLIP_DP * 0.66f * d
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = 3f * d
+    p.color = 0xFF121212.toInt()
+    c.drawCircle(mid, mid, r + 1.5f * d, p)
+    p.strokeWidth = 2.5f * d
+    p.color = color
+    c.drawCircle(mid, mid, r, p)
+    // The badge, where the ring meets its top-right diagonal.
+    val br = 9.5f * d
+    val bx = (mid + r * 0.7071f).coerceAtMost(size - br - 1f)
+    val by = (mid - r * 0.7071f).coerceAtLeast(br + 1f)
+    p.style = Paint.Style.FILL
+    p.color = 0xFF121212.toInt()
+    c.drawCircle(bx, by, br + 1.5f * d, p)
+    p.color = color
+    c.drawCircle(bx, by, br, p)
+    p.color = onColor
+    p.textAlign = Paint.Align.CENTER
+    p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+    val label = n.toString()
+    p.textSize = (if (label.length > 2) 8.5f else 11f) * d
+    c.drawText(label, bx, by - (p.descent() + p.ascent()) / 2, p)
+    return bmp
 }
 
 @Composable
@@ -272,6 +335,10 @@ fun MapScreen(
     onOpenStack: (List<Item>) -> Unit = { it.firstOrNull()?.let(onOpenItem) },
     /** The item whose sheet is open: its pin is drawn bigger and on top, the others in grey. */
     selectedKey: String? = null,
+    /** Set (a new stamp each time) to fit every spot of [selectedKey]'s thing on screen, all numbered. */
+    showAll: Long? = null,
+    /** The top of the sheet over the map, in window pixels, or null: spots under it count as off screen. */
+    sheetTop: Float? = null,
 ) {
     val context = LocalContext.current
     val haptic = rememberHaptic()
@@ -288,6 +355,16 @@ fun MapScreen(
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    // The game whose camera this map has been given (restored or its default view): only then is the camera saved.
+    // A new map reports its blank starting view (0, 0) as come to rest before that, which mustn't be kept.
+    val cameraFor = remember { java.util.concurrent.atomic.AtomicReference<String?>(null) }
+    // Bumped as the camera moves, so the chips for spots off screen follow it.
+    var cameraTick by remember { mutableIntStateOf(0) }
+    // The thing's spots while its sheet is open: the open one first, then the others nearest first.
+    val spots = remember(pack.id, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
+    val spotKeys = remember(spots) { spots.map { it.item.key } }
+    val ringColor = MaterialTheme.colorScheme.primary.toArgb()
+    val onRingColor = MaterialTheme.colorScheme.onPrimary.toArgb()
     val openItem by rememberUpdatedState(onOpenItem)
     val toggleItem by rememberUpdatedState(onToggleItem)
     val openStack by rememberUpdatedState(onOpenStack)
@@ -315,6 +392,10 @@ fun MapScreen(
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
+            // Where the map was left: the Map tab opens there again.
+            if (cameraFor.get() == currentPack.id) {
+                map?.cameraPosition?.let { c -> c.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, c.zoom) } }
+            }
             mapView.onPause(); mapView.onStop(); mapView.onDestroy()
         }
     }
@@ -359,14 +440,27 @@ fun MapScreen(
         return true
     }
 
-    // A new pack: its style, pins and camera.
+    // A new pack: its style, pins and camera (where the map was last left for this game, else the game's own view).
     LaunchedEffect(map, pack.id) {
         val m = map ?: return@LaunchedEffect
         style = null
+        cameraFor.set(null)
         m.setMinZoomPreference(pack.minZoom)
         m.setMaxZoomPreference(pack.maxZoom)
-        val (lng, lat) = pack.projection.toLngLat(pack.centerX, pack.centerY)
-        m.cameraPosition = CameraPosition.Builder().target(LatLng(lat, lng)).zoom(pack.zoom).build()
+        // A saved view is used only when it's over the game's map (where its things are, give or take).
+        val last = Prefs.camera(pack.id)?.takeIf { (lat, lng, _) ->
+            val (x, y) = pack.projection.fromLngLat(lng, lat)
+            val xs = pack.items.map { it.x }; val ys = pack.items.map { it.y }
+            val mx = (xs.max() - xs.min()) * 0.25; val my = (ys.max() - ys.min()) * 0.25
+            x in (xs.min() - mx)..(xs.max() + mx) && y in (ys.min() - my)..(ys.max() + my)
+        }
+        m.cameraPosition = if (last != null) {
+            CameraPosition.Builder().target(LatLng(last.first, last.second)).zoom(last.third.coerceIn(pack.minZoom, pack.maxZoom)).build()
+        } else {
+            val (lng, lat) = pack.projection.toLngLat(pack.centerX, pack.centerY)
+            CameraPosition.Builder().target(LatLng(lat, lng)).zoom(pack.zoom).build()
+        }
+        cameraFor.set(pack.id)
         m.setStyle(Style.Builder().fromJson(styleJson(pack, layerId))) { s ->
             s.addImage("done", pinBitmap(context, R.drawable.ic_check, 0, true))
             for (col in pack.collections) {
@@ -389,23 +483,56 @@ fun MapScreen(
                     *pinLook(pack, null),
                 ),
             )
+            // Rings and numbers round a thing's spots, above the pins.
+            s.addSource(GeoJsonSource(SPOTS_SOURCE))
+            s.addLayer(
+                SymbolLayer(SPOTS, SPOTS_SOURCE).withProperties(
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconImage(Expression.get("r")),
+                    PropertyFactory.iconSize(ringSize(pack)),
+                    // A pin standing on its tip has its middle above the point.
+                    PropertyFactory.iconOffset(Expression.switchCase(
+                        Expression.eq(Expression.get("a"), Expression.literal("bottom")),
+                        Expression.literal(arrayOf(0f, -BLIP_DP * 1.25f / 2)), Expression.literal(arrayOf(0f, 0f)),
+                    )),
+                ),
+            )
             style = s
         }
     }
     // Pins follow progress and filters.
     // Only an open item that would be left out changes them (its collection hidden, or found and found ones hidden).
-    val openExtra = selectedKey?.takeIf { k ->
+    val openExtra = (spotKeys.ifEmpty { listOfNotNull(selectedKey) }).filter { k ->
         val it = pack.item(k)
         it != null && (!visible(it.collectionId) || (!showCollected && it.done(collected)))
-    }
+    }.toSet()
     LaunchedEffect(style, collected, visible, showCollected, openExtra) {
         val s = style ?: return@LaunchedEffect
         (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected, openExtra))
     }
-    // The open item's pin: bigger and on top, the others grey.
-    LaunchedEffect(style, selectedKey) {
+    // The open item's pin: bigger and on top, the others grey but for the same thing's other spots.
+    LaunchedEffect(style, selectedKey, spotKeys) {
         val s = style ?: return@LaunchedEffect
-        s.getLayer(PINS)?.setProperties(*pinLook(pack, selectedKey))
+        s.getLayer(PINS)?.setProperties(*pinLook(pack, selectedKey, spotKeys))
+    }
+    // Those spots get a ring and their number, nearest first; the open one (1) only when they're all shown.
+    val numbered = showAll != null
+    LaunchedEffect(style, spots, numbered, ringColor) {
+        val s = style ?: return@LaunchedEffect
+        val features = spots.mapIndexedNotNull { i, spot ->
+            if (i == 0 && !numbered) return@mapIndexedNotNull null
+            val name = "s:${i + 1}"
+            s.addImage(name, ringBitmap(context, i + 1, ringColor, onRingColor))
+            val col = pack.collection(spot.item.collectionId)
+            val (lng, lat) = pack.projection.toLngLat(spot.item.x, spot.item.y)
+            Feature.fromGeometry(Point.fromLngLat(lng, lat)).apply {
+                addStringProperty("r", name)
+                addBooleanProperty("big", i == 0)
+                addStringProperty("a", if (col?.anchorBottom == true && col.blip != null) "bottom" else "center")
+            }
+        }
+        (s.getSource(SPOTS_SOURCE) as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
     // The chosen map layer.
     LaunchedEffect(style, layerId) {
@@ -433,8 +560,25 @@ fun MapScreen(
         openItem(item)
         onFocusHandled()
     }
+    // The map's own area, and the part the top cards cover, for fitting spots and placing chips.
+    var boxTop by remember { mutableFloatStateOf(0f) }
+    var headerBottom by remember { mutableFloatStateOf(0f) }
+    // "Show all": every spot of the thing on screen, clear of the cards above and the small sheet below.
+    LaunchedEffect(map, style, showAll) {
+        val m = map ?: return@LaunchedEffect
+        if (style == null || showAll == null || spots.size < 2) return@LaunchedEffect
+        val bounds = org.maplibre.android.geometry.LatLngBounds.Builder().apply {
+            spots.forEach { sp -> val (lng, lat) = pack.projection.toLngLat(sp.item.x, sp.item.y); include(LatLng(lat, lng)) }
+        }.build()
+        val d = context.resources.displayMetrics.density
+        val pad = (40 * d).toInt()
+        // The small sheet that stays up while they're all shown.
+        val bottom = (200 * d).toInt() + pad
+        val top = headerBottom.toInt() + pad
+        m.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, pad, top, pad, bottom), 700)
+    }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { boxTop = it.positionInWindow().y }) {
         AndroidView(
             factory = {
                 mapView.also { v ->
@@ -446,6 +590,13 @@ fun MapScreen(
                         m.uiSettings.isTiltGesturesEnabled = false
                         m.addOnMapClickListener { ll -> onTap(m, ll, long = false) }
                         m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
+                        m.addOnCameraMoveListener { cameraTick++ }
+                        m.addOnCameraIdleListener {
+                            cameraTick++
+                            if (cameraFor.get() == currentPack.id) {
+                                m.cameraPosition.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, m.cameraPosition.zoom) }
+                            }
+                        }
                         map = m
                     }
                 }
@@ -456,7 +607,11 @@ fun MapScreen(
         // Counts every collectible in the game, whatever the map is showing.
         val allKeys = remember(pack.id) { pack.collections.flatMapTo(HashSet()) { it.keys } }
         val done = allKeys.count { it in collected }
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
+        // Spots of the open thing that are off screen (or under the sheet): a chip at the edge points to them.
+        map?.let { m ->
+            OffScreenSpots(m, pack, spots, { cameraTick }, headerBottom, sheetTop?.let { it - boxTop }, numbered)
+        }
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp).onGloballyPositioned { headerBottom = it.boundsInParent().bottom }) {
             // The game (40%) and the progress (60%) on one row, the same height, above the filter chips.
             Row(
                 Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp),
@@ -501,6 +656,135 @@ fun MapScreen(
             ) { MaterialIcon(R.drawable.ic_layers, "What the map shows") }
         }
     }
+}
+
+/**
+ * Chips at the edge of the map for the open thing's spots that are out of sight: an arrow pointing their way and
+ * their numbers ("5–7"). Tapping one brings the nearest of them into view. [top] and [bottom] (pixels in the map)
+ * bound the clear part of the map, between the cards and the sheet.
+ */
+@Composable
+private fun OffScreenSpots(
+    m: MapLibreMap, pack: MapPack, spots: List<io.github.stephenjoy98.waypoint.pack.Spot>, tick: () -> Int,
+    top: Float, bottom: Float?, numbered: Boolean,
+) {
+    if (spots.size < 2) return
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {
+        if (size.width == 0) return@Box
+        tick() // read here, so only the chips follow the camera
+        val margin = 28 * density
+        val left = margin; val right = size.width - margin
+        val topY = top + margin; val bottomY = (bottom ?: size.height.toFloat()) - margin - if (bottom == null) 96 * density else 0f
+        if (bottomY <= topY) return@Box
+        val cx = (left + right) / 2; val cy = (topY + bottomY) / 2
+        data class Off(val n: Int, val spot: io.github.stephenjoy98.waypoint.pack.Spot, val angle: Double)
+        val off = spots.mapIndexedNotNull { i, sp ->
+            if (i == 0 && !numbered) return@mapIndexedNotNull null
+            val (lng, lat) = pack.projection.toLngLat(sp.item.x, sp.item.y)
+            val p = m.projection.toScreenLocation(LatLng(lat, lng))
+            if (p.x in left..right && p.y in topY..bottomY) null
+            else Off(i + 1, sp, Math.atan2((p.y - cy).toDouble(), (p.x - cx).toDouble()))
+        }
+        // Eight ways round the edge; each gets one chip.
+        val groups = off.groupBy { Math.floorMod(Math.round(it.angle / (Math.PI / 4)).toInt(), 8) }
+        class Chip(val dir: Int, val x: Float, val y: Float, val label: String, val nearest: Off)
+        val chips = groups.map { (dir, list) ->
+            val a = dir * Math.PI / 4
+            val dx = Math.cos(a); val dy = Math.sin(a)
+            // Where that way meets the edge of the clear part.
+            val tx = if (dx != 0.0) ((if (dx > 0) right else left) - cx) / dx else Double.MAX_VALUE
+            val ty = if (dy != 0.0) ((if (dy > 0) bottomY else topY) - cy) / dy else Double.MAX_VALUE
+            val t = minOf(Math.abs(tx), Math.abs(ty))
+            Chip(dir, (cx + dx * t).toFloat(), (cy + dy * t).toFloat(), spotLabel(list.map { it.n }), list.minBy { it.n })
+        }.sortedBy { it.nearest.n }
+        // All the chips in one layout, so none covers another: the nearest spots' chip goes where it points, and a
+        // chip that would overlap one already placed slides along the edge until it's clear.
+        androidx.compose.ui.layout.Layout(
+            content = {
+                for (chip in chips) {
+                    Surface(
+                        onClick = tapped {
+                            val (lng, lat) = pack.projection.toLngLat(chip.nearest.spot.item.x, chip.nearest.spot.item.y)
+                            val zoom = m.cameraPosition.zoom
+                            val shift = (cy - size.height / 2f) / density
+                            m.animateCamera(CameraUpdateFactory.newLatLng(LatLng(latBelow(lat, -shift.toDouble(), zoom), lng)), 600)
+                        },
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shadowElevation = 3.dp,
+                    ) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            MaterialIcon(
+                                R.drawable.ic_arrow_upward, "Towards spot ${chip.label}",
+                                Modifier.size(16.dp).graphicsLayer { rotationZ = (chip.dir * 45 + 90).toFloat() },
+                            )
+                            Text(chip.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { measurables, constraints ->
+            val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+            val gap = 6 * density
+            val minX = 4 * density; val minY = topY - margin + 4 * density; val maxY = bottomY + margin - 4 * density
+            val placed = mutableListOf<RectF>()
+            val rects = placeables.mapIndexed { i, pl ->
+                val chip = chips[i]
+                val w = pl.width.toFloat(); val h = pl.height.toFloat()
+                fun rect(x: Float, y: Float): RectF {
+                    val px = (x - w / 2).coerceIn(minX, size.width - w - minX)
+                    val py = (y - h / 2).coerceIn(minY, (maxY - h).coerceAtLeast(minY))
+                    return RectF(px, py, px + w, py + h)
+                }
+                fun clear(r: RectF) = placed.none { RectF.intersects(RectF(it.left - gap, it.top - gap, it.right + gap, it.bottom + gap), r) }
+                // Along a top or bottom edge, slide sideways; along a side, slide up and down; then anywhere near.
+                val alongX = chip.dir == 2 || chip.dir == 6 || (chip.dir % 2 == 1 && Math.abs(chip.y - cy) > Math.abs(chip.x - cx))
+                var best = rect(chip.x, chip.y)
+                if (!clear(best)) {
+                    val step = if (alongX) w + gap else h + gap
+                    val tries = (1..12).flatMap { k -> listOf(k, -k) }.map { k ->
+                        if (alongX) rect(chip.x + k * step, chip.y) else rect(chip.x, chip.y + k * step)
+                    } + (1..6).flatMap { k -> listOf(k, -k) }.map { k ->
+                        if (alongX) rect(chip.x, chip.y + k * (h + gap)) else rect(chip.x + k * (w + gap), chip.y)
+                    }
+                    best = tries.firstOrNull(::clear) ?: best
+                }
+                placed += best
+                best
+            }
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeables.forEachIndexed { i, pl -> pl.place(rects[i].left.toInt(), rects[i].top.toInt()) }
+            }
+        }
+    }
+}
+
+/**
+ * What a chip says about the spots it points to: their numbers as short ranges ("5–7", "2, 9") when there are a
+ * few, else the nearest and how many more ("2 +14").
+ */
+internal fun spotLabel(numbers: List<Int>): String {
+    val sorted = numbers.sorted()
+    val ranges = numberRanges(sorted)
+    return if (sorted.size <= 3 || !ranges.contains(",") && !ranges.endsWith("…")) ranges else "${sorted.first()} +${sorted.size - 1}"
+}
+
+/** Spot numbers as short ranges: [5, 6, 7, 9] → "5–7, 9"; past three parts, "…". */
+internal fun numberRanges(numbers: List<Int>): String {
+    val parts = mutableListOf<String>()
+    var start = -1; var prev = -1
+    for (n in numbers.sorted()) {
+        if (start < 0) { start = n; prev = n; continue }
+        if (n == prev + 1) { prev = n; continue }
+        parts += if (start == prev) "$start" else "$start–$prev"
+        start = n; prev = n
+    }
+    if (start >= 0) parts += if (start == prev) "$start" else "$start–$prev"
+    return if (parts.size > 3) parts.take(3).joinToString(", ") + "…" else parts.joinToString(", ")
 }
 
 @Composable

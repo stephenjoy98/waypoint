@@ -4,6 +4,24 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.15.0] - 2026-12-18
+
+### Added
+
+- Things found at several spots (random events, side missions, fish, standout vehicles that turn up in more than one
+  place): the sheet has a card, **Also at N other spots**, listing the others nearest first with how far and which
+  way ("290 m · north-east"). Tap one to go there. While the sheet is open, the map keeps those spots in colour with
+  a ring and their number, and a chip at the edge points to the ones out of sight.
+- **Show all** on that card fits every spot on the map, all numbered, with a small sheet to move around them; **Just
+  this** goes back to the one you opened.
+- The collectibles are checked against the source sites every day; when they change, a new version with them is
+  published as a beta by itself.
+
+### Changed
+
+- The map opens where you left it: after Collections or Settings, after a restart, and for each game.
+- Descriptions no longer end with "Seen at N spots; it counts once": the new card says it.
+
 ## [1.14.0] - 2026-12-18
 
 ### Added

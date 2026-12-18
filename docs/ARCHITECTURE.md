@@ -72,6 +72,15 @@ keys) imports into GTA VI.
 source, only the chosen one visible); pins are one GeoJSON source and one symbol layer whose `img` property picks a
 bitmap per collection (or `done`). Changing filters or progress replaces the GeoJSON. Taps and long-presses query the
 pin layer. Tiles go through MapLibre's ambient cache (512 MB), item pictures through `pack/Pictures` (300 MB).
+The camera is saved per game (`Prefs.camera`) when it comes to rest and when the map leaves the screen, and restored
+when the map is made again (switching tabs disposes it), so it opens where it was left.
+
+Things found at several spots are items sharing one progress key (no checklist); `MapPack.spotsOf(item)` returns them
+as `Spot`s, the open one first, then nearest first with distance (game units, about metres) and compass direction.
+While such an item is selected, `pinLook` keeps its other spots in colour, a second symbol layer (`spots`) draws a
+numbered ring round each (bitmaps `s:<n>`), and `OffScreenSpots` puts a chip at the edge for those outside the clear
+part of the map (between the top cards and the sheet, whose top `ItemSheet` reports). "Show all" fits the camera to
+every spot and swaps the modal sheet for the non-modal `SpotsPeek`.
 
 ## Pages
 
@@ -119,3 +128,11 @@ request), and on work branches (every pull request) runs `tools/emulator-smoke.s
 screenshots to the `ci-screenshots` branch; `main` skips it, since its pull request already passed. The script finds
 what it taps by text in a UI dump and brings the app back to the front if a step leaves it, so a renamed label costs
 one `MISSING` note, not the rest of the run.
+
+`.github/workflows/sources.yml` runs every day (and by hand): `tools/build_packs.py --items` re-reads the source
+sites, `tools/pack_changes.py --release` compares the packs with the last commit, refuses a change that looks like a
+broken source (a collection gone, a game losing over 5% or a collection over 25% at once), bumps the patch version
+and writes the CHANGELOG entry; after the unit tests it pushes a branch, opens a pull request (`main` takes changes
+only through one whose build and emulator checks passed), starts `android.yml` on the branch with `gh workflow run`
+(a push or merge with the workflow's own token doesn't start workflows), waits for it, merges, and starts
+`android.yml` on `main`, which publishes the beta.

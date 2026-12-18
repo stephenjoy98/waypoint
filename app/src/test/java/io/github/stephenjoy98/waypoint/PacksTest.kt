@@ -171,4 +171,43 @@ class PacksTest {
         assertEquals(col.items.size, col.sortedItems.size)
         assertTrue(titles.first() <= titles.last() || titles.first().removePrefix("the ").first().isDigit())
     }
+
+    @Test
+    fun repeatedThingsListTheirOtherSpots() {
+        val p = pack("gta6")
+        val events = p.collection("gtabase_random_events")!!
+        val item = events.items.first { p.spotsOf(it).size > 3 }
+        val spots = p.spotsOf(item)
+        // The open one first, then nearest first, all the same thing.
+        assertEquals(item.key, spots.first().item.key)
+        assertEquals(null, spots.first().direction)
+        assertTrue(spots.drop(1).zipWithNext().all { (a, b) -> a.distance <= b.distance })
+        assertTrue(spots.all { it.item.keys == item.keys })
+        assertEquals(spots.size, events.items.count { it.keys == item.keys })
+        // A thing at one spot, and a checklist sharing keys, have none.
+        assertTrue(p.spotsOf(p.collection("gtabase_parking_garages")!!.items.first()).isEmpty())
+        val gta5 = pack("gta5")
+        gta5.items.filter { it.hasChecklist }.forEach { assertTrue(gta5.spotsOf(it).isEmpty()) }
+        // The card says it counts once now; descriptions don't.
+        assertTrue(p.items.none { it.description.orEmpty().contains("it counts once") || it.description.orEmpty().contains("turns up at one of") })
+    }
+
+    @Test
+    fun spotDistanceAndDirection() {
+        assertEquals("north", io.github.stephenjoy98.waypoint.pack.compass(0.0, 10.0))
+        assertEquals("north-east", io.github.stephenjoy98.waypoint.pack.compass(10.0, 10.0))
+        assertEquals("south-west", io.github.stephenjoy98.waypoint.pack.compass(-10.0, -9.0))
+        assertEquals("west", io.github.stephenjoy98.waypoint.pack.compass(-10.0, 0.5))
+        val p = pack("gta6")
+        val item = p.items.first()
+        val spot = io.github.stephenjoy98.waypoint.pack.Spot(item, 287.0, "north-east")
+        assertEquals("290 m · north-east", spot.distanceText)
+        assertEquals("1.4 km · south", io.github.stephenjoy98.waypoint.pack.Spot(item, 1440.0, "south").distanceText)
+        assertEquals("5–7, 9", io.github.stephenjoy98.waypoint.ui.numberRanges(listOf(9, 6, 5, 7)))
+        assertEquals("8", io.github.stephenjoy98.waypoint.ui.numberRanges(listOf(8)))
+        assertEquals("5–7", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(6, 5, 7)))
+        assertEquals("2, 9", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(9, 2)))
+        assertEquals("4–9", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(4, 5, 6, 7, 8, 9)))
+        assertEquals("2 +4", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(2, 4, 7, 11, 12)))
+    }
 }

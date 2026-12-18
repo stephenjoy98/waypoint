@@ -295,6 +295,24 @@ sleep 5
 tap text "Found"
 back 1
 
+# A thing found at several spots (1.15.0): its sheet lists the other spots, the map rings and numbers them, and
+# Show all fits them on screen with a small sheet; Just this goes back to the one.
+front
+tap desc "Search"
+sleep 2
+adb shell input text "Dumpster"
+sleep 2
+tap prefix "Dumpster Lawyer"
+shot 09e-repeated-sheet 6
+adb shell input swipe 540 2000 540 1100 900
+shot 09f-other-spots-card 2
+tap text "Show all"
+shot 09g-show-all 5
+tap text "Just this"
+shot 09h-just-this 5
+back 1
+shot 09i-map-before-tabs 2
+
 front
 tap desc "Collections"
 shot 10-collections 3
@@ -376,6 +394,7 @@ tap desc "Settings"
 shot 13-settings 2
 tap text "Light"
 shot 14-settings-light 2
+# The map opens where it was left (1.15.0), not at the game's default view.
 tap desc "Map"
 shot 15-map-light 8
 tap desc "Settings"

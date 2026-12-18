@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -81,6 +82,9 @@ import io.github.stephenjoy98.waypoint.pack.Blips
 import io.github.stephenjoy98.waypoint.pack.Collection
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.Spot
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import io.github.stephenjoy98.waypoint.pack.alphabetical
 import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
@@ -138,6 +142,10 @@ fun ItemSheet(
     pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -> Unit,
     /** Back pressed: by default the same as [onDismiss]; set to go back to the page the item was opened from. */
     onBack: (() -> Unit)? = null,
+    /** "Show all" on the card of a thing found at several spots: fit them all on the map. */
+    onShowAll: (() -> Unit)? = null,
+    /** Where the sheet's top is, in window pixels, as it moves: the map keeps its chips above it. */
+    onTop: (Float) -> Unit = {},
 ) {
     val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
@@ -147,11 +155,18 @@ fun ItemSheet(
     val found = col.found(collected)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    val spots = remember(pack.id, item.key) { pack.spotsOf(item) }
+    // A thing at several spots keeps the top of the map in sight, where its other spots are ringed and numbered.
+    val maxHeight = if (spots.size > 1) (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp else androidx.compose.ui.unit.Dp.Unspecified
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         if (onBack != null) {
             SheetBackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onBack() } }
         }
-        Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+        Column(
+            Modifier.onGloballyPositioned { onTop(it.boundsInWindow().top) }
+                .then(if (spots.size > 1) Modifier.heightIn(max = maxHeight) else Modifier)
+                .padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding(),
+        ) {
             pack.pictureUrl(item)?.let { url ->
                 WebImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
                 Spacer(Modifier.height(16.dp))
@@ -188,6 +203,7 @@ fun ItemSheet(
                     Text("Next nearby", Modifier.padding(start = 8.dp))
                 }
             }
+            if (spots.size > 1) OtherSpots(spots, onGoTo, onShowAll)
             Text(
                 when {
                     done && item.hasChecklist -> "Tap All done to un-tick everything here."
@@ -207,6 +223,122 @@ fun ItemSheet(
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * "Also at N other spots": the other places a thing turns up (it counts once, so ticking it here ticks them all),
+ * numbered nearest first as on the map, with how far and which way. A row goes there; Show all fits them on the map.
+ */
+@Composable
+private fun OtherSpots(spots: List<Spot>, onGoTo: (Item) -> Unit, onShowAll: (() -> Unit)?) {
+    var all by rememberSaveable(spots.first().item.key) { mutableStateOf(false) }
+    val others = spots.drop(1)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+    ) {
+        Column(Modifier.padding(vertical = 12.dp)) {
+            Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (others.size == 1) "Also at 1 other spot" else "Also at ${others.size} other spots",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        "Ticking it here ticks them all",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (onShowAll != null) {
+                    TextButton(onClick = tapped(onClick = onShowAll)) {
+                        MaterialIcon(R.drawable.ic_zoom_out_map, null, Modifier.size(18.dp))
+                        Text("Show all", Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+            val shown = if (all) others else others.take(3)
+            shown.forEachIndexed { i, spot ->
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = tapped { onGoTo(spot.item) })
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SpotNumber(i + 2)
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                        Text(spot.where, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            spot.distanceText,
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    MaterialIcon(R.drawable.ic_chevron_right, "Go to spot ${i + 2}", Modifier.size(20.dp))
+                }
+            }
+            if (!all && others.size > 3) {
+                TextButton(onClick = tapped { all = true }, modifier = Modifier.padding(start = 8.dp)) {
+                    Text("See all ${others.size}")
+                }
+            }
+        }
+    }
+}
+
+/** A spot's number, as on its ring on the map. */
+@Composable
+fun SpotNumber(n: Int) {
+    Box(
+        Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            n.toString(), color = MaterialTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
+/**
+ * The small sheet while every spot of a thing is on the map: what it is, how many spots (tap to fit them again)
+ * and Just this, back to the one it was opened on. It isn't modal, so the map can be moved and its pins tapped.
+ */
+@Composable
+fun SpotsPeek(pack: MapPack, item: Item, onFit: () -> Unit, onJustThis: () -> Unit) {
+    val marks by Progress.marks.collectAsStateWithLifecycle()
+    val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
+    val col = pack.collection(item.collectionId) ?: return
+    val count = remember(pack.id, item.key) { pack.spotsOf(item).size }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shadowElevation = 6.dp, modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            Box(
+                Modifier.padding(vertical = 12.dp).size(width = 32.dp, height = 4.dp).clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)).align(Alignment.CenterHorizontally),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CollectionBadge(col)
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${col.name} · ${col.found(collected)} of ${col.total} found",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilledTonalButton(onClick = tapped(onClick = onFit)) {
+                    MaterialIcon(R.drawable.ic_place, null, Modifier.size(18.dp))
+                    Text("$count spots on the map", Modifier.padding(start = 8.dp))
+                }
+                OutlinedButton(onClick = tapped(onClick = onJustThis)) {
+                    MaterialIcon(R.drawable.ic_close, null, Modifier.size(18.dp))
+                    Text("Just this", Modifier.padding(start = 8.dp))
+                }
             }
         }
     }

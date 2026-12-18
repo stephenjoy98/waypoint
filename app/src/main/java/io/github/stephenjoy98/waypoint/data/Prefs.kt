@@ -122,6 +122,18 @@ object Prefs {
         prefs.edit().putLong("last_backup", time).putInt("backup_count", count).putLong("cloud_bytes", cloudBytes).apply()
     }
 
+    /**
+     * Where the map was last left for [pack]: (latitude, longitude, zoom), or null before it was first moved. The Map
+     * tab opens there again after Collections, Settings or a restart, rather than at the game's default view.
+     */
+    fun camera(pack: String): Triple<Double, Double, Double>? =
+        prefs.getString("camera_$pack", null)?.split(",")?.mapNotNull { it.toDoubleOrNull() }
+            ?.takeIf { it.size == 3 }?.let { Triple(it[0], it[1], it[2]) }
+
+    fun setCamera(pack: String, lat: Double, lng: Double, zoom: Double) {
+        prefs.edit().putString("camera_$pack", "$lat,$lng,$zoom").apply()
+    }
+
     /** The release (label + build) last announced in a notification, so each is announced once. */
     var lastUpdateNotified: String?
         get() = prefs.getString("update_notified", null)
