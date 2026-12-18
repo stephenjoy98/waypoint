@@ -97,6 +97,11 @@ gesture, or a tap on no pin) sets it small. The sheet follows the finger (`dragg
 `NestedScrollConnection` on its scrolling column for what the column can't use) and settles on springs: regular →
 down = small, small → down = closed, small → up = regular. Its `BackHandler` closes it (or runs `onBack`).
 
+For a thing at several spots (1.17.0) the sheet's column doesn't scroll: only `SpotTiles`, a LazyColumn of
+app-common `tileShape` tiles with a drawn scrollbar, takes the room left under the fixed top. The arrows beside Mark
+found and the tiles set MainActivity's `spotIndex` and a `Focus(hop = true, open = false)`; `MapScreen.hop()` zooms
+out a little to the midpoint and back in on the spot, between the top cards and the sheet.
+
 `ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
 names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game.
 `searchCategories(q)` finds sections, collections, types and kinds by name (two letters or more, best first, at most

@@ -4,6 +4,25 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.17.0] - 2026-12-18
+
+### Added
+
+- Arrows beside Mark found on a thing found at several spots: they step through its spots in the list's order
+  (round from the last to the first), and the map hops there, zooming out a little on the way and back in.
+
+### Changed
+
+- A thing found at several spots keeps the top of its sheet still: only the list of spots scrolls, with a
+  scrollbar that shows where you are in it. The spots are one group of tiles, like the cards on every other page,
+  starting with the one you opened, and the spot the map is at is lit. Tapping a tile goes there the same way.
+
+### Fixed
+
+- The item sheet grows and shrinks smoothly with its edge on the bottom of the screen. It used to shrink at the top
+  first and then drop, showing the map and the dock under it for a moment, and it bounced as it settled. The map
+  buttons now move with it instead of catching up.
+
 ## [1.16.0] - 2026-12-18
 
 ### Added

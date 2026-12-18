@@ -1,9 +1,14 @@
 package io.github.stephenjoy98.waypoint.ui
 
 import io.github.stephenjoy98.common.haptics.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.draw.drawWithContent
+import io.github.stephenjoy98.common.settings.tileShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,7 +26,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Velocity
 import io.github.stephenjoy98.common.theme.effectsSpring
-import io.github.stephenjoy98.common.theme.spatialSpring
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.DisposableEffect
@@ -157,6 +161,7 @@ fun nextNearby(pack: MapPack, item: Item, collected: Set<String>): Item? {
 }
 
 /** The sheet for one item: its picture, where it belongs, Mark collected and Next nearby. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemSheet(
     pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -> Unit,
@@ -169,6 +174,9 @@ fun ItemSheet(
     /** Small: only the title and the buttons, the map in full view (after a touch on the map or a swipe down). */
     small: Boolean = false,
     onSmallChange: (Boolean) -> Unit = {},
+    /** Which of a thing's spots the map is at (0: the one it was opened on), and going to another. */
+    spotIndex: Int = 0,
+    onSpot: (Int) -> Unit = {},
 ) {
     val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
@@ -179,19 +187,23 @@ fun ItemSheet(
     val spots = remember(pack, item.key) { pack.spotsOf(item) }
     // A thing at several spots keeps the top of the map in sight, where its other spots are ringed and numbered.
     val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    val maxHeight = (screen * if (spots.size > 1) 0.6f else 0.75f).dp
+    // A thing at several spots gets a little more room, for its list under the still top.
+    val maxHeight = (screen * if (spots.size > 1) 0.72f else 0.75f).dp
+    val repeated = spots.size > 1
     MapSheet(
         small = small, onSmallChange = onSmallChange, onClosed = onBack ?: onDismiss, onTop = onTop,
         maxHeight = maxHeight, key = item.key,
     ) { scroll ->
+        // A thing at several spots keeps its top still and scrolls only its list of spots; anything else scrolls whole.
         Column(
-            Modifier.fillMaxWidth().nestedScroll(scroll).verticalScroll(rememberScrollState(), enabled = !small)
+            Modifier.fillMaxWidth()
+                .then(if (repeated) Modifier else Modifier.nestedScroll(scroll).verticalScroll(rememberScrollState(), enabled = !small))
                 .padding(horizontal = 16.dp).navigationBarsPadding(),
         ) {
             Expands(!small) {
                 pack.pictureUrl(item)?.let { url ->
                     Column {
-                        WebImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
+                        WebImage(url, Modifier.fillMaxWidth().aspectRatio(if (repeated) 2.4f else 16f / 9f).clip(RoundedCornerShape(16.dp)))
                         Spacer(Modifier.height(16.dp))
                     }
                 }
@@ -214,77 +226,105 @@ fun ItemSheet(
                     if (item.hasChecklist) Checklist(pack, item, collected)
                 }
             }
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // With the arrows there are three: a little less padding keeps them on one row on most phones.
+            val tight = if (repeated) PaddingValues(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp) else ButtonDefaults.ContentPadding
+            FlowRow(
+                Modifier.padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (repeated) 6.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (done) {
-                    OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }) {
+                    OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }, contentPadding = tight) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
                         Text(if (item.hasChecklist) "All done" else "Found", Modifier.padding(start = 8.dp))
                     }
                 } else {
-                    Button(onClick = { mark(pack, item.keys, true, item.collectionId, haptic) }) {
+                    Button(onClick = { mark(pack, item.keys, true, item.collectionId, haptic) }, contentPadding = tight) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
                         Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
                     }
                 }
+                if (repeated) {
+                    SpotArrows(
+                        onPrevious = { onSpot((spotIndex - 1 + spots.size) % spots.size) },
+                        onNext = { onSpot((spotIndex + 1) % spots.size) },
+                    )
+                }
                 val next = nextNearby(pack, item, collected)
-                OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }) {
+                OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }, contentPadding = tight) {
                     MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
                     Text("Next nearby", Modifier.padding(start = 8.dp))
                 }
             }
-            if (spots.size > 1) {
-                // Small: one line about the other spots; regular: the card that lists them.
-                Expands(small) { SpotsLine(spots.size - 1, onShowAll) }
-                Expands(!small) { OtherSpots(spots, onGoTo, onShowAll) }
-            }
-            Expands(!small) {
-                Column {
-                    Text(
-                        when {
-                            done && item.hasChecklist -> "Tap All done to un-tick everything here."
-                            done -> "Tap Found to un-tick it."
-                            item.hasChecklist -> "Long-press a pin on the map to tick off everything it has."
-                            else -> "Long-press a pin on the map to tick it off without opening it."
-                        },
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                    // Where it comes from: GTABase's own collections, or a picture from GTABase on another source's item.
-                    val fromGtaBase = col.id.startsWith("gtabase_")
-                    val pictureByGtaBase = !fromGtaBase && pack.pictureUrl(item)?.startsWith("https://www.gtabase.com/") == true
-                    (if (fromGtaBase) "GTABase" else pack.credits.firstOrNull()?.name)?.let { source ->
-                        Text(
-                            "From $source" + if (pictureByGtaBase) " · picture from GTABase" else "",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+            if (repeated) {
+                SpotsHeader(spots.size, onShowAll)
+                Expands(!small) {
+                    SpotTiles(spots, spotIndex, onSpot, scroll) { Credit(pack, item, col, done, hint = false) }
                 }
+            } else {
+                Expands(!small) { Credit(pack, item, col, done, hint = true) }
             }
-            Spacer(Modifier.height(if (small) 16.dp else 24.dp))
+            Spacer(Modifier.height(if (small || repeated) 16.dp else 24.dp))
         }
     }
 }
 
-/** Shows or hides a part of a sheet: it grows and fades in, or shrinks and fades out, on springs. */
+/** The hint (how to un-tick, or tick from the map) and where it comes from. */
 @Composable
-private fun Expands(visible: Boolean, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(spatialSpring()) + fadeIn(effectsSpring()),
-        exit = shrinkVertically(spatialSpring()) + fadeOut(effectsSpring()),
-    ) { content() }
+private fun Credit(pack: MapPack, item: Item, col: io.github.stephenjoy98.waypoint.pack.Collection, done: Boolean, hint: Boolean) {
+    Column {
+        if (hint) {
+            Text(
+                when {
+                    done && item.hasChecklist -> "Tap All done to un-tick everything here."
+                    done -> "Tap Found to un-tick it."
+                    item.hasChecklist -> "Long-press a pin on the map to tick off everything it has."
+                    else -> "Long-press a pin on the map to tick it off without opening it."
+                },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+        // Where it comes from: GTABase's own collections, or a picture from GTABase on another source's item.
+        val fromGtaBase = col.id.startsWith("gtabase_")
+        val pictureByGtaBase = !fromGtaBase && pack.pictureUrl(item)?.startsWith("https://www.gtabase.com/") == true
+        (if (fromGtaBase) "GTABase" else pack.credits.firstOrNull()?.name)?.let { source ->
+            Text(
+                "From $source" + if (pictureByGtaBase) " · picture from GTABase" else "",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = if (hint) 4.dp else 12.dp),
+            )
+        }
+    }
 }
 
-/** The small sheet's line about a thing's other spots: how many, and Show all. */
+/** ‹ › beside Mark found: the previous and the next of a thing's spots, as a connected pair of tonal buttons. */
 @Composable
-private fun SpotsLine(others: Int, onShowAll: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (others == 1) "Also at 1 other spot" else "Also at $others other spots",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
+private fun SpotArrows(onPrevious: () -> Unit, onNext: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        FilledTonalIconButton(
+            onClick = tapped(Haptic.SELECT, onPrevious),
+            shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
+            modifier = Modifier.size(width = 42.dp, height = 40.dp),
+        ) { MaterialIcon(R.drawable.ic_chevron_left, "Previous spot", Modifier.size(24.dp)) }
+        FilledTonalIconButton(
+            onClick = tapped(Haptic.SELECT, onNext),
+            shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
+            modifier = Modifier.size(width = 42.dp, height = 40.dp),
+        ) { MaterialIcon(R.drawable.ic_chevron_right, "Next spot", Modifier.size(24.dp)) }
+    }
+}
+
+/** "At N spots", "Ticking it here ticks them all", and Show all. */
+@Composable
+private fun SpotsHeader(count: Int, onShowAll: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("At $count spots", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Ticking it here ticks them all",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (onShowAll != null) {
             TextButton(onClick = tapped(onClick = onShowAll)) {
                 MaterialIcon(R.drawable.ic_zoom_out_map, null, Modifier.size(18.dp))
@@ -293,6 +333,87 @@ private fun SpotsLine(others: Int, onShowAll: (() -> Unit)?) {
         }
     }
 }
+
+/**
+ * Every spot of a thing as one group of tiles (the first and last rounded, 4 dp corners and 2 dp gaps between, as on
+ * every page), nearest first after the one it was opened on. Only this list scrolls; a scrollbar shows where it is.
+ * The spot the map is at is lit, and kept in view. A tile goes there. [footer] comes after the tiles.
+ */
+@Composable
+private fun SpotTiles(
+    spots: List<Spot>, current: Int, onSpot: (Int) -> Unit,
+    scroll: androidx.compose.ui.input.nestedscroll.NestedScrollConnection, footer: @Composable () -> Unit,
+) {
+    val state = rememberLazyListState()
+    val scheme = MaterialTheme.colorScheme
+    val outer = if (io.github.stephenjoy98.common.theme.LocalExpressive.current) 24.dp else 16.dp
+    LaunchedEffect(current) {
+        val shown = state.layoutInfo.visibleItemsInfo
+        val whole = shown.any { it.index == current && it.offset >= 0 && it.offset + it.size <= state.layoutInfo.viewportEndOffset }
+        if (!whole) state.animateScrollToItem(current)
+    }
+    val track = scheme.surfaceContainerHighest
+    val thumb = scheme.outline
+    LazyColumn(
+        state = state,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().nestedScroll(scroll).drawWithContent {
+            drawContent()
+            // The scrollbar: always there while the list is longer than its room, so it says where you are.
+            val info = state.layoutInfo
+            val items = info.visibleItemsInfo
+            if (items.isEmpty()) return@drawWithContent
+            val avg = items.sumOf { it.size + 2 } / items.size.toFloat()
+            val total = avg * info.totalItemsCount
+            val view = size.height
+            if (total <= view + 1) return@drawWithContent
+            val offset = state.firstVisibleItemIndex * avg + state.firstVisibleItemScrollOffset
+            val w = 4.dp.toPx(); val x = size.width - w
+            val th = (view * view / total).coerceAtLeast(24.dp.toPx())
+            val ty = (view - th) * (offset / (total - view)).coerceIn(0f, 1f)
+            drawRoundRect(track, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Size(w, view), androidx.compose.ui.geometry.CornerRadius(w / 2))
+            drawRoundRect(thumb, androidx.compose.ui.geometry.Offset(x, ty), androidx.compose.ui.geometry.Size(w, th), androidx.compose.ui.geometry.CornerRadius(w / 2))
+        },
+    ) {
+        itemsIndexed(spots, key = { _, s -> s.item.key }) { i, spot ->
+            val lit = i == current
+            val colour by androidx.compose.animation.animateColorAsState(
+                if (lit) scheme.primaryContainer else scheme.surfaceContainerHighest, effectsSpring(), label = "tile",
+            )
+            Surface(
+                onClick = tapped { onSpot(i) },
+                shape = tileShape(i, spots.size, outer),
+                color = colour,
+                contentColor = if (lit) scheme.onPrimaryContainer else scheme.onSurface,
+                modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
+            ) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SpotNumber(i + 1)
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                        Text(spot.where, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (i == 0) "Where you opened it" else spot.distanceText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (lit) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        item { footer() }
+    }
+}
+
+/** Shows or hides a part of a sheet: it grows and fades in, or shrinks and fades out, on springs. */
+@Composable
+private fun Expands(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically(sheetSpring()) + fadeIn(effectsSpring()),
+        exit = shrinkVertically(sheetSpring()) + fadeOut(effectsSpring()),
+    ) { content() }
+}
+
 
 /**
  * A bottom sheet over the map that leaves the map usable: it opens at its regular size (the map dimmed behind it,
@@ -316,7 +437,7 @@ fun MapSheet(
     val enter = remember { Animatable(1f) } // 1 = hidden below the screen, 0 = in place
     var height by remember { mutableStateOf(0) }
     var closing by remember { mutableStateOf(false) }
-    val spec = spatialSpring<Float>()
+    val spec = sheetSpring<Float>()
     val isSmall by rememberUpdatedState(small)
     val smallChange by rememberUpdatedState(onSmallChange)
     val closed by rememberUpdatedState(onClosed)
@@ -392,14 +513,13 @@ fun MapSheet(
             shadowElevation = 8.dp,
             modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight + 40.dp)
                 .onSizeChanged { height = it.height }
-                .graphicsLayer { translationY = drag.coerceAtLeast(-threshold) + enter.value * (height + 64.dp.toPx()) }
+                .graphicsLayer { translationY = drag.coerceAtLeast(0f) + enter.value * (height + 64.dp.toPx()) }
                 .onGloballyPositioned { if (!closing) onTop(it.boundsInWindow().top) }
                 .draggable(
                     orientation = Orientation.Vertical,
                     state = rememberDraggableState { move(it) },
                     onDragStopped = { settle(it) },
-                )
-                .animateContentSize(spatialSpring()),
+                ),
         ) {
             Column {
                 // The handle: tap it to switch between small and regular.
@@ -417,68 +537,17 @@ fun MapSheet(
     }
 }
 
+/**
+ * The sheet's own motion: Material 3's spatial spring without the bounce (damping 1), so its edge stays on the
+ * bottom of the screen while it grows, shrinks or settles, with no gap showing the map under it.
+ */
+private fun <T> sheetSpring(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 500f)
+
 /** Closing slides the sheet away a little quicker than it came. */
 private val spatialSpringFast: androidx.compose.animation.core.FiniteAnimationSpec<Float> =
     androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 800f)
 
-/**
- * "Also at N other spots": the other places a thing turns up (it counts once, so ticking it here ticks them all),
- * numbered nearest first as on the map, with how far and which way. A row goes there; Show all fits them on the map.
- */
-@Composable
-private fun OtherSpots(spots: List<Spot>, onGoTo: (Item) -> Unit, onShowAll: (() -> Unit)?) {
-    var all by rememberSaveable(spots.first().item.key) { mutableStateOf(false) }
-    val others = spots.drop(1)
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-    ) {
-        Column(Modifier.padding(vertical = 12.dp)) {
-            Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (others.size == 1) "Also at 1 other spot" else "Also at ${others.size} other spots",
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        "Ticking it here ticks them all",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (onShowAll != null) {
-                    TextButton(onClick = tapped(onClick = onShowAll)) {
-                        MaterialIcon(R.drawable.ic_zoom_out_map, null, Modifier.size(18.dp))
-                        Text("Show all", Modifier.padding(start = 8.dp))
-                    }
-                }
-            }
-            val shown = if (all) others else others.take(3)
-            shown.forEachIndexed { i, spot ->
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = tapped { onGoTo(spot.item) })
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SpotNumber(i + 2)
-                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                        Text(spot.where, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            spot.distanceText,
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    MaterialIcon(R.drawable.ic_chevron_right, "Go to spot ${i + 2}", Modifier.size(20.dp))
-                }
-            }
-            if (!all && others.size > 3) {
-                TextButton(onClick = tapped { all = true }, modifier = Modifier.padding(start = 8.dp)) {
-                    Text("See all ${others.size}")
-                }
-            }
-        }
-    }
-}
 
 /** A spot's number, as on its ring on the map. */
 @Composable

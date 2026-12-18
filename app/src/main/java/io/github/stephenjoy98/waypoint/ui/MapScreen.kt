@@ -91,7 +91,14 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 /** An item to show on the map: the Map tab flies there and opens its sheet. Set from Collections and search. */
-data class Focus(val packId: String, val key: String, val stamp: Long = System.nanoTime())
+/**
+ * Fly to an item. [open]: open its sheet when there. [hop]: from one spot of a thing to another, with the sheet up:
+ * out a little, across, and back in, keeping the zoom, with the item in the clear part of the map above the sheet.
+ */
+data class Focus(
+    val packId: String, val key: String, val stamp: Long = System.nanoTime(),
+    val open: Boolean = true, val hop: Boolean = false,
+)
 
 private const val PINS = "pins"
 private const val PINS_SOURCE = "pins-source"
@@ -547,6 +554,35 @@ fun MapScreen(
             s.getLayer("background")?.setProperties(PropertyFactory.backgroundColor(l.background))
         }
     }
+    var boxTop by remember { mutableFloatStateOf(0f) }
+    var headerBottom by remember { mutableFloatStateOf(0f) }
+    var hopZoom by remember { mutableStateOf<Double?>(null) }
+    // From one spot to another: out a little and across, then back in, the spot in the clear part above the sheet.
+    suspend fun hop(m: MapLibreMap, lat: Double, lng: Double) {
+        val density = context.resources.displayMetrics.density
+        val heightDp = mapView.height / density
+        val top = headerBottom / density
+        val bottom = sheetTop?.let { (it - boxTop) / density } ?: (heightDp * 0.6f)
+        val at = ((top + bottom) / 2).toDouble().coerceIn(heightDp * 0.15, heightDp * 0.6)
+        // A press during a hop keeps the zoom the hops started from, not the zoomed-out one of the hop in flight.
+        val zoom = hopZoom ?: m.cameraPosition.zoom
+        hopZoom = zoom
+        val out = (zoom - 1.2).coerceAtLeast(pack.minZoom)
+        val from = m.cameraPosition.target ?: return
+        val target = LatLng(latBelow(lat, heightDp * 0.5 - at, zoom), lng)
+        val mid = LatLng((from.latitude + target.latitude) / 2, (from.longitude + target.longitude) / 2)
+        suspend fun go(update: org.maplibre.android.camera.CameraUpdate, ms: Int) =
+            kotlinx.coroutines.suspendCancellableCoroutine<Unit> { c ->
+                m.animateCamera(update, ms, object : MapLibreMap.CancelableCallback {
+                    override fun onFinish() { if (c.isActive) c.resumeWith(Result.success(Unit)) }
+                    override fun onCancel() { if (c.isActive) c.resumeWith(Result.success(Unit)) }
+                })
+            }
+        go(CameraUpdateFactory.newLatLngZoom(mid, out), 350)
+        go(CameraUpdateFactory.newLatLngZoom(target, zoom), 450)
+        hopZoom = null
+    }
+
     // An item asked for from Collections or search: fly there and open it.
     LaunchedEffect(map, style, focus) {
         val m = map ?: return@LaunchedEffect
@@ -555,17 +591,20 @@ fun MapScreen(
         if (f.packId != pack.id) return@LaunchedEffect
         val item = pack.item(f.key) ?: return@LaunchedEffect onFocusHandled()
         val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
+        if (f.hop) {
+            onFocusHandled()
+            hop(m, lat, lng)
+            return@LaunchedEffect
+        }
         val zoom = maxOf(m.cameraPosition.zoom, pack.zoom + 2).coerceAtMost(pack.maxZoom - 1)
         // The sheet covers the lower part of the screen: put the item in the free part above it, under the chips.
         val heightDp = mapView.height / context.resources.displayMetrics.density
         val target = latBelow(lat, heightDp * (0.5 - ITEM_AT), zoom)
         m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target, lng), zoom), 600)
-        openItem(item)
+        if (f.open) openItem(item)
         onFocusHandled()
     }
     // The map's own area, and the part the top cards cover, for fitting spots and placing chips.
-    var boxTop by remember { mutableFloatStateOf(0f) }
-    var headerBottom by remember { mutableFloatStateOf(0f) }
     // "Show all": every spot of the thing on screen, clear of the cards above and the small sheet below.
     LaunchedEffect(map, style, showAll) {
         val m = map ?: return@LaunchedEffect
@@ -596,7 +635,7 @@ fun MapScreen(
                         m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
                         m.addOnCameraMoveListener { cameraTick++ }
                         m.addOnCameraMoveStartedListener { reason ->
-                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) mapTouched()
+                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { hopZoom = null; mapTouched() }
                         }
                         m.addOnCameraIdleListener {
                             cameraTick++
@@ -634,9 +673,8 @@ fun MapScreen(
         val density = androidx.compose.ui.platform.LocalDensity.current
         val underSheet = sheetTop?.let { with(density) { (boxTop + boxHeight - it).coerceAtLeast(0f).toDp() } }
         val roomy = underSheet == null || with(density) { (sheetTop - boxTop - headerBottom).toDp() } > 240.dp
-        val lift by androidx.compose.animation.core.animateDpAsState(
-            maxOf(LocalDockInset.current, underSheet ?: 0.dp), io.github.stephenjoy98.common.theme.spatialSpring(), label = "lift",
-        )
+        // Straight from the sheet's top, which moves on its own spring: the buttons ride on it without lagging.
+        val lift = maxOf(LocalDockInset.current, underSheet ?: 0.dp)
         androidx.compose.animation.AnimatedVisibility(
             visible = roomy,
             enter = androidx.compose.animation.fadeIn(io.github.stephenjoy98.common.theme.effectsSpring()),
