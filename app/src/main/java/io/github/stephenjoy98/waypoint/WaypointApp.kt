@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import io.github.stephenjoy98.waypoint.cloud.Account
 import io.github.stephenjoy98.waypoint.cloud.SyncWorker
 import io.github.stephenjoy98.waypoint.data.Prefs
+import io.github.stephenjoy98.waypoint.pack.DataWorker
+import io.github.stephenjoy98.waypoint.pack.PackData
 import io.github.stephenjoy98.waypoint.progress.Progress
 import io.github.stephenjoy98.waypoint.update.UpdateWorker
 import io.github.stephenjoy98.waypoint.update.Updater
@@ -15,6 +17,7 @@ class WaypointApp : Application() {
         super.onCreate()
         Prefs.init(this)
         Progress.init(this)
+        PackData.init(this)
         Account.init(this)
         // Something ticked off is backed up soon after (when signed in and automatic backup is on).
         Progress.onChanged = { SyncWorker.runNow(this, changed = true) }
@@ -25,5 +28,6 @@ class WaypointApp : Application() {
         )
         UpdateWorker.schedule(this)
         SyncWorker.schedule(this)
+        DataWorker.schedule(this)
     }
 }

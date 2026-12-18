@@ -872,6 +872,11 @@ def write_items():
             json.dump(p, f, ensure_ascii=False, separators=(",", ":"))
         n = sum(len(c["items"]) for s in p["sections"] for c in s["collections"])
         print(f"{p['id']}: {n} items in {sum(len(s['collections']) for s in p['sections'])} collections")
+    # What the app compares with the data branch's manifest to download only what changed (tools/data_manifest.py).
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import data_manifest
+    m = data_manifest.write(ASSETS)
+    print(f"manifest.json: data version {m['version']}")
 
 
 def write_tiles(gtadb, out):

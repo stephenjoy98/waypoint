@@ -350,7 +350,7 @@ fun MapScreen(
     val layerId = layers[pack.id] ?: pack.layers.first().id
     // The dock's search says where it looks: the whole map ("Search Leonida").
     SearchScopeEffect(null, emptyList(), hint = "Search ${pack.region}")
-    val visible = remember(hidden, pack.id) {
+    val visible = remember(hidden, pack) {
         { id: String -> Prefs.isVisible(hidden, pack.id, id, pack.collection(id)?.visibleByDefault ?: true) }
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -361,7 +361,7 @@ fun MapScreen(
     // Bumped as the camera moves, so the chips for spots off screen follow it.
     var cameraTick by remember { mutableIntStateOf(0) }
     // The thing's spots while its sheet is open: the open one first, then the others nearest first.
-    val spots = remember(pack.id, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
+    val spots = remember(pack, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
     val spotKeys = remember(spots) { spots.map { it.item.key } }
     val ringColor = MaterialTheme.colorScheme.primary.toArgb()
     val onRingColor = MaterialTheme.colorScheme.onPrimary.toArgb()
@@ -441,7 +441,7 @@ fun MapScreen(
     }
 
     // A new pack: its style, pins and camera (where the map was last left for this game, else the game's own view).
-    LaunchedEffect(map, pack.id) {
+    LaunchedEffect(map, pack) {
         val m = map ?: return@LaunchedEffect
         style = null
         cameraFor.set(null)
@@ -605,7 +605,7 @@ fun MapScreen(
         )
 
         // Counts every collectible in the game, whatever the map is showing.
-        val allKeys = remember(pack.id) { pack.collections.flatMapTo(HashSet()) { it.keys } }
+        val allKeys = remember(pack) { pack.collections.flatMapTo(HashSet()) { it.keys } }
         val done = allKeys.count { it in collected }
         // Spots of the open thing that are off screen (or under the sheet): a chip at the edge points to them.
         map?.let { m ->

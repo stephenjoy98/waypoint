@@ -18,7 +18,7 @@ them, and its lists of things to find. More games come as packs.
 | GTA IV: The Ballad of Gay Tony | Map | 213 to tick off in 29 collections (seagulls, base jumps, drug wars, club management, missions…) |
 
 The episodes are games of their own here, each with its own progress, as each has its own save. The collectibles
-are checked against the source sites every day; when they change, a new version with them comes out as a beta.
+are checked against the source sites every day; when they change, the app downloads them by itself (no app update).
 
 ## Features
 
@@ -48,7 +48,9 @@ are checked against the source sites every day; when they change, a new version 
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
 - **Offline:** maps and pictures you've looked at stay on the phone (up to 512 MB of map, 300 MB of pictures).
 - **Celebrations:** confetti and a toast when you finish a collection, a type or a kind.
-- **Vibration:** a different pattern for each kind of action (tick, un-tick, finished, tick all, failed, pin, chip),
+- **Collectibles updates:** new collectibles from the source sites arrive by themselves once a day, without an app
+  update; only what changed is downloaded, and checked before it's used.
+- **Vibration:** progress bars tick as they fill and spinners tick while they work; a different pattern for each kind of action (tick, un-tick, finished, tick all, failed, pin, chip),
   so you can feel what happened; off in Settings, and it follows your phone's touch feedback setting.
 - Light and dark themes, colours from your wallpaper, Material expressive; updates itself from this repo's releases.
 
@@ -56,7 +58,7 @@ are checked against the source sites every day; when they change, a new version 
 
 Your progress is kept on your phone. Nothing is sent anywhere unless you sign in to Backup, which keeps a copy in
 your own Firestore space that only you can read. The app loads map tiles and pictures from GTAVIMap's server
-(GTA VI), pictures from GTABase's server (GTA VI), pictures from GTAIVMap's server (GTA IV) and maps from this repository's releases (GTA IV and V), checks GitHub for updates and for the list of my other
+(GTA VI), pictures from GTABase's server (GTA VI), pictures from GTAIVMap's server (GTA IV) and maps from this repository's releases (GTA IV and V), checks GitHub for updates, for newer collectibles (this repository's `data` branch) and for the list of my other
 apps, and sends nothing else.
 
 ## Install

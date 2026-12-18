@@ -233,8 +233,8 @@ private fun SearchCard(
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val here = scope?.takeIf { it.name != null }
-    val found = remember(pack.id, q, here) { pack.search(q, here?.items.orEmpty()) }
-    val categories = remember(pack.id, q, collected) { pack.searchCategories(q, collected) }
+    val found = remember(pack, q, here) { pack.search(q, here?.items.orEmpty()) }
+    val categories = remember(pack, q, collected) { pack.searchCategories(q, collected) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val haptic = rememberHaptic()

@@ -155,7 +155,7 @@ fun ItemSheet(
     val found = col.found(collected)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val spots = remember(pack.id, item.key) { pack.spotsOf(item) }
+    val spots = remember(pack, item.key) { pack.spotsOf(item) }
     // A thing at several spots keeps the top of the map in sight, where its other spots are ringed and numbered.
     val maxHeight = if (spots.size > 1) (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp else androidx.compose.ui.unit.Dp.Unspecified
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -310,7 +310,7 @@ fun SpotsPeek(pack: MapPack, item: Item, onFit: () -> Unit, onJustThis: () -> Un
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
     val col = pack.collection(item.collectionId) ?: return
-    val count = remember(pack.id, item.key) { pack.spotsOf(item).size }
+    val count = remember(pack, item.key) { pack.spotsOf(item).size }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         shadowElevation = 6.dp, modifier = Modifier.fillMaxWidth(),
@@ -412,7 +412,7 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
 @Composable
 private fun GameLogo(pack: MapPack) {
     val context = LocalContext.current
-    val logo = remember(pack.id) {
+    val logo = remember(pack) {
         runCatching { context.assets.open("packs/${pack.id}/logo.png").use(BitmapFactory::decodeStream)?.asImageBitmap() }.getOrNull()
     }
     if (logo != null) {
@@ -452,7 +452,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
     val q = query.trim()
     val keyboard = LocalSoftwareKeyboardController.current
     // Each section with the collections that match the search (all of them when its own name matches).
-    val listed = remember(pack.id, q, picked) {
+    val listed = remember(pack, q, picked) {
         pack.sections.filter { picked.isEmpty() || it.id in picked }.mapNotNull { s ->
             val cols = if (q.isEmpty() || s.name.contains(q, true)) s.collections
             else s.collections.filter { c -> c.name.contains(q, true) || c.groups.any { g -> g.matchesName(q) } }

@@ -129,10 +129,21 @@ screenshots to the `ci-screenshots` branch; `main` skips it, since its pull requ
 what it taps by text in a UI dump and brings the app back to the front if a step leaves it, so a renamed label costs
 one `MISSING` note, not the rest of the run.
 
-`.github/workflows/sources.yml` runs every day (and by hand): `tools/build_packs.py --items` re-reads the source
-sites, `tools/pack_changes.py --release` compares the packs with the last commit, refuses a change that looks like a
-broken source (a collection gone, a game losing over 5% or a collection over 25% at once), bumps the patch version
-and writes the CHANGELOG entry; after the unit tests it pushes a branch, opens a pull request (`main` takes changes
-only through one whose build and emulator checks passed), starts `android.yml` on the branch with `gh workflow run`
-(a push or merge with the workflow's own token doesn't start workflows), waits for it, merges, and starts
-`android.yml` on `main`, which publishes the beta.
+`.github/workflows/sources.yml` runs every day (and by hand, with "force" to publish anyway):
+`tools/build_packs.py --items` re-reads the source sites, `tools/pack_changes.py --old-dir published/packs` compares
+the packs with what's on the `data` branch and refuses a change that looks like a broken source (a collection gone,
+a game losing over 5% or a collection over 25% at once); after the unit tests it commits the packs and a fresh
+`packs/manifest.json` (`tools/data_manifest.py`: schema, data version yyyymmddHHMM, SHA-256 and size of every
+pack.json and marker picture) to the `data` branch. main's ruleset doesn't cover that branch, and no app release is
+made.
+
+## Collectibles data
+
+`pack/PackData` reads every pack file (`Packs`, `Blips`) from the newest downloaded set under `filesDir/packdata/
+<version>/` when it's newer than the bundled `assets/packs/manifest.json` and of the schema this app reads
+(`PackData.SCHEMA`), else from the APK. `pack/DataWorker` (WorkManager, daily, and on opening after 12 hours) calls
+`PackData.refresh`: it reads the data branch's manifest from raw.githubusercontent.com and `install` downloads the
+files whose checksum differs from both the APK's and the set in use, checks each checksum, parses every pack, then
+renames `<version>.part` into place. `PackData.version` changes, and pages keyed on the pack reload it. Progress
+keys are stable across data versions, so ticks carry over. `ui/BackgroundHaptics` plays the download ticks and
+REFRESHED (and the update's READY) while the app is on screen.

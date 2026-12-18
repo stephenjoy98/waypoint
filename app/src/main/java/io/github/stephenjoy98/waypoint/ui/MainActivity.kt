@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
             WaypointTheme {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     App(requested.value) { requested.value = null }
+                    BackgroundHaptics()
                     CelebrationOverlay()
                 }
             }
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
         if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > NEW_SESSION_AFTER_MS) UpdatePrompt.offeredThisSession = false
         UpdateWorker.runNow(this)
         SyncWorker.runNow(this)
+        io.github.stephenjoy98.waypoint.pack.DataWorker.runIfDue(this)
     }
 
     override fun onStop() {
@@ -210,7 +212,9 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // Where "show on the map" came from (a collection, the search…): Back on the item sheet or the map goes there.
     var returnTo by remember { mutableStateOf<Pair<Tab, List<Page>>?>(null) }
     val packId by Prefs.pack.collectAsStateWithLifecycle()
-    val pack = remember(packId) { Packs.get(context, packId) }
+    // Newer collectibles downloaded (PackData) reload the pack in place.
+    val dataVersion by io.github.stephenjoy98.waypoint.pack.PackData.version.collectAsStateWithLifecycle()
+    val pack = remember(packId, dataVersion) { Packs.get(context, packId) }
     val saved = rememberSaveableStateHolder()
 
     /** Forgets [returnTo], and the saved state of its pages that aren't open any more. */
@@ -326,7 +330,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                             settings = { SettingsScreen(::open) },
                         )
                         is Page.Collection -> {
-                            val p = remember(page.packId) { Packs.get(context, page.packId) }
+                            val p = remember(page.packId, dataVersion) { Packs.get(context, page.packId) }
                             p.collection(page.id)?.let { col ->
                                 CollectionScreen(p, col, { if (stack.lastOrNull() == page) pop() }, ::showOnMap, page.type, page.kind)
                             }

@@ -201,6 +201,7 @@ private fun BackupCard(snackbar: SnackbarHostState) {
         busy?.let {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                io.github.stephenjoy98.common.haptics.IndeterminateHaptics()
                 Spacer(Modifier.width(8.dp))
                 Text(it, style = MaterialTheme.typography.bodySmall)
             }

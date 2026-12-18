@@ -185,9 +185,12 @@ object Blips {
     fun get(context: android.content.Context, collection: Collection): android.graphics.Bitmap? {
         val path = collection.blip ?: return null
         return synchronized(cache) {
-            cache.getOrPut(path) { runCatching { context.assets.open(path).use(android.graphics.BitmapFactory::decodeStream) }.getOrNull() }
+            cache.getOrPut(path) { runCatching { PackData.open(context, path).use(android.graphics.BitmapFactory::decodeStream) }.getOrNull() }
         }
     }
+
+    /** Forgets the pictures read, after newer collectibles were downloaded. */
+    fun clear() = synchronized(cache) { cache.clear() }
 }
 
 /**
@@ -313,7 +316,7 @@ sealed interface Projection {
     }
 }
 
-/** The bundled packs, read once. */
+/** The packs: bundled, or newer ones downloaded by [PackData]; each read once (again after a download). */
 object Packs {
     /** In the order the game picker lists them: newest game first. */
     val IDS = listOf("gta6", "gta5", "gta4", "gta4-tlad", "gta4-tbogt")
@@ -321,9 +324,13 @@ object Packs {
 
     @Synchronized
     fun get(context: Context, id: String): MapPack = loaded.getOrPut(id) {
-        val text = context.assets.open("packs/$id/pack.json").bufferedReader().use { it.readText() }
+        val text = PackData.open(context, "packs/$id/pack.json").bufferedReader().use { it.readText() }
         MapPack.parse(JSONObject(text))
     }
+
+    /** Forgets the packs read, after newer collectibles were downloaded. */
+    @Synchronized
+    fun clear() = loaded.clear()
 
     fun all(context: Context): List<MapPack> = IDS.map { get(context, it) }
 }
