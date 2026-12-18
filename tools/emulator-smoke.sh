@@ -287,7 +287,7 @@ tap desc "Search"
 sleep 2
 adb shell input text "Akane"
 sleep 2
-tap prefix "Declasse Akane"
+tap prefix "Declasse Cousin Carlo's Akane"
 sleep 3
 tap text "Mark found"
 shot 09d-toast-over-sheet 1

@@ -448,10 +448,10 @@ class GtaBase:
             desc = clean(" ".join(
                 (p.strip() + ("" if p.strip().endswith((".", "!", "?")) else "."))
                 for p in clean(m.get("description")).split(";") if p.strip()))
-            name = clean(m["name"])
+            title = clean(m["name"])
             if category == "vice-city-portal":
-                name = f"Step {step}: {name}"  # Lists sort by name (numbers in order), so the steps stay in order.
-            item = [m["id"].replace("-", "_"), r1(m["x"]), r1(m["y"]), name, desc or None, self.picture(m)]
+                title = f"Step {step}: {title}"  # Lists sort by name (numbers in order), so the steps stay in order.
+            item = [m["id"].replace("-", "_"), r1(m["x"]), r1(m["y"]), title, desc or None, self.picture(m)]
             group = spots[same(m)]
             if once and len(group) > 1:
                 item[4] = ((item[4] + " ") if item[4] else "") + f"Seen at {len(group)} spots; it counts once."

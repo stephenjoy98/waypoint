@@ -72,6 +72,9 @@ class PacksTest {
             "vehicles" to listOf("gtabase_car_meets"),
             "places" to listOf("gtabase_parking_garages", "gtabase_nightclubs"),
         )
+        val names = mapOf("gtabase_parking_garages" to "Parking garages", "gtabase_random_events" to "Random events",
+            "gtabase_vice_city_portal" to "Vice City portal")
+        for ((id, name) in names) assertEquals(name, six.collection(id)!!.name)
         for ((section, ids) in added) for (id in ids) {
             val c = six.collection(id)!!
             assertTrue(id, six.sections.first { it.id == section }.collections.any { it.id == id })
