@@ -34,6 +34,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -204,6 +207,9 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     var fitStamp by remember { mutableStateOf(0L) }
     // The top of the sheet over the map, so its chips for spots out of sight stay above it.
     var sheetTop by remember { mutableStateOf<Float?>(null) }
+    // The item's sheet made small (a touch on the map, or a swipe down): the map bright and in full view.
+    var sheetSmall by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(sheetKey) { sheetSmall = false }
     // The floating search card, and what the page on screen holds for it.
     var searching by rememberSaveable { mutableStateOf(false) }
     val searchScopes = remember { mutableStateListOf<SearchScope>() }
@@ -320,6 +326,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                     selectedKey = sheetKey ?: allKey,
                                     showAll = if (allKey != null) fitStamp else null,
                                     sheetTop = sheetTop.takeIf { sheetKey != null || allKey != null },
+                                    onMapTouch = { if (sheetKey != null) sheetSmall = true },
                                 )
                             },
                             collections = {
@@ -399,6 +406,9 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         },
     )
 
+    // At its regular size the sheet dims the map; the map still takes touches, and the first one brightens it.
+    val dim by animateFloatAsState(if (sheetKey != null && !sheetSmall) 0.32f else 0f, effectsSpring(), label = "dim")
+    if (dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
     sheetKey?.let { key ->
         val item = pack.item(key)
         if (item == null) sheetKey = null
@@ -407,6 +417,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
             onBack = if (returnTo != null) ({ sheetKey = null; goBackToReturn() }) else null,
             onShowAll = { fitStamp = System.nanoTime(); allKey = item.key; sheetKey = null },
             onTop = { sheetTop = it },
+            small = sheetSmall, onSmallChange = { sheetSmall = it },
         )
     }
     stackKeys?.let { keys ->

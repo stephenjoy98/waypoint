@@ -18,6 +18,10 @@ Everything that changes in Waypoint, newest first. The format follows
 
 ### Changed
 
+- The item sheet leaves the map usable. It opens at its regular size with the map dimmed behind it; touch the map
+  (pan, zoom or tap an empty spot) and the map brightens while the sheet goes small, just the title and the
+  buttons. Swipe the small sheet up to make it bigger again, or down to close it. Back still closes it. The zoom
+  and map buttons move up above the sheet when there's room.
 - The daily check of the source sites publishes new collectibles as data for the app to download, rather than as
   a new version of the app.
 - Un-ticking (Found, a long-press on a found pin, a checklist, a collection's list) now vibrates clearly: two

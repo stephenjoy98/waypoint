@@ -205,7 +205,21 @@ if [ -n "$opened" ]; then
     shot 03-item-sheet 4
     tap text "Mark found"
     shot 04-item-found 2
-    back
+    # 1.16.0: the sheet dims the map but leaves it usable. Panning the map brightens it and makes the sheet small;
+    # a swipe up makes it regular again; a swipe down makes it small, and a second one closes it.
+    adb shell input swipe 300 700 700 760 400
+    shot 04b-sheet-small 2
+    adb shell input swipe 540 2250 540 1300 300
+    shot 04c-sheet-regular 2
+    adb shell input swipe 540 1500 540 2350 300
+    shot 04d-sheet-swiped-small 2
+    adb shell input swipe 540 2150 540 2380 200
+    shot 04e-sheet-closed 2
+    if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -q 'text="Next nearby"'; then
+        note "MISSING: the sheet is still open after two swipes down"; back
+    else
+        note "sheet: small, regular, small, closed"
+    fi
 else
     note "MISSING: no pin opened near the centre"
 fi

@@ -1,6 +1,25 @@
 package io.github.stephenjoy98.waypoint.ui
 
 import io.github.stephenjoy98.common.haptics.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
+import io.github.stephenjoy98.common.theme.effectsSpring
+import io.github.stephenjoy98.common.theme.spatialSpring
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.DisposableEffect
@@ -136,7 +155,6 @@ fun nextNearby(pack: MapPack, item: Item, collected: Set<String>): Item? {
 }
 
 /** The sheet for one item: its picture, where it belongs, Mark collected and Next nearby. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemSheet(
     pack: MapPack, item: Item, onDismiss: () -> Unit, onGoTo: (Item) -> Unit,
@@ -146,6 +164,9 @@ fun ItemSheet(
     onShowAll: (() -> Unit)? = null,
     /** Where the sheet's top is, in window pixels, as it moves: the map keeps its chips above it. */
     onTop: (Float) -> Unit = {},
+    /** Small: only the title and the buttons, the map in full view (after a touch on the map or a swipe down). */
+    small: Boolean = false,
+    onSmallChange: (Boolean) -> Unit = {},
 ) {
     val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
@@ -153,38 +174,44 @@ fun ItemSheet(
     val col = pack.collection(item.collectionId) ?: return
     val done = item.done(collected)
     val found = col.found(collected)
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
     val spots = remember(pack, item.key) { pack.spotsOf(item) }
     // A thing at several spots keeps the top of the map in sight, where its other spots are ringed and numbered.
-    val maxHeight = if (spots.size > 1) (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp else androidx.compose.ui.unit.Dp.Unspecified
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        if (onBack != null) {
-            SheetBackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onBack() } }
-        }
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val maxHeight = (screen * if (spots.size > 1) 0.6f else 0.75f).dp
+    MapSheet(
+        small = small, onSmallChange = onSmallChange, onClosed = onBack ?: onDismiss, onTop = onTop,
+        maxHeight = maxHeight, key = item.key,
+    ) { scroll ->
         Column(
-            Modifier.onGloballyPositioned { onTop(it.boundsInWindow().top) }
-                .then(if (spots.size > 1) Modifier.heightIn(max = maxHeight) else Modifier)
-                .padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding(),
+            Modifier.fillMaxWidth().nestedScroll(scroll).verticalScroll(rememberScrollState(), enabled = !small)
+                .padding(horizontal = 16.dp).navigationBarsPadding(),
         ) {
-            pack.pictureUrl(item)?.let { url ->
-                WebImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
-                Spacer(Modifier.height(16.dp))
+            Expands(!small) {
+                pack.pictureUrl(item)?.let { url ->
+                    Column {
+                        WebImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
+                        Spacer(Modifier.height(16.dp))
+                    }
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CollectionBadge(col)
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text(item.title, style = MaterialTheme.typography.titleLarge)
+                    Text(item.title, style = MaterialTheme.typography.titleLarge, maxLines = if (small) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${col.name} · $found of ${col.total} found",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            item.description?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+            Expands(!small) {
+                Column {
+                    item.description?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+                    }
+                    if (item.hasChecklist) Checklist(pack, item, collected)
+                }
             }
-            if (item.hasChecklist) Checklist(pack, item, collected)
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (done) {
                     OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }) {
@@ -203,30 +230,187 @@ fun ItemSheet(
                     Text("Next nearby", Modifier.padding(start = 8.dp))
                 }
             }
-            if (spots.size > 1) OtherSpots(spots, onGoTo, onShowAll)
-            Text(
-                when {
-                    done && item.hasChecklist -> "Tap All done to un-tick everything here."
-                    done -> "Tap Found to un-tick it."
-                    item.hasChecklist -> "Long-press a pin on the map to tick off everything it has."
-                    else -> "Long-press a pin on the map to tick it off without opening it."
-                },
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            // Where it comes from: GTABase's own collections, or a picture from GTABase on another source's item.
-            val fromGtaBase = col.id.startsWith("gtabase_")
-            val pictureByGtaBase = !fromGtaBase && pack.pictureUrl(item)?.startsWith("https://www.gtabase.com/") == true
-            (if (fromGtaBase) "GTABase" else pack.credits.firstOrNull()?.name)?.let { source ->
-                Text(
-                    "From $source" + if (pictureByGtaBase) " · picture from GTABase" else "",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
-                )
+            if (spots.size > 1) {
+                // Small: one line about the other spots; regular: the card that lists them.
+                Expands(small) { SpotsLine(spots.size - 1, onShowAll) }
+                Expands(!small) { OtherSpots(spots, onGoTo, onShowAll) }
+            }
+            Expands(!small) {
+                Column {
+                    Text(
+                        when {
+                            done && item.hasChecklist -> "Tap All done to un-tick everything here."
+                            done -> "Tap Found to un-tick it."
+                            item.hasChecklist -> "Long-press a pin on the map to tick off everything it has."
+                            else -> "Long-press a pin on the map to tick it off without opening it."
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    // Where it comes from: GTABase's own collections, or a picture from GTABase on another source's item.
+                    val fromGtaBase = col.id.startsWith("gtabase_")
+                    val pictureByGtaBase = !fromGtaBase && pack.pictureUrl(item)?.startsWith("https://www.gtabase.com/") == true
+                    (if (fromGtaBase) "GTABase" else pack.credits.firstOrNull()?.name)?.let { source ->
+                        Text(
+                            "From $source" + if (pictureByGtaBase) " · picture from GTABase" else "",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(if (small) 16.dp else 24.dp))
+        }
+    }
+}
+
+/** Shows or hides a part of a sheet: it grows and fades in, or shrinks and fades out, on springs. */
+@Composable
+private fun Expands(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically(spatialSpring()) + fadeIn(effectsSpring()),
+        exit = shrinkVertically(spatialSpring()) + fadeOut(effectsSpring()),
+    ) { content() }
+}
+
+/** The small sheet's line about a thing's other spots: how many, and Show all. */
+@Composable
+private fun SpotsLine(others: Int, onShowAll: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (others == 1) "Also at 1 other spot" else "Also at $others other spots",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        if (onShowAll != null) {
+            TextButton(onClick = tapped(onClick = onShowAll)) {
+                MaterialIcon(R.drawable.ic_zoom_out_map, null, Modifier.size(18.dp))
+                Text("Show all", Modifier.padding(start = 8.dp))
             }
         }
     }
 }
+
+/**
+ * A bottom sheet over the map that leaves the map usable: it opens at its regular size (the map dimmed behind it,
+ * still taking touches), goes small on a swipe down or a touch on the map, closes on a second swipe down, and grows
+ * back on a swipe up. Back closes it. [content] gets the connection to put on its scrolling column, so a swipe that
+ * the column can't use moves the sheet. A new [key] (another item) slides it in again.
+ */
+@Composable
+fun MapSheet(
+    small: Boolean, onSmallChange: (Boolean) -> Unit, onClosed: () -> Unit, onTop: (Float) -> Unit,
+    maxHeight: androidx.compose.ui.unit.Dp, key: Any?,
+    content: @Composable (androidx.compose.ui.input.nestedscroll.NestedScrollConnection) -> Unit,
+) {
+    val haptic = rememberHaptic()
+    val scope = rememberCoroutineScope()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val threshold = with(density) { 56.dp.toPx() }
+    val drag = remember { Animatable(0f) } // pixels moved by a finger: down is positive
+    val enter = remember { Animatable(1f) } // 1 = hidden below the screen, 0 = in place
+    var height by remember { mutableStateOf(0) }
+    var closing by remember { mutableStateOf(false) }
+    val spec = spatialSpring<Float>()
+    val isSmall by rememberUpdatedState(small)
+    val smallChange by rememberUpdatedState(onSmallChange)
+    val closed by rememberUpdatedState(onClosed)
+
+    LaunchedEffect(key) { closing = false; drag.snapTo(0f); enter.animateTo(0f, spec) }
+
+    fun close() {
+        if (closing) return
+        closing = true
+        scope.launch {
+            launch { drag.animateTo(0f, spec) }
+            enter.animateTo(1f, spatialSpringFast)
+            closed()
+        }
+    }
+
+    fun settle(velocity: Float) {
+        val down = drag.value > threshold || velocity > 1500f
+        val up = drag.value < -threshold / 2 || velocity < -1500f
+        when {
+            down && isSmall -> { haptic(Haptic.SELECT); close(); return }
+            down -> { haptic(Haptic.SELECT); smallChange(true) }
+            up && isSmall -> { haptic(Haptic.SELECT); smallChange(false) }
+        }
+        scope.launch { drag.animateTo(0f, spec) }
+    }
+
+    fun move(dy: Float) {
+        // Up past where it rests only stretches a little (and only while small, where it means "bigger").
+        val next = drag.value + if (drag.value + dy < 0) dy / 3 else dy
+        scope.launch { drag.snapTo(if (!isSmall) next.coerceAtLeast(0f) else next) }
+    }
+
+    val connection = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                val d = drag.value
+                // The sheet moved: undo that before the column scrolls.
+                val take = when {
+                    d > 0 && available.y < 0 -> maxOf(available.y, -d)
+                    d < 0 && available.y > 0 -> minOf(available.y, -d)
+                    else -> 0f
+                }
+                if (take != 0f) scope.launch { drag.snapTo(d + take) }
+                return Offset(0f, take)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return Offset.Zero
+                if (available.y > 0 || isSmall) { move(available.y); return available }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (drag.value == 0f) return Velocity.Zero
+                settle(available.y)
+                return available
+            }
+        }
+    }
+
+    BackHandler { close() }
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Surface(
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 8.dp,
+            modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight + 40.dp)
+                .onSizeChanged { height = it.height }
+                .graphicsLayer { translationY = drag.value.coerceAtLeast(-threshold) + enter.value * (height + 64.dp.toPx()) }
+                .onGloballyPositioned { if (!closing) onTop(it.boundsInWindow().top) }
+                .draggable(
+                    orientation = Orientation.Vertical,
+                    state = rememberDraggableState { move(it) },
+                    onDragStopped = { settle(it) },
+                )
+                .animateContentSize(spatialSpring()),
+        ) {
+            Column {
+                // The handle: tap it to switch between small and regular.
+                Box(
+                    Modifier.fillMaxWidth().clickable(onClick = tapped(Haptic.SELECT) { smallChange(!isSmall) })
+                        .semantics { contentDescription = if (small) "Make the sheet bigger" else "Make the sheet smaller" }
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(32.dp, 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
+                }
+                content(connection)
+            }
+        }
+    }
+}
+
+/** Closing slides the sheet away a little quicker than it came. */
+private val spatialSpringFast: androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+    androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 800f)
 
 /**
  * "Also at N other spots": the other places a thing turns up (it counts once, so ticking it here ticks them all),

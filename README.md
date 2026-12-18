@@ -30,7 +30,7 @@ are checked against the source sites every day; when they change, the app downlo
 - **Checklists:** a pin with several things to do (a contact's missions, a friend's activities, a mission's parts)
   has a tick box for each; the pin counts as found once they're all ticked. Ticks shared between pins (the same
   friend at another diner) follow everywhere, and counts take each one once, as the sites count them.
-- **Item sheet:** the open pin grows and the others turn grey; the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
+- **Item sheet:** it leaves the map usable: the map dims behind it, and touching the map brightens it and makes the sheet small (swipe up for bigger, down to close). The open pin grows and the others turn grey; the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
   collection you haven't found). Long-press a pin to tick it off without opening it. A thing found at several spots
   (a random event, a side mission, a fish) lists its other spots, nearest first with distance and direction; on the
   map they keep their colour with a ring and a number, chips at the edge point to those out of sight, and **Show

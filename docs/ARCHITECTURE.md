@@ -80,7 +80,7 @@ as `Spot`s, the open one first, then nearest first with distance (game units, ab
 While such an item is selected, `pinLook` keeps its other spots in colour, a second symbol layer (`spots`) draws a
 numbered ring round each (bitmaps `s:<n>`), and `OffScreenSpots` puts a chip at the edge for those outside the clear
 part of the map (between the top cards and the sheet, whose top `ItemSheet` reports). "Show all" fits the camera to
-every spot and swaps the modal sheet for the non-modal `SpotsPeek`.
+every spot and swaps the item sheet for `SpotsPeek`.
 
 ## Pages
 
@@ -88,8 +88,14 @@ every spot and swaps the modal sheet for the non-modal `SpotsPeek`.
 (Collection, Backup, About, Changelog, Features, Updates) in `rememberSaveable`. `open(page)` pushes, back
 pops (predictive back). `showOnMap(item)` clears the stack, switches to Map and sets a `Focus` that flies there and
 opens the item's sheet. It also remembers where it came from (`returnTo`: the tab and its pages, whose saved state
-is kept): Back on the item sheet (`SheetBackHandler`, added to the sheet dialog's own back dispatcher, so a swipe down
-or a tap outside still just closes it) or on the map goes back there. Changing tab forgets it.
+is kept): Back on the item sheet or on the map goes back there. Changing tab forgets it.
+
+The item sheet is not a dialog (1.16.0): `MapSheet` in `ui/Sheets.kt` is a Surface drawn over the tabs, so the map
+under it keeps its touches. MainActivity holds `sheetSmall` (reset when another item opens) and draws a dim layer
+with no pointer input under the sheet while it's regular; `MapScreen`'s `onMapTouch` (a camera move started by a
+gesture, or a tap on no pin) sets it small. The sheet follows the finger (`draggable` on the sheet, and a
+`NestedScrollConnection` on its scrolling column for what the column can't use) and settles on springs: regular →
+down = small, small → down = closed, small → up = regular. Its `BackHandler` closes it (or runs `onBack`).
 
 `ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
 names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game.

@@ -74,6 +74,7 @@ private val FEATURES = listOf(
     R.drawable.ic_explore to "GTA VI from GTABase too: hidden packages, easter eggs, the Vice City portal, side missions, random events, gang compounds, fishing spots, car meets, parking garages and nightclubs",
     R.drawable.ic_check_circle to "Tick things off as you find them: from the pin's sheet, with a long-press on the pin, or from a collection's list",
     R.drawable.ic_place to "A tap opens the pin nearest your finger; pins on the same spot show a list to pick from",
+    R.drawable.ic_map to "The sheet leaves the map usable: touch the map and the sheet goes small; swipe it up for more, down to close",
     R.drawable.ic_place to "The pin you open grows and the others turn grey, so you can see which one the sheet is about",
     R.drawable.ic_zoom_out_map to "Things found at several spots list the others nearest first, with how far and which way; the map rings and numbers them, and Show all fits them on screen",
     R.drawable.ic_map to "The map opens where you left it, for each game",

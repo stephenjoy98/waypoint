@@ -88,6 +88,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   Raise `SCHEMA` in both data_manifest.py and PackData when pack.json changes incompatibly. Fetches retry 5xx/429
   (`open_url`). Keep to the source rules: never gtadb.org live, never GTABase tiles. Bundled assets are refreshed
   when a release is made by hand (run build_packs `--items`).
+- **Item sheet over a usable map (owner, 2026-12-18, 1.16.0):** "let it open in regular size; when clicking the map
+  or dragging the sheet down, make it small and a second swipe down will close it, or a swipe up will make it bigger",
+  then "Let it be dim, interacting with the map will brighten it back up". `MapSheet` (not a ModalBottomSheet): the
+  dim layer has no pointer input, so the first pan/zoom/tap goes to the map and also makes the sheet small.
 - **Progress haptics (owner, 2026-12-18):** every activity progress indicator has app-common's `ProgressHaptics` /
   `IndeterminateHaptics` beside it; READY when an update has downloaded, REFRESHED when new collectibles load.
 - **GTABase map features (owner, 2026-12-18, 1.14.0):** `GTABASE_COLLECTIONS` in build_packs.py, by section:
