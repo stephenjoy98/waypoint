@@ -556,6 +556,7 @@ fun MapScreen(
     }
     var boxTop by remember { mutableFloatStateOf(0f) }
     var headerBottom by remember { mutableFloatStateOf(0f) }
+    var hopZoom by remember { mutableStateOf<Double?>(null) }
     // From one spot to another: out a little and across, then back in, the spot in the clear part above the sheet.
     suspend fun hop(m: MapLibreMap, lat: Double, lng: Double) {
         val density = context.resources.displayMetrics.density
@@ -563,7 +564,9 @@ fun MapScreen(
         val top = headerBottom / density
         val bottom = sheetTop?.let { (it - boxTop) / density } ?: (heightDp * 0.6f)
         val at = ((top + bottom) / 2).toDouble().coerceIn(heightDp * 0.15, heightDp * 0.6)
-        val zoom = m.cameraPosition.zoom
+        // A press during a hop keeps the zoom the hops started from, not the zoomed-out one of the hop in flight.
+        val zoom = hopZoom ?: m.cameraPosition.zoom
+        hopZoom = zoom
         val out = (zoom - 1.2).coerceAtLeast(pack.minZoom)
         val from = m.cameraPosition.target ?: return
         val target = LatLng(latBelow(lat, heightDp * 0.5 - at, zoom), lng)
@@ -577,6 +580,7 @@ fun MapScreen(
             }
         go(CameraUpdateFactory.newLatLngZoom(mid, out), 350)
         go(CameraUpdateFactory.newLatLngZoom(target, zoom), 450)
+        hopZoom = null
     }
 
     // An item asked for from Collections or search: fly there and open it.
@@ -631,7 +635,7 @@ fun MapScreen(
                         m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
                         m.addOnCameraMoveListener { cameraTick++ }
                         m.addOnCameraMoveStartedListener { reason ->
-                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) mapTouched()
+                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { hopZoom = null; mapTouched() }
                         }
                         m.addOnCameraIdleListener {
                             cameraTick++

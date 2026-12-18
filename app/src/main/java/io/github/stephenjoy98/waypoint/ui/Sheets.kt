@@ -187,7 +187,8 @@ fun ItemSheet(
     val spots = remember(pack, item.key) { pack.spotsOf(item) }
     // A thing at several spots keeps the top of the map in sight, where its other spots are ringed and numbered.
     val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    val maxHeight = (screen * if (spots.size > 1) 0.6f else 0.75f).dp
+    // A thing at several spots gets a little more room, for its list under the still top.
+    val maxHeight = (screen * if (spots.size > 1) 0.72f else 0.75f).dp
     val repeated = spots.size > 1
     MapSheet(
         small = small, onSmallChange = onSmallChange, onClosed = onBack ?: onDismiss, onTop = onTop,
@@ -202,7 +203,7 @@ fun ItemSheet(
             Expands(!small) {
                 pack.pictureUrl(item)?.let { url ->
                     Column {
-                        WebImage(url, Modifier.fillMaxWidth().aspectRatio(if (repeated) 2f else 16f / 9f).clip(RoundedCornerShape(16.dp)))
+                        WebImage(url, Modifier.fillMaxWidth().aspectRatio(if (repeated) 2.4f else 16f / 9f).clip(RoundedCornerShape(16.dp)))
                         Spacer(Modifier.height(16.dp))
                     }
                 }
@@ -225,17 +226,19 @@ fun ItemSheet(
                     if (item.hasChecklist) Checklist(pack, item, collected)
                 }
             }
+            // With the arrows there are three: a little less padding keeps them on one row on most phones.
+            val tight = if (repeated) PaddingValues(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp) else ButtonDefaults.ContentPadding
             FlowRow(
                 Modifier.padding(top = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (done) {
-                    OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }) {
+                    OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }, contentPadding = tight) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
                         Text(if (item.hasChecklist) "All done" else "Found", Modifier.padding(start = 8.dp))
                     }
                 } else {
-                    Button(onClick = { mark(pack, item.keys, true, item.collectionId, haptic) }) {
+                    Button(onClick = { mark(pack, item.keys, true, item.collectionId, haptic) }, contentPadding = tight) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
                         Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
                     }
@@ -247,7 +250,7 @@ fun ItemSheet(
                     )
                 }
                 val next = nextNearby(pack, item, collected)
-                OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }) {
+                OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }, contentPadding = tight) {
                     MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
                     Text("Next nearby", Modifier.padding(start = 8.dp))
                 }
