@@ -340,6 +340,7 @@ fun MapSheet(
     fun settle(velocity: Float) {
         val down = drag > threshold || velocity > 1500f
         val up = drag < -threshold / 2 || velocity < -1500f
+        android.util.Log.d("MapSheet", "released: moved ${drag.toInt()} px at ${velocity.toInt()} px/s, small=$isSmall")
         when {
             down && isSmall -> { haptic(Haptic.SELECT); close(); return }
             down -> { haptic(Haptic.SELECT); smallChange(true) }
@@ -351,6 +352,7 @@ fun MapSheet(
     fun move(dy: Float) {
         // Up past where it rests only stretches a little (and only while small, where it means "bigger").
         springBack?.cancel()
+        if (drag == 0f) android.util.Log.d("MapSheet", "drag started, small=$isSmall")
         val next = drag + if (drag + dy < 0) dy / 3 else dy
         drag = if (!isSmall) next.coerceAtLeast(0f) else next
     }

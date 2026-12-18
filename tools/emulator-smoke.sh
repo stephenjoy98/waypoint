@@ -216,7 +216,11 @@ if [ -n "$opened" ]; then
     adb shell input swipe 540 2150 540 2380 200
     shot 04e-sheet-closed 2
     if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -q 'text="Next nearby"'; then
-        note "MISSING: the sheet is still open after two swipes down"; back
+        note "MISSING: the sheet is still open after two swipes down; trying a longer one"
+        adb shell input swipe 540 2000 540 2390 400; sleep 2
+        shot 04f-sheet-longer-swipe 1
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        if adb shell cat /sdcard/ui.xml | grep -q 'text="Next nearby"'; then note "MISSING: still open"; back; else note "a longer swipe closed it"; fi
     else
         note "sheet: small, regular, small, closed"
     fi
@@ -445,7 +449,7 @@ adb pull /sdcard/run.mp4 "$OUT/run.mp4" > /dev/null 2>&1 || note "no screen reco
 
 adb logcat -d > "$OUT/logcat.txt"
 # What the daily collectibles check (pack/PackData) did: up to date, updated, or why it couldn't.
-grep -E "PackData|DataWorker" "$OUT/logcat.txt" | tail -n 5 | sed 's/^/data check: /' | while read -r l; do note "$l"; done || true
+grep -E "PackData|DataWorker|MapSheet" "$OUT/logcat.txt" | tail -n 5 | sed 's/^/data check: /' | while read -r l; do note "$l"; done || true
 adb logcat -d -b crash > "$OUT/crash.txt"
 rm -f "$OUT/.ui.xml"
 
