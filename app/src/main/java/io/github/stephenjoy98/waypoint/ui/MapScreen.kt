@@ -355,6 +355,9 @@ fun MapScreen(
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    // The game whose camera this map has been given (restored or its default view): only then is the camera saved.
+    // A new map reports its blank starting view (0, 0) as come to rest before that, which mustn't be kept.
+    val cameraFor = remember { java.util.concurrent.atomic.AtomicReference<String?>(null) }
     // Bumped as the camera moves, so the chips for spots off screen follow it.
     var cameraTick by remember { mutableIntStateOf(0) }
     // The thing's spots while its sheet is open: the open one first, then the others nearest first.
@@ -390,7 +393,9 @@ fun MapScreen(
         onDispose {
             lifecycle.removeObserver(observer)
             // Where the map was left: the Map tab opens there again.
-            map?.cameraPosition?.let { c -> c.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, c.zoom) } }
+            if (cameraFor.get() == currentPack.id) {
+                map?.cameraPosition?.let { c -> c.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, c.zoom) } }
+            }
             mapView.onPause(); mapView.onStop(); mapView.onDestroy()
         }
     }
@@ -439,15 +444,23 @@ fun MapScreen(
     LaunchedEffect(map, pack.id) {
         val m = map ?: return@LaunchedEffect
         style = null
+        cameraFor.set(null)
         m.setMinZoomPreference(pack.minZoom)
         m.setMaxZoomPreference(pack.maxZoom)
-        val last = Prefs.camera(pack.id)
+        // A saved view is used only when it's over the game's map (where its things are, give or take).
+        val last = Prefs.camera(pack.id)?.takeIf { (lat, lng, _) ->
+            val (x, y) = pack.projection.fromLngLat(lng, lat)
+            val xs = pack.items.map { it.x }; val ys = pack.items.map { it.y }
+            val mx = (xs.max() - xs.min()) * 0.25; val my = (ys.max() - ys.min()) * 0.25
+            x in (xs.min() - mx)..(xs.max() + mx) && y in (ys.min() - my)..(ys.max() + my)
+        }
         m.cameraPosition = if (last != null) {
             CameraPosition.Builder().target(LatLng(last.first, last.second)).zoom(last.third.coerceIn(pack.minZoom, pack.maxZoom)).build()
         } else {
             val (lng, lat) = pack.projection.toLngLat(pack.centerX, pack.centerY)
             CameraPosition.Builder().target(LatLng(lat, lng)).zoom(pack.zoom).build()
         }
+        cameraFor.set(pack.id)
         m.setStyle(Style.Builder().fromJson(styleJson(pack, layerId))) { s ->
             s.addImage("done", pinBitmap(context, R.drawable.ic_check, 0, true))
             for (col in pack.collections) {
@@ -580,7 +593,9 @@ fun MapScreen(
                         m.addOnCameraMoveListener { cameraTick++ }
                         m.addOnCameraIdleListener {
                             cameraTick++
-                            m.cameraPosition.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, m.cameraPosition.zoom) }
+                            if (cameraFor.get() == currentPack.id) {
+                                m.cameraPosition.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, m.cameraPosition.zoom) }
+                            }
                         }
                         map = m
                     }

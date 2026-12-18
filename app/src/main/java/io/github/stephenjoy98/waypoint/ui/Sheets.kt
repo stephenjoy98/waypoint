@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -154,12 +155,16 @@ fun ItemSheet(
     val found = col.found(collected)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    val spots = remember(pack.id, item.key) { pack.spotsOf(item) }
+    // A thing at several spots keeps the top of the map in sight, where its other spots are ringed and numbered.
+    val maxHeight = if (spots.size > 1) (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp else androidx.compose.ui.unit.Dp.Unspecified
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         if (onBack != null) {
             SheetBackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onBack() } }
         }
         Column(
             Modifier.onGloballyPositioned { onTop(it.boundsInWindow().top) }
+                .then(if (spots.size > 1) Modifier.heightIn(max = maxHeight) else Modifier)
                 .padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding(),
         ) {
             pack.pictureUrl(item)?.let { url ->
@@ -198,7 +203,6 @@ fun ItemSheet(
                     Text("Next nearby", Modifier.padding(start = 8.dp))
                 }
             }
-            val spots = remember(pack.id, item.key) { pack.spotsOf(item) }
             if (spots.size > 1) OtherSpots(spots, onGoTo, onShowAll)
             Text(
                 when {
