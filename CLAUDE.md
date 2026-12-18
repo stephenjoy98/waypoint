@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.15.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.16.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -77,14 +77,23 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   sight; Show all fits them and swaps the sheet for `SpotsPeek` ("N spots on the map", "Just this"). Descriptions
   no longer carry "Seen at N spots"/"It turns up at one of N spots".
 - **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
-- **Collectible updates workflow** (owner, 2026-12-18): `.github/workflows/sources.yml`, daily 08:17 UTC + by hand:
-  build_packs `--items` → `tools/pack_changes.py --release` (guards: no collection gone, a game −5% / a collection
-  of 20+ −25% at most; exit 3 = nothing changed) → unit tests → branch `auto/collectibles-<ver>-<run>` + PR (main's
-  ruleset needs a PR with build + emulator checks) → `gh workflow run android.yml --ref <branch>`, `gh run watch` →
-  merge (squash) → `gh workflow run android.yml --ref main` (beta). Needs the repo setting "Allow GitHub Actions to
-  create and approve pull requests". A failing guard, test, check or merge fails the run (GitHub emails the owner)
-  and leaves the PR open; fix by hand. One open auto PR at a time. Fetches
-  retry 5xx/429 (`open_url`). It must keep to the source rules: never gtadb.org live, never GTABase tiles.
+- **Collectibles data, no app update (owner, 2026-12-18, 1.16.0):** the `data` branch holds `packs/` (every
+  pack.json and blip) and `packs/manifest.json` (`tools/data_manifest.py`: schema, version yyyymmddHHMM, sha256 and
+  size per file); assets/packs has the same manifest (build_packs `--items` writes it; PacksTest checks it).
+  `.github/workflows/sources.yml` (daily 08:17 UTC, by hand with `force`): build_packs → `pack_changes.py --old-dir
+  published/packs` (guards; exit 3 = nothing changed) → unit tests → commit to `data` (normal push, no force; main's
+  ruleset covers only main) — no version bump, no app release. The app: `pack/PackData` (reads downloaded files
+  first when newer than bundled and `SCHEMA` matches; `install` downloads only changed files, checks sha256, parses
+  every pack, renames `.part` into place), `pack/DataWorker` (daily + on open after 12 h), `ui/BackgroundHaptics`.
+  Raise `SCHEMA` in both data_manifest.py and PackData when pack.json changes incompatibly. Fetches retry 5xx/429
+  (`open_url`). Keep to the source rules: never gtadb.org live, never GTABase tiles. Bundled assets are refreshed
+  when a release is made by hand (run build_packs `--items`).
+- **Item sheet over a usable map (owner, 2026-12-18, 1.16.0):** "let it open in regular size; when clicking the map
+  or dragging the sheet down, make it small and a second swipe down will close it, or a swipe up will make it bigger",
+  then "Let it be dim, interacting with the map will brighten it back up". `MapSheet` (not a ModalBottomSheet): the
+  dim layer has no pointer input, so the first pan/zoom/tap goes to the map and also makes the sheet small.
+- **Progress haptics (owner, 2026-12-18):** every activity progress indicator has app-common's `ProgressHaptics` /
+  `IndeterminateHaptics` beside it; READY when an update has downloaded, REFRESHED when new collectibles load.
 - **GTABase map features (owner, 2026-12-18, 1.14.0):** `GTABASE_COLLECTIONS` in build_packs.py, by section:
   Hidden packages, Easter eggs, Vice City portal (Exploration; portal items named "Step n: …" in GTABase's id order so
   lists keep the steps), Side missions and Random events (Missions), Gang compounds (Illegal operations), Fishing

@@ -210,4 +210,21 @@ class PacksTest {
         assertEquals("4–9", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(4, 5, 6, 7, 8, 9)))
         assertEquals("2 +4", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(2, 4, 7, 11, 12)))
     }
+
+    /** The bundled manifest.json lists every pack file with its checksum, as the data branch's does. */
+    @Test
+    fun bundledManifestMatchesThePacks() {
+        val m = io.github.stephenjoy98.waypoint.pack.PackData.Manifest.parse(File("src/main/assets/packs/manifest.json").readText())
+        assertEquals(io.github.stephenjoy98.waypoint.pack.PackData.SCHEMA, m.schema)
+        val onDisk = File("src/main/assets/packs").walkTopDown().filter { it.isFile && (it.name == "pack.json" || it.name.endsWith(".png")) }
+            .associate { "packs/" + it.relativeTo(File("src/main/assets/packs")).invariantSeparatorsPath to it }
+        assertEquals(onDisk.keys, m.files.keys)
+        for ((path, file) in onDisk) {
+            assertEquals(path, m.files[path], io.github.stephenjoy98.waypoint.pack.PackData.sha256(file.readBytes()))
+        }
+        // Every pack's pictures are in it.
+        for (id in listOf("gta6", "gta5", "gta4", "gta4-tlad", "gta4-tbogt")) {
+            pack(id).collections.mapNotNull { it.blip }.forEach { assertTrue(it, it in m.files) }
+        }
+    }
 }

@@ -2,7 +2,7 @@
 bumps the patch version and writes the CHANGELOG entry for it. Used by the "Collectible updates" workflow
 (.github/workflows/sources.yml) after tools/build_packs.py --items has re-read the source sites.
 
-    python3 -I tools/pack_changes.py [--since REV] [--release]
+    python3 -I tools/pack_changes.py [--since REV | --old-dir DIR] [--release]
 
 Prints a summary and exits 0 when the items changed, 3 when they didn't (only pictures re-encoded, say), and 2 when
 the change fails the checks: a collection gone, or a game or collection that lost too many of its things at once,
@@ -42,7 +42,14 @@ def collections(pack):
     return out
 
 
-def load(path, rev=None):
+def load(path, rev=None, old_dir=None):
+    if old_dir is not None:
+        # path is "app/src/main/assets/packs/<game>/pack.json"; old_dir holds "<game>/pack.json".
+        p = os.path.join(old_dir, os.path.relpath(path, PACKS))
+        if not os.path.exists(p):
+            return {}
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
     if rev is None:
         with open(os.path.join(ROOT, path), encoding="utf-8") as f:
             return json.load(f)
@@ -53,14 +60,14 @@ def load(path, rev=None):
     return json.loads(text)
 
 
-def compare(rev):
-    """Per game: (added, removed, changed, problems, lines) between rev and the working tree."""
+def compare(rev, old_dir=None):
+    """Per game: (added, removed, changed, problems, lines) between rev (or the packs in old_dir) and the working tree."""
     report = {}
     for game in GAMES:
         path = f"{PACKS}/{game}/pack.json"
         if not os.path.exists(os.path.join(ROOT, path)):
             continue
-        old, new = collections(load(path, rev)), collections(load(path))
+        old, new = collections(load(path, rev, old_dir)), collections(load(path))
         lines, problems = [], []
         added = removed = changed = 0
         old_total = sum(len(i) for _, i in old.values())
@@ -120,9 +127,10 @@ def release(report):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", default="HEAD")
+    ap.add_argument("--old-dir", help="compare with the packs in this folder (the data branch's) rather than --since")
     ap.add_argument("--release", action="store_true", help="bump the patch version and write the CHANGELOG entry")
     args = ap.parse_args()
-    report = compare(args.since)
+    report = compare(args.since, args.old_dir)
     for game, (a, r, c, problems, lines) in report.items():
         if lines:
             print(f"{GAMES[game]}: {a} added, {r} removed, {c} updated")

@@ -134,6 +134,11 @@ object Prefs {
         prefs.edit().putString("camera_$pack", "$lat,$lng,$zoom").apply()
     }
 
+    /** When newer collectibles were last looked for (pack/DataWorker). */
+    var dataCheckedAt: Long
+        get() = prefs.getLong("data_checked_at", 0L)
+        set(v) { prefs.edit().putLong("data_checked_at", v).apply() }
+
     /** The release (label + build) last announced in a notification, so each is announced once. */
     var lastUpdateNotified: String?
         get() = prefs.getString("update_notified", null)

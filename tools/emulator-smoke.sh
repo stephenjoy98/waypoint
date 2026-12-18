@@ -205,7 +205,26 @@ if [ -n "$opened" ]; then
     shot 03-item-sheet 4
     tap text "Mark found"
     shot 04-item-found 2
-    back
+    # 1.16.0: the sheet dims the map but leaves it usable. Panning the map brightens it and makes the sheet small;
+    # a swipe up makes it regular again; a swipe down makes it small, and a second one closes it.
+    adb shell input swipe 300 700 700 760 400
+    shot 04b-sheet-small 2
+    adb shell input swipe 540 2250 540 1300 300
+    shot 04c-sheet-regular 2
+    adb shell input swipe 540 1500 540 2350 300
+    shot 04d-sheet-swiped-small 2
+    # adb's short swipes lose some of their movement, so this one is as long as a real thumb's.
+    adb shell input swipe 540 2000 540 2390 400
+    shot 04e-sheet-closed 2
+    if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -q 'text="Next nearby"'; then
+        note "MISSING: the sheet is still open after two swipes down; trying a longer one"
+        adb shell input swipe 540 2000 540 2390 400; sleep 2
+        shot 04f-sheet-longer-swipe 1
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        if adb shell cat /sdcard/ui.xml | grep -q 'text="Next nearby"'; then note "MISSING: still open"; back; else note "a longer swipe closed it"; fi
+    else
+        note "sheet: small, regular, small, closed"
+    fi
 else
     note "MISSING: no pin opened near the centre"
 fi
@@ -430,6 +449,8 @@ sleep 3
 adb pull /sdcard/run.mp4 "$OUT/run.mp4" > /dev/null 2>&1 || note "no screen recording"
 
 adb logcat -d > "$OUT/logcat.txt"
+# What the daily collectibles check (pack/PackData) did: up to date, updated, or why it couldn't.
+grep -E "PackData|DataWorker" "$OUT/logcat.txt" | tail -n 5 | sed 's/^/data check: /' | while read -r l; do note "$l"; done || true
 adb logcat -d -b crash > "$OUT/crash.txt"
 rm -f "$OUT/.ui.xml"
 

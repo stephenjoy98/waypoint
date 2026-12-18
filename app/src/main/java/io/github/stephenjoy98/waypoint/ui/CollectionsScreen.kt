@@ -102,7 +102,7 @@ fun CollectionsScreen(
 private fun OverallCard(pack: MapPack, collected: Set<String>) {
     // Every collectible in the game, whatever the map is showing.
     val counted = pack.collections
-    val keys = remember(pack.id) { counted.flatMapTo(HashSet()) { it.keys } }
+    val keys = remember(pack) { counted.flatMapTo(HashSet()) { it.keys } }
     val total = keys.size
     val done = keys.count { it in collected }
     val complete = counted.count { c -> c.total > 0 && c.found(collected) == c.total }

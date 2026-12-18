@@ -4,6 +4,30 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.16.0] - 2026-12-18
+
+### Added
+
+- New collectibles arrive without updating the app: once a day (and when you open it, if it hasn't looked for half
+  a day) the app checks this repository's data for newer collectibles, downloads only what changed, checks it, and
+  switches to it. If anything goes wrong it keeps what it had.
+- Haptics for progress: the update download ticks as its bar fills, from faint to firm; the backup's spinner ticks
+  steadily while it works; the update has a vibration of its own when it's downloaded and ready; newer
+  collectibles tick as they download and have their own vibration when they're loaded. Installing one of my other
+  apps from About ticks too.
+
+### Changed
+
+- The item sheet leaves the map usable. It opens at its regular size with the map dimmed behind it; touch the map
+  (pan, zoom or tap an empty spot) and the map brightens while the sheet goes small, just the title and the
+  buttons. Swipe the small sheet up to make it bigger again, or down to close it. Back still closes it. The zoom
+  and map buttons move up above the sheet when there's room.
+- The daily check of the source sites publishes new collectibles as data for the app to download, rather than as
+  a new version of the app.
+- Un-ticking (Found, a long-press on a found pin, a checklist, a collection's list) now vibrates clearly: two
+  ticks, the second softer. It was a single low tick that many phones barely play. Switching a setting off feels
+  the same.
+
 ## [1.15.0] - 2026-12-18
 
 ### Added

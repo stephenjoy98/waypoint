@@ -339,6 +339,8 @@ fun MapScreen(
     showAll: Long? = null,
     /** The top of the sheet over the map, in window pixels, or null: spots under it count as off screen. */
     sheetTop: Float? = null,
+    /** The map was touched (a pan, a zoom, or a tap on no pin): an open sheet goes small and the map bright. */
+    onMapTouch: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = rememberHaptic()
@@ -350,7 +352,7 @@ fun MapScreen(
     val layerId = layers[pack.id] ?: pack.layers.first().id
     // The dock's search says where it looks: the whole map ("Search Leonida").
     SearchScopeEffect(null, emptyList(), hint = "Search ${pack.region}")
-    val visible = remember(hidden, pack.id) {
+    val visible = remember(hidden, pack) {
         { id: String -> Prefs.isVisible(hidden, pack.id, id, pack.collection(id)?.visibleByDefault ?: true) }
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -361,13 +363,14 @@ fun MapScreen(
     // Bumped as the camera moves, so the chips for spots off screen follow it.
     var cameraTick by remember { mutableIntStateOf(0) }
     // The thing's spots while its sheet is open: the open one first, then the others nearest first.
-    val spots = remember(pack.id, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
+    val spots = remember(pack, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
     val spotKeys = remember(spots) { spots.map { it.item.key } }
     val ringColor = MaterialTheme.colorScheme.primary.toArgb()
     val onRingColor = MaterialTheme.colorScheme.onPrimary.toArgb()
     val openItem by rememberUpdatedState(onOpenItem)
     val toggleItem by rememberUpdatedState(onToggleItem)
     val openStack by rememberUpdatedState(onOpenStack)
+    val mapTouched by rememberUpdatedState(onMapTouch)
     // The map's tap listeners are set once, when the map is made: they read the pack through this, so a game
     // picked later is the one they look in (they used to keep the first game and find nothing in the next).
     val currentPack by rememberUpdatedState(pack)
@@ -432,7 +435,7 @@ fun MapScreen(
     fun onTap(m: MapLibreMap, latLng: LatLng, long: Boolean): Boolean {
         val items = itemsAt(m, latLng)
         when {
-            items.isEmpty() -> return false
+            items.isEmpty() -> { if (!long) mapTouched(); return false }
             items.size > 1 -> { haptic(Haptic.TAP); openStack(items) }
             long -> toggleItem(items[0]) // buzzes as it ticks
             else -> { haptic(Haptic.TAP); openItem(items[0]) }
@@ -441,7 +444,7 @@ fun MapScreen(
     }
 
     // A new pack: its style, pins and camera (where the map was last left for this game, else the game's own view).
-    LaunchedEffect(map, pack.id) {
+    LaunchedEffect(map, pack) {
         val m = map ?: return@LaunchedEffect
         style = null
         cameraFor.set(null)
@@ -578,7 +581,8 @@ fun MapScreen(
         m.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, pad, top, pad, bottom), 700)
     }
 
-    Box(Modifier.fillMaxSize().onGloballyPositioned { boxTop = it.positionInWindow().y }) {
+    var boxHeight by remember { mutableStateOf(0) }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { boxTop = it.positionInWindow().y; boxHeight = it.size.height }) {
         AndroidView(
             factory = {
                 mapView.also { v ->
@@ -591,6 +595,9 @@ fun MapScreen(
                         m.addOnMapClickListener { ll -> onTap(m, ll, long = false) }
                         m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
                         m.addOnCameraMoveListener { cameraTick++ }
+                        m.addOnCameraMoveStartedListener { reason ->
+                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) mapTouched()
+                        }
                         m.addOnCameraIdleListener {
                             cameraTick++
                             if (cameraFor.get() == currentPack.id) {
@@ -605,7 +612,7 @@ fun MapScreen(
         )
 
         // Counts every collectible in the game, whatever the map is showing.
-        val allKeys = remember(pack.id) { pack.collections.flatMapTo(HashSet()) { it.keys } }
+        val allKeys = remember(pack) { pack.collections.flatMapTo(HashSet()) { it.keys } }
         val done = allKeys.count { it in collected }
         // Spots of the open thing that are off screen (or under the sheet): a chip at the edge points to them.
         map?.let { m ->
@@ -623,8 +630,21 @@ fun MapScreen(
             FilterChips(pack, visible, onFilters)
         }
 
+        // The buttons sit above the dock, or above an open sheet when there's room for them between it and the cards.
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val underSheet = sheetTop?.let { with(density) { (boxTop + boxHeight - it).coerceAtLeast(0f).toDp() } }
+        val roomy = underSheet == null || with(density) { (sheetTop - boxTop - headerBottom).toDp() } > 240.dp
+        val lift by androidx.compose.animation.core.animateDpAsState(
+            maxOf(LocalDockInset.current, underSheet ?: 0.dp), io.github.stephenjoy98.common.theme.spatialSpring(), label = "lift",
+        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = roomy,
+            enter = androidx.compose.animation.fadeIn(io.github.stephenjoy98.common.theme.effectsSpring()),
+            exit = androidx.compose.animation.fadeOut(io.github.stephenjoy98.common.theme.effectsSpring()),
+            modifier = Modifier.align(Alignment.BottomEnd),
+        ) {
         Column(
-            Modifier.align(Alignment.BottomEnd).padding(bottom = LocalDockInset.current).padding(16.dp),
+            Modifier.padding(bottom = lift).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End,
         ) {
@@ -654,6 +674,7 @@ fun MapScreen(
                 modifier = Modifier.size(56.dp),
                 shape = RoundedCornerShape(16.dp),
             ) { MaterialIcon(R.drawable.ic_layers, "What the map shows") }
+        }
         }
     }
 }
