@@ -45,6 +45,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -195,6 +197,11 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // Pins on one spot that were tapped together: the user picks one in StackSheet.
     var stackKeys by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var focus by remember { mutableStateOf<Focus?>(null) }
+    // "Show all" from an item's sheet: every spot of that thing on the map, with a small sheet (SpotsPeek).
+    var allKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var fitStamp by remember { mutableStateOf(0L) }
+    // The top of the sheet over the map, so its chips for spots out of sight stay above it.
+    var sheetTop by remember { mutableStateOf<Float?>(null) }
     // The floating search card, and what the page on screen holds for it.
     var searching by rememberSaveable { mutableStateOf(false) }
     val searchScopes = remember { mutableStateListOf<SearchScope>() }
@@ -267,8 +274,15 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         tab = t
         stack.addAll(pages)
     }
+    /** Leaves "Show all": back to the one spot it was opened on, its sheet open again. */
+    fun justThis() {
+        val key = allKey ?: return
+        allKey = null
+        focus = Focus(pack.id, key)
+    }
     // On the map after "show on the map", back goes where that came from.
-    BackHandler(enabled = stack.isEmpty() && tab == Tab.MAP && returnTo != null && sheetKey == null) { goBackToReturn() }
+    BackHandler(enabled = stack.isEmpty() && tab == Tab.MAP && returnTo != null && sheetKey == null && allKey == null) { goBackToReturn() }
+    BackHandler(enabled = stack.isEmpty() && tab == Tab.MAP && allKey != null) { justThis() }
     // On Collections or Settings, back goes to the map first.
     BackHandler(enabled = stack.isEmpty() && tab != Tab.MAP) { tab = Tab.MAP }
 
@@ -296,10 +310,12 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                     onFocusHandled = { focus = null },
                                     onPickGame = { picking = true },
                                     onFilters = { filters = true },
-                                    onOpenItem = { sheetKey = it.key },
+                                    onOpenItem = { allKey = null; sheetKey = it.key },
                                     onToggleItem = ::toggle,
                                     onOpenStack = { items -> stackKeys = items.map { it.key } },
-                                    selectedKey = sheetKey,
+                                    selectedKey = sheetKey ?: allKey,
+                                    showAll = if (allKey != null) fitStamp else null,
+                                    sheetTop = sheetTop.takeIf { sheetKey != null || allKey != null },
                                 )
                             },
                             collections = {
@@ -328,12 +344,21 @@ private fun App(requested: String?, onHandled: () -> Unit) {
 
     // The floating dock on the tabs and on a collection's pages; a tab from a collection's page closes it.
     val top = stack.lastOrNull()
-    if (top == null || top is Page.Collection) {
+    // While every spot of a thing is shown, its small sheet takes the dock's place.
+    val peek = allKey?.takeIf { top == null && tab == Tab.MAP }?.let(pack::item)
+    if (peek != null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.onGloballyPositioned { sheetTop = it.boundsInWindow().top }) {
+                SpotsPeek(pack, peek, onFit = { fitStamp = System.nanoTime() }, onJustThis = ::justThis)
+            }
+        }
+    } else if (top == null || top is Page.Collection) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             FloatingDock(
                 tab = tab,
                 onTab = { t ->
                     forgetReturn()
+                    allKey = null
                     if (stack.isNotEmpty()) {
                         popping = true
                         stack.toList().forEach { saved.removeState(it.key()) }
@@ -376,6 +401,8 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         else ItemSheet(
             pack, item, onDismiss = { sheetKey = null }, onGoTo = { next -> sheetKey = null; showOnMap(next) },
             onBack = if (returnTo != null) ({ sheetKey = null; goBackToReturn() }) else null,
+            onShowAll = { fitStamp = System.nanoTime(); allKey = item.key; sheetKey = null },
+            onTop = { sheetTop = it },
         )
     }
     stackKeys?.let { keys ->
@@ -384,12 +411,12 @@ private fun App(requested: String?, onHandled: () -> Unit) {
         else StackSheet(pack, items, onPick = { stackKeys = null; sheetKey = it.key }, onDismiss = { stackKeys = null })
     }
     if (picking) {
-        GamePickerSheet(pack.id, onPick = { Prefs.setPack(it); picking = false }, onDismiss = { picking = false })
+        GamePickerSheet(pack.id, onPick = { Prefs.setPack(it); allKey = null; picking = false }, onDismiss = { picking = false })
     }
     if (filters) FilterSheet(pack) { filters = false }
     whatsNew?.let { WhatsNewSheet(it) { whatsNew = null } }
     // A newer version slides up on the map, once per session, never over What's new or another sheet.
-    UpdateSheet(onHome = stack.isEmpty() && whatsNew == null && sheetKey == null && stackKeys == null && !picking && !filters)
+    UpdateSheet(onHome = stack.isEmpty() && whatsNew == null && sheetKey == null && allKey == null && stackKeys == null && !picking && !filters)
 }
 
 /** The Map, Collections and Settings tabs, with the navigation bar. */

@@ -33,6 +33,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -100,15 +101,30 @@ GTAVMAP_CREDIT_V = {"name": "GTAVMap by jeanropke", "text": "Collectibles, missi
                     "url": GTAVMAP}
 
 
+def open_url(req, timeout=60, tries=5):
+    """urlopen, trying again (after 5, 10, 20, 40 s) when a site is briefly down or busy (5xx, 429, no answer)."""
+    import time
+    for attempt in range(tries):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if attempt == tries - 1 or (e.code < 500 and e.code != 429):
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt == tries - 1:
+                raise
+        time.sleep(5 * 2 ** attempt)
+
+
 def fetch_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "waypoint-build-packs"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with open_url(req, timeout=60) as r:
         return json.load(r)
 
 
 def fetch_bytes(url):
     req = urllib.request.Request(url, headers={"User-Agent": "waypoint-build-packs"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with open_url(req, timeout=60) as r:
         return r.read()
 
 
@@ -342,7 +358,7 @@ class GtaBase:
     def __init__(self):
         def get(url):
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (waypoint-build-packs)"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with open_url(req, timeout=60) as r:
                 return r.read()
         # The files without the page's ?v= are stale cached copies, so take the links from the map page.
         page = get(GTABASE + "/gta-6/map/").decode("utf-8", "replace")
@@ -390,7 +406,6 @@ class GtaBase:
             item = [m["id"].replace("-", "_"), r1(m["x"]), r1(m["y"]), clean(m["name"]), desc or None, self.picture(m)]
             same = spots[m.get("vid") or m["id"]]
             if len(same) > 1:
-                item[4] = ((item[4] + " ") if item[4] else "") + f"It turns up at one of {len(same)} spots."
                 item.append([[None, [[f"standout_vehicle_v{m['vid']}", item[3]]]]])
             else:
                 item.append(None)
@@ -454,7 +469,6 @@ class GtaBase:
             item = [m["id"].replace("-", "_"), r1(m["x"]), r1(m["y"]), title, desc or None, self.picture(m)]
             group = spots[same(m)]
             if once and len(group) > 1:
-                item[4] = ((item[4] + " ") if item[4] else "") + f"Seen at {len(group)} spots; it counts once."
                 item.append([[None, [[f"{cid}_{key(m)}", item[3]]]]])
             items.append(item)
         os.makedirs(blips_dir, exist_ok=True)
@@ -508,7 +522,7 @@ class GtaBase:
             url = m["url"] if m["url"].startswith("http") else GTABASE + m["url"]
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (waypoint-build-packs)"})
             try:
-                with urllib.request.urlopen(req, timeout=60) as r:
+                with open_url(req, timeout=60) as r:
                     page = r.read().decode("utf-8", "replace")
             except OSError as e:
                 print(f"GTABase: {url}: {e}", file=sys.stderr)

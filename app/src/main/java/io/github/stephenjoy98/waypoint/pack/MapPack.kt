@@ -38,6 +38,25 @@ class MapPack(
     val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
 
     fun item(key: String): Item? = byKey[key]
+
+    // Items that are one thing at several spots, by their one progress key.
+    private val byProgressKey: Map<String, List<Item>> by lazy {
+        items.filter { !it.hasChecklist }.groupBy { it.keys.single() }.filterValues { it.size > 1 }
+    }
+
+    /**
+     * Every spot of the thing [item] is, when it turns up at several (a random event, a side mission, a fish, a
+     * standout vehicle: items sharing one progress key), [item] first and then the others nearest first. Empty for
+     * an item found at one spot, and for checklists (a contact's missions share keys but aren't one thing).
+     */
+    fun spotsOf(item: Item): List<Spot> {
+        if (item.hasChecklist) return emptyList()
+        val same = byProgressKey[item.keys.single()] ?: return emptyList()
+        return same.filter { it.key != item.key }
+            .map { Spot(it, Math.hypot(it.x - item.x, it.y - item.y), compass(it.x - item.x, it.y - item.y)) }
+            .sortedBy { it.distance }
+            .let { listOf(Spot(item, 0.0, null)) + it }
+    }
     fun collection(id: String): Collection? = collectionById[id]
     /** The item's picture: a full URL as it is (GTABase's), else [pictureBase] + its path. */
     fun pictureUrl(item: Item): String? = item.picture?.let { p -> if (p.startsWith("https://")) p else pictureBase?.let { it + p } }
@@ -199,6 +218,31 @@ class Item(
      */
     val hasChecklist: Boolean
         get() = keys.size > 1 || checks.flatMap { it.entries }.singleOrNull()?.let { it.key != key && it.label != title } == true
+}
+
+/**
+ * One spot of a thing found at several: the [item] there, its [distance] in game units (about a metre each) from the
+ * spot being looked at, and which way it is ("north-east"; null for the spot itself).
+ */
+class Spot(val item: Item, val distance: Double, val direction: String?) {
+    /** "290 m · north-east", "1.4 km · south". */
+    val distanceText: String
+        get() {
+            val d = if (distance < 1000) "${(Math.round(distance / 10) * 10).coerceAtLeast(10)} m" else "%.1f km".format(java.util.Locale.ROOT, distance / 1000)
+            return if (direction == null) d else "$d · $direction"
+        }
+
+    /** Where it is, in a few words: the first sentence of its description, else its name. */
+    val where: String
+        get() = item.description?.split(Regex("(?<=[.!?])\\s+"))?.firstOrNull()?.trim()?.trimEnd('.')?.ifEmpty { null } ?: item.title
+}
+
+private val COMPASS = listOf("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
+
+/** The compass direction of a step ([dx] east, [dy] north) in game units, in eight parts. */
+fun compass(dx: Double, dy: Double): String {
+    val deg = (Math.toDegrees(Math.atan2(dx, dy)) + 360) % 360
+    return COMPASS[((deg + 22.5) / 45).toInt() % 8]
 }
 
 /** Part of an item's checklist, with an optional heading. */

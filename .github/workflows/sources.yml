@@ -1,0 +1,119 @@
+name: Collectible updates
+
+# Every day, re-reads the collectibles from the source sites (GTAVIMap, GTAIVMap and GTAVMap by jeanropke, and
+# GTABase's GTA VI map) with tools/build_packs.py --items. When they changed, and the change passes
+# tools/pack_changes.py's checks and the unit tests, it bumps the patch version, writes the CHANGELOG entry, opens a
+# pull request, runs the Android build and emulator checks on it, merges it and starts main's build, which publishes
+# it as a beta. A source that looks broken (a collection gone,
+# many things lost at once) fails the run instead, and GitHub emails the owner.
+# Never reads gtadb.org (its tiles come from its GitHub repository, in maps.yml) and never uses GTABase's map tiles.
+on:
+  schedule:
+    - cron: "17 8 * * *" # 08:17 UTC, early morning in Canada
+  workflow_dispatch:
+
+concurrency:
+  group: collectible-updates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the update's branch and merge it
+      pull-requests: write # open its pull request
+      actions: write # start the Android build: pushes and merges made with this workflow's token don't start workflows
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read the source sites
+        run: |
+          pip install pillow==11.3.0 cairosvg==2.8.2
+          python3 -I tools/build_packs.py --items
+
+      - name: What changed
+        id: changes
+        run: |
+          set +e
+          python3 -I tools/pack_changes.py --release | tee summary.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          cat summary.txt >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 3 ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$code" != 0 ]; then exit "$code"; fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "version=$(grep '^appVersion=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v5
+        if: steps.changes.outputs.changed == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.changes.outputs.changed == 'true'
+
+      - name: Unit tests
+        if: steps.changes.outputs.changed == 'true'
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      # main takes changes only through a pull request whose build and emulator checks passed (its ruleset), so the
+      # update goes on a branch with a pull request; the checks run there, then it is merged and main's build is
+      # started, which publishes the beta. Neither a push nor a merge made with this workflow's token starts a
+      # workflow by itself, hence the two "gh workflow run".
+      - name: Pull request, checks, merge and publish
+        if: steps.changes.outputs.changed == 'true'
+        timeout-minutes: 90
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.changes.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # One at a time: an earlier update still open (its checks failed, or it waits to be merged) goes first.
+          open=$(gh api "repos/$REPO/pulls?state=open&per_page=100" -q 'map(select(.head.ref | startswith("auto/collectibles-"))) | .[0].html_url // empty')
+          if [ -n "$open" ]; then echo "::error::An earlier collectibles update is still open: $open"; exit 1; fi
+          branch="auto/collectibles-$VERSION-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add app/src/main/assets/packs tools/data gradle.properties CHANGELOG.md
+          git commit -q -m "Collectibles from the source sites ($VERSION)" -m "$(cat summary.txt)"
+          git push -q origin "$branch"
+          sha=$(git rev-parse HEAD)
+          { echo "Collectibles from the source sites, checked by the \"Collectible updates\" workflow."; echo
+            echo '```'; cat summary.txt; echo '```'; } > body.md
+          pr=$(gh api "repos/$REPO/pulls" -f title="Collectibles from the source sites ($VERSION)" \
+                 -f head="$branch" -f base=main -F body=@body.md -q .number) || {
+            echo "::error::Couldn't open the pull request. Allow GitHub Actions to create pull requests (Settings → Actions → General), or open one from $branch by hand."
+            exit 1
+          }
+          echo "Pull request #$pr" >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run android.yml --ref "$branch"
+          # The run just started on that branch, then wait for its build and emulator jobs.
+          run=""
+          for i in $(seq 1 30); do
+            sleep 10
+            run=$(gh run list --workflow android.yml --branch "$branch" --event workflow_dispatch --json databaseId,headSha \
+                    -q "map(select(.headSha == \"$sha\")) | .[0].databaseId // empty")
+            [ -n "$run" ] && break
+          done
+          [ -n "$run" ] || { echo "::error::The Android build didn't start on $branch."; exit 1; }
+          gh run watch "$run" --exit-status --interval 60 > /dev/null || {
+            echo "::error::The checks failed on pull request #$pr; it stays open for a look."
+            exit 1
+          }
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash > /dev/null || {
+            echo "::error::Pull request #$pr passed but couldn't be merged by the workflow; merge it by hand, then run the Android build on main."
+            exit 1
+          }
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$branch" > /dev/null || true
+          gh workflow run android.yml --ref main
+          echo "Merged and publishing $VERSION as a beta." >> "$GITHUB_STEP_SUMMARY"

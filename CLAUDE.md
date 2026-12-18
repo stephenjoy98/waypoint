@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.14.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.15.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -70,6 +70,21 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - Collections have a `desc` (the sites' own, or `DESCRIPTIONS` in build_packs.py: facts only) shown on the collection
   page. No rarity tags and no progress bars under headings, only counts (owner removed them, 2026-12-15). Pictures load from gtabase.com at run time (full URLs in
   `picture`). Same game units as GTAVIMap. Credit "GTABase" (About, README, NOTICE, notices).
+- **Repeated spots (owner's design, 2026-12-18, 1.15.0, `docs/design/repeat-spots-mockup.png`):** items sharing one
+  progress key without a checklist are one thing at several spots (`MapPack.spotsOf`). The sheet's card "Also at N
+  other spots" (3 rows, then "See all N"; a row = showOnMap), the map keeps those spots in colour with a numbered
+  primary ring (layer `spots`, nearest first, the open one is 1 only in Show all) and edge chips for those out of
+  sight; Show all fits them and swaps the sheet for `SpotsPeek` ("N spots on the map", "Just this"). Descriptions
+  no longer carry "Seen at N spots"/"It turns up at one of N spots".
+- **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
+- **Collectible updates workflow** (owner, 2026-12-18): `.github/workflows/sources.yml`, daily 08:17 UTC + by hand:
+  build_packs `--items` → `tools/pack_changes.py --release` (guards: no collection gone, a game −5% / a collection
+  of 20+ −25% at most; exit 3 = nothing changed) → unit tests → branch `auto/collectibles-<ver>-<run>` + PR (main's
+  ruleset needs a PR with build + emulator checks) → `gh workflow run android.yml --ref <branch>`, `gh run watch` →
+  merge (squash) → `gh workflow run android.yml --ref main` (beta). Needs the repo setting "Allow GitHub Actions to
+  create and approve pull requests". A failing guard, test, check or merge fails the run (GitHub emails the owner)
+  and leaves the PR open; fix by hand. One open auto PR at a time. Fetches
+  retry 5xx/429 (`open_url`). It must keep to the source rules: never gtadb.org live, never GTABase tiles.
 - **GTABase map features (owner, 2026-12-18, 1.14.0):** `GTABASE_COLLECTIONS` in build_packs.py, by section:
   Hidden packages, Easter eggs, Vice City portal (Exploration; portal items named "Step n: …" in GTABase's id order so
   lists keep the steps), Side missions and Random events (Missions), Gang compounds (Illegal operations), Fishing

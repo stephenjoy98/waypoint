@@ -17,11 +17,12 @@ them, and its lists of things to find. More games come as packs.
 | GTA IV: The Lost and Damned | Map | 192 to tick off in 27 collections (seagulls, gang wars, bike races, missions…) |
 | GTA IV: The Ballad of Gay Tony | Map | 213 to tick off in 29 collections (seagulls, base jumps, drug wars, club management, missions…) |
 
-The episodes are games of their own here, each with its own progress, as each has its own save.
+The episodes are games of their own here, each with its own progress, as each has its own save. The collectibles
+are checked against the source sites every day; when they change, a new version with them comes out as a beta.
 
 ## Features
 
-- **Map:** zoom and pan (or the zoom buttons), switch between the game's maps, filter by collection or section, search by name, collection, section or kind (Cars) from the dock's search button ("Search Leonida" on the map), and
+- **Map:** opens where you left it (for each game); zoom and pan (or the zoom buttons), switch between the game's maps, filter by collection or section, search by name, collection, section or kind (Cars) from the dock's search button ("Search Leonida" on the map), and
   search the "On the map" list by collection, section or kind, with chips to show only some sections.
 - **Pins:** each collection has its own icon (GTAVIMap's or GTABase's for GTA VI, GTAVMap's for GTA V, GTAIVMap's pins for GTA IV
   and its episodes). Found pins turn grey with a tick, or hide. A tap opens the pin nearest your finger; pins on
@@ -30,7 +31,10 @@ The episodes are games of their own here, each with its own progress, as each ha
   has a tick box for each; the pin counts as found once they're all ticked. Ticks shared between pins (the same
   friend at another diner) follow everywhere, and counts take each one once, as the sites count them.
 - **Item sheet:** the open pin grows and the others turn grey; the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
-  collection you haven't found). Long-press a pin to tick it off without opening it.
+  collection you haven't found). Long-press a pin to tick it off without opening it. A thing found at several spots
+  (a random event, a side mission, a fish) lists its other spots, nearest first with distance and direction; on the
+  map they keep their colour with a ring and a number, chips at the edge point to those out of sight, and **Show
+  all** fits them all on screen.
 - **Games:** pick a game from a list with its logo, map count and how much you've found.
 - **Collections:** overall progress per game, a count for every section and a progress bar for every collection, complete ones marked;
   tick or un-tick a whole collection. A collection's page says what it is, and
