@@ -4,6 +4,13 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.15.1] - 2026-12-18
+
+### Changed
+
+- Collectibles brought up to date with the source sites (checked automatically):
+  - GTA VI: Hidden packages: 3 removed; Vice City portal: 1 updated; Standout vehicles: 1 updated; Random events: 7 updated.
+
 ## [1.15.0] - 2026-12-18
 
 ### Added
