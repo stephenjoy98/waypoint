@@ -205,5 +205,9 @@ class PacksTest {
         assertEquals("1.4 km · south", io.github.stephenjoy98.waypoint.pack.Spot(item, 1440.0, "south").distanceText)
         assertEquals("5–7, 9", io.github.stephenjoy98.waypoint.ui.numberRanges(listOf(9, 6, 5, 7)))
         assertEquals("8", io.github.stephenjoy98.waypoint.ui.numberRanges(listOf(8)))
+        assertEquals("5–7", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(6, 5, 7)))
+        assertEquals("2, 9", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(9, 2)))
+        assertEquals("4–9", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(4, 5, 6, 7, 8, 9)))
+        assertEquals("2 +4", io.github.stephenjoy98.waypoint.ui.spotLabel(listOf(2, 4, 7, 11, 12)))
     }
 }

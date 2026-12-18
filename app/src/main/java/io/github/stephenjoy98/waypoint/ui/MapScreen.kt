@@ -689,46 +689,88 @@ private fun OffScreenSpots(
         }
         // Eight ways round the edge; each gets one chip.
         val groups = off.groupBy { Math.floorMod(Math.round(it.angle / (Math.PI / 4)).toInt(), 8) }
-        for ((dir, list) in groups) {
+        class Chip(val dir: Int, val x: Float, val y: Float, val label: String, val nearest: Off)
+        val chips = groups.map { (dir, list) ->
             val a = dir * Math.PI / 4
             val dx = Math.cos(a); val dy = Math.sin(a)
             // Where that way meets the edge of the clear part.
             val tx = if (dx != 0.0) ((if (dx > 0) right else left) - cx) / dx else Double.MAX_VALUE
             val ty = if (dy != 0.0) ((if (dy > 0) bottomY else topY) - cy) / dy else Double.MAX_VALUE
             val t = minOf(Math.abs(tx), Math.abs(ty))
-            val x = (cx + dx * t).toFloat(); val y = (cy + dy * t).toFloat()
-            val label = numberRanges(list.map { it.n })
-            val nearest = list.minBy { it.n }
-            Surface(
-                onClick = tapped {
-                    val (lng, lat) = pack.projection.toLngLat(nearest.spot.item.x, nearest.spot.item.y)
-                    val zoom = m.cameraPosition.zoom
-                    val shift = (cy - size.height / 2f) / density
-                    m.animateCamera(CameraUpdateFactory.newLatLng(LatLng(latBelow(lat, -shift.toDouble(), zoom), lng)), 600)
-                },
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shadowElevation = 3.dp,
-                modifier = Modifier.layout { measurable, constraints ->
-                    val pl = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                    layout(constraints.maxWidth, constraints.maxHeight) {
-                        val px = (x - pl.width / 2f).coerceIn(4 * density, size.width - pl.width - 4 * density)
-                        val py = (y - pl.height / 2f).coerceIn(topY - margin + 4 * density, (bottomY + margin) - pl.height - 4 * density)
-                        pl.place(px.toInt(), py.toInt())
+            Chip(dir, (cx + dx * t).toFloat(), (cy + dy * t).toFloat(), spotLabel(list.map { it.n }), list.minBy { it.n })
+        }.sortedBy { it.nearest.n }
+        // All the chips in one layout, so none covers another: the nearest spots' chip goes where it points, and a
+        // chip that would overlap one already placed slides along the edge until it's clear.
+        androidx.compose.ui.layout.Layout(
+            content = {
+                for (chip in chips) {
+                    Surface(
+                        onClick = tapped {
+                            val (lng, lat) = pack.projection.toLngLat(chip.nearest.spot.item.x, chip.nearest.spot.item.y)
+                            val zoom = m.cameraPosition.zoom
+                            val shift = (cy - size.height / 2f) / density
+                            m.animateCamera(CameraUpdateFactory.newLatLng(LatLng(latBelow(lat, -shift.toDouble(), zoom), lng)), 600)
+                        },
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shadowElevation = 3.dp,
+                    ) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            MaterialIcon(
+                                R.drawable.ic_arrow_upward, "Towards spot ${chip.label}",
+                                Modifier.size(16.dp).graphicsLayer { rotationZ = (chip.dir * 45 + 90).toFloat() },
+                            )
+                            Text(chip.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+                        }
                     }
-                },
-            ) {
-                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MaterialIcon(
-                        R.drawable.ic_arrow_upward, "Towards spots $label",
-                        Modifier.size(16.dp).graphicsLayer { rotationZ = (dir * 45 + 90).toFloat() },
-                    )
-                    Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
                 }
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { measurables, constraints ->
+            val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+            val gap = 6 * density
+            val minX = 4 * density; val minY = topY - margin + 4 * density; val maxY = bottomY + margin - 4 * density
+            val placed = mutableListOf<RectF>()
+            val rects = placeables.mapIndexed { i, pl ->
+                val chip = chips[i]
+                val w = pl.width.toFloat(); val h = pl.height.toFloat()
+                fun rect(x: Float, y: Float): RectF {
+                    val px = (x - w / 2).coerceIn(minX, size.width - w - minX)
+                    val py = (y - h / 2).coerceIn(minY, (maxY - h).coerceAtLeast(minY))
+                    return RectF(px, py, px + w, py + h)
+                }
+                fun clear(r: RectF) = placed.none { RectF.intersects(RectF(it.left - gap, it.top - gap, it.right + gap, it.bottom + gap), r) }
+                // Along a top or bottom edge, slide sideways; along a side, slide up and down; then anywhere near.
+                val alongX = chip.dir == 2 || chip.dir == 6 || (chip.dir % 2 == 1 && Math.abs(chip.y - cy) > Math.abs(chip.x - cx))
+                var best = rect(chip.x, chip.y)
+                if (!clear(best)) {
+                    val step = if (alongX) w + gap else h + gap
+                    val tries = (1..12).flatMap { k -> listOf(k, -k) }.map { k ->
+                        if (alongX) rect(chip.x + k * step, chip.y) else rect(chip.x, chip.y + k * step)
+                    } + (1..6).flatMap { k -> listOf(k, -k) }.map { k ->
+                        if (alongX) rect(chip.x, chip.y + k * (h + gap)) else rect(chip.x + k * (w + gap), chip.y)
+                    }
+                    best = tries.firstOrNull(::clear) ?: best
+                }
+                placed += best
+                best
+            }
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeables.forEachIndexed { i, pl -> pl.place(rects[i].left.toInt(), rects[i].top.toInt()) }
             }
         }
     }
+}
+
+/**
+ * What a chip says about the spots it points to: their numbers as short ranges ("5–7", "2, 9") when there are a
+ * few, else the nearest and how many more ("2 +14").
+ */
+internal fun spotLabel(numbers: List<Int>): String {
+    val sorted = numbers.sorted()
+    val ranges = numberRanges(sorted)
+    return if (sorted.size <= 3 || !ranges.contains(",") && !ranges.endsWith("…")) ranges else "${sorted.first()} +${sorted.size - 1}"
 }
 
 /** Spot numbers as short ranges: [5, 6, 7, 9] → "5–7, 9"; past three parts, "…". */
