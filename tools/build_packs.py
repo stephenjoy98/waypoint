@@ -85,7 +85,7 @@ COLLECTION_ICONS = {
 
 GTADB_CREDIT = {"name": "gtadb.org", "text": "Map tiles · CC BY 4.0, gtadb.org and all contributors",
                 "url": "https://gtadb.org/"}
-GTABASE_CREDIT = {"name": "GTABase", "text": "Standout vehicles and vehicle pictures",
+GTABASE_CREDIT = {"name": "GTABase", "text": "Standout vehicles, hidden packages, yellow boxes, easter eggs, random events, side missions and more; vehicle pictures",
                   "url": "https://www.gtabase.com/gta-6/map/"}
 GTAVIMAP_CREDIT = {"name": "GTAVIMap by jeanropke", "text": "Maps, collectibles and pictures",
                    "url": GTAVIMAP}
@@ -230,6 +230,22 @@ DESCRIPTIONS = {
         "native_stunt_jumps": "Stunt jumps around Leonida: land the jump to complete it.",
         "gtabase_standout_vehicles": "Unique vehicles parked around Leonida, by type. One that turns up at one of "
                                      "several spots counts once: tick it at any of them.",
+        "gtabase_hidden_packages": "Hidden packages around Leonida: cash, drugs and other loot to pick up.",
+        "native_yellow_loot_boxes": "Yellow boxes with random loot: each player can find something different inside "
+                                    "(a card, cash, jewellery...). Pictures and where to look from GTABase.",
+        "gtabase_easter_eggs": "Easter eggs, secrets and references hidden around Leonida.",
+        "gtabase_vice_city_portal": "The Vice City portal easter egg, step by step: start at the Badger R&D Tower and "
+                                    "follow the steps in order.",
+        "gtabase_side_missions": "Side missions and strangers. One that turns up at several spots counts once: tick "
+                                 "it at any of them.",
+        "gtabase_random_events": "Random events around Leonida. The same event can happen at several spots; it "
+                                 "counts once: tick it at any of them.",
+        "gtabase_gang_compounds": "Gang compounds with armed guards that can be robbed for a big payout.",
+        "gtabase_fishing_spots": "Fishing hotspots and the fish caught there, with the lure to use. A fish found at "
+                                 "several spots counts once.",
+        "gtabase_car_meets": "Car meets around Leonida, mostly at night.",
+        "gtabase_parking_garages": "Parking garages around Leonida.",
+        "gtabase_nightclubs": "Nightclubs and clubs around Leonida.",
     },
     "gta5": {
         "stunt_jumps": "Perform the jump and land correctly.",
@@ -330,6 +346,7 @@ class GtaBase:
                 return r.read()
         # The files without the page's ?v= are stale cached copies, so take the links from the map page.
         page = get(GTABASE + "/gta-6/map/").decode("utf-8", "replace")
+        self.page = page
         markers_v = re.search(r"gtab-map/markers\.js\?v=(\w+)", page)
         if not markers_v:
             sys.exit("GTABase: the map page has no markers.js link")
@@ -388,6 +405,92 @@ class GtaBase:
                 "color": "#FFD54F", "visible": True, "blip": "blips/gtabase_standout_vehicle.png",
                 "desc": DESCRIPTIONS["gta6"]["gtabase_standout_vehicles"], "items": items}
 
+    def tile_blip(self, feature, out):
+        """GTABase's own icon for a map feature as a 96 px pin picture in [out]: its icon file when the feature has
+        one, or else the Material symbol on its colour that its feature tile shows, drawn the same way."""
+        from io import BytesIO
+        from PIL import Image
+        tile = re.search(r'<a class="gtab-tile" href="/gta-6/map/\?feature=' + re.escape(feature) + r'"(.*?)</a>',
+                         self.page, re.S)
+        if not tile:
+            sys.exit(f"GTABase: no map tile for {feature}")
+        body = tile.group(1)
+        img = re.search(r'src="([^"]*game-icon-[^"?]+)', body)
+        if img:
+            icon = Image.open(BytesIO(self.get(img.group(1).split("gtab-map/", 1)[1]))).convert("RGBA")
+            icon.resize((96, 96), Image.LANCZOS).save(out, optimize=True)
+            return
+        import cairosvg
+        colour = re.search(r"background:(#[0-9a-fA-F]{3,8})", body).group(1)
+        path = re.search(r'<path d="([^"]+)"', body).group(1)
+        # A rounded tile in the feature's colour with the white symbol, like GTABase's tiles and its icon files.
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">'
+               f'<rect x="4" y="4" width="88" height="88" rx="22" fill="{colour}" stroke="#1C1C1C" stroke-width="4"/>'
+               f'<g transform="translate(18 78) scale(0.0625)"><path d="{path}" fill="#FFFFFF"/></g></svg>')
+        Image.open(BytesIO(cairosvg.svg2png(bytestring=svg.encode()))).save(out, optimize=True)
+
+    def collection(self, spec, blips_dir):
+        """One of GTABase's map features as a collection (see GTABASE_COLLECTIONS). With "once", every spot of the
+        same thing (same name) shares one progress key, as GTABase counts them."""
+        cid, category, feature, name, icon, color, once = spec
+        found = [m for m in self.markers if m.get("category") == category]
+        def same(m):
+            return m["name"]
+        spots = {}
+        for m in found:
+            spots.setdefault(same(m), []).append(m)
+        def key(m):
+            return re.sub(r"[^a-z0-9]+", "_", same(m).lower()).strip("_")
+        items = []
+        # GTABase's order (the portal's ids follow its steps), then by name for the rest.
+        ordered = found if category == "vice-city-portal" else sorted(found, key=lambda m: (m["name"].lower(), m["id"]))
+        for step, m in enumerate(ordered, 1):
+            desc = clean(" ".join(
+                (p.strip() + ("" if p.strip().endswith((".", "!", "?")) else "."))
+                for p in clean(m.get("description")).split(";") if p.strip()))
+            name = clean(m["name"])
+            if category == "vice-city-portal":
+                name = f"Step {step}: {name}"  # Lists sort by name (numbers in order), so the steps stay in order.
+            item = [m["id"].replace("-", "_"), r1(m["x"]), r1(m["y"]), name, desc or None, self.picture(m)]
+            group = spots[same(m)]
+            if once and len(group) > 1:
+                item[4] = ((item[4] + " ") if item[4] else "") + f"Seen at {len(group)} spots; it counts once."
+                item.append([[None, [[f"{cid}_{key(m)}", item[3]]]]])
+            items.append(item)
+        os.makedirs(blips_dir, exist_ok=True)
+        blip = f"{cid}.png"
+        self.tile_blip(feature, os.path.join(blips_dir, blip))
+        return {"id": cid, "name": name, "icon": icon, "color": color, "visible": True, "blip": f"blips/{blip}",
+                "desc": DESCRIPTIONS["gta6"][cid], "items": items}
+
+    def merge_yellow_boxes(self, collection, reach=30.0):
+        """GTAVIMap's yellow loot boxes and GTABase's are mostly the same boxes (most within a few metres), so they are
+        one collection: each of GTAVIMap's boxes takes the picture and the where-to-look of GTABase's nearest box within
+        [reach] game units, and GTABase's boxes with none of GTAVIMap's near them are added."""
+        found = [m for m in self.markers if m.get("category") == "yellow-loot-box"]
+        items = collection["items"]
+        best = {}
+        extra = []
+        for m in found:
+            near = min(items, key=lambda it: (it[1] - m["x"]) ** 2 + (it[2] - m["y"]) ** 2, default=None)
+            d2 = (near[1] - m["x"]) ** 2 + (near[2] - m["y"]) ** 2 if near else float("inf")
+            if d2 > reach * reach:
+                extra.append(m)
+            elif near[0] not in best or d2 < best[near[0]][0]:
+                best[near[0]] = (d2, m)
+        for it in items:
+            if it[0] in best:
+                m = best[it[0]][1]
+                it[5] = it[5] or self.picture(m)
+                desc = clean(m.get("description"))
+                if desc:
+                    it[4] = desc
+        start = len(items)
+        for i, m in enumerate(sorted(extra, key=lambda m: m["id"])):
+            items.append([m["id"].replace("-", "_"), r1(m["x"]), r1(m["y"]), f"Yellow Loot Box {start + i + 1}",
+                          clean(m.get("description")) or None, self.picture(m)])
+        collection["desc"] = DESCRIPTIONS["gta6"]["native_yellow_loot_boxes"]
+
     @staticmethod
     def slug(m):
         """The vehicle's GTABase page name ("marthas-vamos"), or None when the marker has no page."""
@@ -440,6 +543,35 @@ class GtaBase:
                 item[5] = self.picture(m)
 
 
+# GTABase map features added to GTA VI (owner, 2026-12-18), by section:
+# (collection id, GTABase category, its map tile's feature name, name, fallback icon, colour, counts once per kind).
+# "once": GTABase counts each kind once however many spots it turns up at (random events, side missions, fish).
+GTABASE_COLLECTIONS = {
+    "exploration": [
+        ("gtabase_hidden_packages", "hidden-package", "hidden-packages", "Hidden packages", "inventory_2", "#FFCA28", False),
+        ("gtabase_easter_eggs", "easter-egg", "easter-eggs", "Easter eggs", "auto_awesome", "#6C5CE7", False),
+        ("gtabase_vice_city_portal", "vice-city-portal", "vice-city-portal", "Vice City portal", "auto_awesome", "#FF3D9A", False),
+    ],
+    "missions": [
+        ("gtabase_side_missions", "side-mission", "side-mission", "Side missions", "assignment", "#EC407A", True),
+        ("gtabase_random_events", "random-event", "random-event", "Random events", "groups", "#7C5CFF", True),
+    ],
+    "illegal_operations": [
+        ("gtabase_gang_compounds", "gang-compound", "gang-compound", "Gang compounds", "local_police", "#7C5CFF", False),
+    ],
+    "sports": [
+        ("gtabase_fishing_spots", "fishing", "fishing", "Fishing spots", "sports_basketball", "#B39DDB", True),
+    ],
+    "vehicles": [
+        ("gtabase_car_meets", "car-meet", "car-meet", "Car meets", "directions_car", "#7C5CFF", False),
+    ],
+    "places": [
+        ("gtabase_parking_garages", "parking-garage", "parking-garage", "Parking garages", "place", "#7C5CFF", False),
+        ("gtabase_nightclubs", "nightclub", "nightclub", "Nightclubs", "place", "#9FA8DA", False),
+    ],
+}
+
+
 def with_gtabase(sections):
     """GTA VI's sections with GTABase's standout vehicles added to Vehicles, and vehicle pictures filled in."""
     gb = GtaBase()
@@ -449,9 +581,18 @@ def with_gtabase(sections):
                 gb.add_pictures(col, "vehicle-request", reach=400.0)
             elif col["id"] == "native_wyman_cars":
                 gb.add_pictures(col, "wyman-car")
+            elif col["id"] == "native_yellow_loot_boxes":
+                gb.merge_yellow_boxes(col)
         if sec["id"] == "vehicles":
             sec["collections"] = [c for c in sec["collections"] if c["id"] != "gtabase_standout_vehicles"]
             sec["collections"].append(gb.standout_vehicles(os.path.join(ASSETS, "gta6", "blips")))
+    if not any(sec["id"] == "places" for sec in sections):
+        sections.append({"id": "places", "name": "Places", "collections": []})
+    blips = os.path.join(ASSETS, "gta6", "blips")
+    for sec in sections:
+        specs = GTABASE_COLLECTIONS.get(sec["id"], [])
+        ids = {spec[0] for spec in specs}
+        sec["collections"] = [c for c in sec["collections"] if c["id"] not in ids] + [gb.collection(spec, blips) for spec in specs]
     return sections
 
 

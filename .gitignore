@@ -7,3 +7,4 @@ local.properties
 captures/
 .kotlin/
 app/google-services.json
+__pycache__/
