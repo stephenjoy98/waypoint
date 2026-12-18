@@ -634,9 +634,8 @@ fun MapScreen(
         val density = androidx.compose.ui.platform.LocalDensity.current
         val underSheet = sheetTop?.let { with(density) { (boxTop + boxHeight - it).coerceAtLeast(0f).toDp() } }
         val roomy = underSheet == null || with(density) { (sheetTop - boxTop - headerBottom).toDp() } > 240.dp
-        val lift by androidx.compose.animation.core.animateDpAsState(
-            maxOf(LocalDockInset.current, underSheet ?: 0.dp), io.github.stephenjoy98.common.theme.spatialSpring(), label = "lift",
-        )
+        // Straight from the sheet's top, which moves on its own spring: the buttons ride on it without lagging.
+        val lift = maxOf(LocalDockInset.current, underSheet ?: 0.dp)
         androidx.compose.animation.AnimatedVisibility(
             visible = roomy,
             enter = androidx.compose.animation.fadeIn(io.github.stephenjoy98.common.theme.effectsSpring()),

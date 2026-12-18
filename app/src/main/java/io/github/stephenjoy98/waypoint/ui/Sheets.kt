@@ -3,7 +3,6 @@ package io.github.stephenjoy98.waypoint.ui
 import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,7 +20,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Velocity
 import io.github.stephenjoy98.common.theme.effectsSpring
-import io.github.stephenjoy98.common.theme.spatialSpring
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.DisposableEffect
@@ -271,8 +269,8 @@ fun ItemSheet(
 private fun Expands(visible: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(spatialSpring()) + fadeIn(effectsSpring()),
-        exit = shrinkVertically(spatialSpring()) + fadeOut(effectsSpring()),
+        enter = expandVertically(sheetSpring()) + fadeIn(effectsSpring()),
+        exit = shrinkVertically(sheetSpring()) + fadeOut(effectsSpring()),
     ) { content() }
 }
 
@@ -316,7 +314,7 @@ fun MapSheet(
     val enter = remember { Animatable(1f) } // 1 = hidden below the screen, 0 = in place
     var height by remember { mutableStateOf(0) }
     var closing by remember { mutableStateOf(false) }
-    val spec = spatialSpring<Float>()
+    val spec = sheetSpring<Float>()
     val isSmall by rememberUpdatedState(small)
     val smallChange by rememberUpdatedState(onSmallChange)
     val closed by rememberUpdatedState(onClosed)
@@ -392,14 +390,13 @@ fun MapSheet(
             shadowElevation = 8.dp,
             modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight + 40.dp)
                 .onSizeChanged { height = it.height }
-                .graphicsLayer { translationY = drag.coerceAtLeast(-threshold) + enter.value * (height + 64.dp.toPx()) }
+                .graphicsLayer { translationY = drag.coerceAtLeast(0f) + enter.value * (height + 64.dp.toPx()) }
                 .onGloballyPositioned { if (!closing) onTop(it.boundsInWindow().top) }
                 .draggable(
                     orientation = Orientation.Vertical,
                     state = rememberDraggableState { move(it) },
                     onDragStopped = { settle(it) },
-                )
-                .animateContentSize(spatialSpring()),
+                ),
         ) {
             Column {
                 // The handle: tap it to switch between small and regular.
@@ -416,6 +413,13 @@ fun MapSheet(
         }
     }
 }
+
+/**
+ * The sheet's own motion: Material 3's spatial spring without the bounce (damping 1), so its edge stays on the
+ * bottom of the screen while it grows, shrinks or settles, with no gap showing the map under it.
+ */
+private fun <T> sheetSpring(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 500f)
 
 /** Closing slides the sheet away a little quicker than it came. */
 private val spatialSpringFast: androidx.compose.animation.core.FiniteAnimationSpec<Float> =

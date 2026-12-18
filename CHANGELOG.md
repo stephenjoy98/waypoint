@@ -4,6 +4,14 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.16.1] - 2026-12-18
+
+### Fixed
+
+- The item sheet grows and shrinks smoothly with its edge on the bottom of the screen. It used to shrink at the top
+  first and then drop, showing the map and the dock under it for a moment, and it bounced as it settled. The map
+  buttons now move with it instead of catching up.
+
 ## [1.16.0] - 2026-12-18
 
 ### Added

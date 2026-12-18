@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.16.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.16.1**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -92,6 +92,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   or dragging the sheet down, make it small and a second swipe down will close it, or a swipe up will make it bigger",
   then "Let it be dim, interacting with the map will brighten it back up". `MapSheet` (not a ModalBottomSheet): the
   dim layer has no pointer input, so the first pan/zoom/tap goes to the map and also makes the sheet small.
+  1.16.1 (owner: "if this bouncy animation is not part of M3, replace it with a smooth transition as there is gap
+  between the sheet and nav bar"): the sheet moves on `sheetSpring()` (damping 1, no bounce), never above its rest
+  position, and has no `animateContentSize` on the Surface (it drew the background at the content's size, top-aligned).
 - **Progress haptics (owner, 2026-12-18):** every activity progress indicator has app-common's `ProgressHaptics` /
   `IndeterminateHaptics` beside it; READY when an update has downloaded, REFRESHED when new collectibles load.
 - **GTABase map features (owner, 2026-12-18, 1.14.0):** `GTABASE_COLLECTIONS` in build_packs.py, by section:
