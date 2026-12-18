@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -308,7 +310,9 @@ fun MapSheet(
     val scope = rememberCoroutineScope()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val threshold = with(density) { 56.dp.toPx() }
-    val drag = remember { Animatable(0f) } // pixels moved by a finger: down is positive
+    // Pixels moved by a finger (down is positive), set at once on every move so a quick swipe loses nothing.
+    var drag by remember { mutableFloatStateOf(0f) }
+    var springBack by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val enter = remember { Animatable(1f) } // 1 = hidden below the screen, 0 = in place
     var height by remember { mutableStateOf(0) }
     var closing by remember { mutableStateOf(false) }
@@ -317,46 +321,51 @@ fun MapSheet(
     val smallChange by rememberUpdatedState(onSmallChange)
     val closed by rememberUpdatedState(onClosed)
 
-    LaunchedEffect(key) { closing = false; drag.snapTo(0f); enter.animateTo(0f, spec) }
+    fun release() {
+        springBack?.cancel()
+        springBack = scope.launch { animate(drag, 0f, animationSpec = spec) { v, _ -> drag = v } }
+    }
+
+    LaunchedEffect(key) { closing = false; drag = 0f; enter.animateTo(0f, spec) }
 
     fun close() {
         if (closing) return
         closing = true
         scope.launch {
-            launch { drag.animateTo(0f, spec) }
             enter.animateTo(1f, spatialSpringFast)
             closed()
         }
     }
 
     fun settle(velocity: Float) {
-        val down = drag.value > threshold || velocity > 1500f
-        val up = drag.value < -threshold / 2 || velocity < -1500f
+        val down = drag > threshold || velocity > 1500f
+        val up = drag < -threshold / 2 || velocity < -1500f
         when {
             down && isSmall -> { haptic(Haptic.SELECT); close(); return }
             down -> { haptic(Haptic.SELECT); smallChange(true) }
             up && isSmall -> { haptic(Haptic.SELECT); smallChange(false) }
         }
-        scope.launch { drag.animateTo(0f, spec) }
+        release()
     }
 
     fun move(dy: Float) {
         // Up past where it rests only stretches a little (and only while small, where it means "bigger").
-        val next = drag.value + if (drag.value + dy < 0) dy / 3 else dy
-        scope.launch { drag.snapTo(if (!isSmall) next.coerceAtLeast(0f) else next) }
+        springBack?.cancel()
+        val next = drag + if (drag + dy < 0) dy / 3 else dy
+        drag = if (!isSmall) next.coerceAtLeast(0f) else next
     }
 
     val connection = remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
-                val d = drag.value
+                val d = drag
                 // The sheet moved: undo that before the column scrolls.
                 val take = when {
                     d > 0 && available.y < 0 -> maxOf(available.y, -d)
                     d < 0 && available.y > 0 -> minOf(available.y, -d)
                     else -> 0f
                 }
-                if (take != 0f) scope.launch { drag.snapTo(d + take) }
+                if (take != 0f) drag = d + take
                 return Offset(0f, take)
             }
 
@@ -367,7 +376,7 @@ fun MapSheet(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (drag.value == 0f) return Velocity.Zero
+                if (drag == 0f) return Velocity.Zero
                 settle(available.y)
                 return available
             }
@@ -383,7 +392,7 @@ fun MapSheet(
             shadowElevation = 8.dp,
             modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight + 40.dp)
                 .onSizeChanged { height = it.height }
-                .graphicsLayer { translationY = drag.value.coerceAtLeast(-threshold) + enter.value * (height + 64.dp.toPx()) }
+                .graphicsLayer { translationY = drag.coerceAtLeast(-threshold) + enter.value * (height + 64.dp.toPx()) }
                 .onGloballyPositioned { if (!closing) onTop(it.boundsInWindow().top) }
                 .draggable(
                     orientation = Orientation.Vertical,
