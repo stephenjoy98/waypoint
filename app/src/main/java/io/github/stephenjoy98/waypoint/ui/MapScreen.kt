@@ -50,6 +50,8 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -562,6 +564,8 @@ fun MapScreen(
     var boxTop by remember { mutableFloatStateOf(0f) }
     var headerBottom by remember { mutableFloatStateOf(0f) }
     var hopZoom by remember { mutableStateOf<Double?>(null) }
+    val hopScope = rememberCoroutineScope()
+    var hopJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // From one spot to another: out a little and across, then back in, the spot in the clear part above the sheet.
     suspend fun hop(m: MapLibreMap, lat: Double, lng: Double) {
         val density = context.resources.displayMetrics.density
@@ -586,6 +590,10 @@ fun MapScreen(
         go(CameraUpdateFactory.newLatLngZoom(mid, out), 350)
         go(CameraUpdateFactory.newLatLngZoom(target, zoom), 450)
         hopZoom = null
+        // Where it ended up, against where it was meant to (the smoke test reads this).
+        val p = m.projection.toScreenLocation(LatLng(lat, lng))
+        android.util.Log.d("MapHop", "spot at %.0f,%.0f dp, aimed at %.0f,%.0f dp, zoom %.1f".format(
+            p.x / density, p.y / density, mapView.width / density / 2, at, m.cameraPosition.zoom))
     }
 
     // An item asked for from Collections or search: fly there and open it.
@@ -597,8 +605,11 @@ fun MapScreen(
         val item = pack.item(f.key) ?: return@LaunchedEffect onFocusHandled()
         val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
         if (f.hop) {
+            // Its own scope: clearing the request (below) restarts this effect, which would cancel a hop run here
+            // after its first leg, leaving the map zoomed out half-way.
+            hopJob?.cancel()
+            hopJob = hopScope.launch { hop(m, lat, lng) }
             onFocusHandled()
-            hop(m, lat, lng)
             return@LaunchedEffect
         }
         val zoom = maxOf(m.cameraPosition.zoom, pack.zoom + 2).coerceAtMost(pack.maxZoom - 1)

@@ -4,6 +4,13 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.17.2] - 2026-12-19
+
+### Fixed
+
+- The arrows between a thing's spots now finish the move: the map zooms back in with the spot in the middle. It
+  used to stop half-way, zoomed out and off to one side, and zoomed out a little further with every press.
+
 ## [1.17.1] - 2026-12-19
 
 ### Fixed
