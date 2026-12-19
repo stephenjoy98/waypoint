@@ -4,6 +4,13 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.17.1] - 2026-12-19
+
+### Fixed
+
+- Stepping through a thing's spots with the arrows, the spot on show is now the big pin in the middle of the map,
+  with its number, so it's clear which one you're looking at. The one you opened becomes spot 1 among the others.
+
 ## [1.17.0] - 2026-12-18
 
 ### Added
