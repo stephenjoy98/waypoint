@@ -808,13 +808,15 @@ private fun OffScreenSpots(
             val gap = 6 * density
             val minX = 4 * density; val minY = topY - margin + 4 * density; val maxY = bottomY + margin - 4 * density
             val placed = mutableListOf<RectF>()
-            // The spot on show (big, in the middle) is kept clear: chips slide off it like off each other.
-            spots.getOrNull(shown)?.let { sp ->
+            // The spot on show (big, in the middle) is kept clear: chips slide off it like off each other, and when
+            // the map is too short for that, a chip may overlap another chip but still not the spot.
+            val keepClear = spots.getOrNull(shown)?.let { sp ->
                 val (lng, lat) = pack.projection.toLngLat(sp.item.x, sp.item.y)
                 val p = m.projection.toScreenLocation(LatLng(lat, lng))
                 val r = 30 * density
-                placed += RectF(p.x - r, p.y - r, p.x + r, p.y + r)
+                RectF(p.x - r, p.y - r, p.x + r, p.y + r)
             }
+            keepClear?.let { placed += it }
             val rects = placeables.mapIndexed { i, pl ->
                 val chip = chips[i]
                 val w = pl.width.toFloat(); val h = pl.height.toFloat()
@@ -834,7 +836,9 @@ private fun OffScreenSpots(
                     } + (1..6).flatMap { k -> listOf(k, -k) }.map { k ->
                         if (alongX) rect(chip.x, chip.y + k * (h + gap)) else rect(chip.x + k * (w + gap), chip.y)
                     }
-                    best = tries.firstOrNull(::clear) ?: best
+                    best = tries.firstOrNull(::clear)
+                        ?: keepClear?.let { k -> (listOf(best) + tries).firstOrNull { !RectF.intersects(it, k) } }
+                        ?: best
                 }
                 placed += best
                 best
