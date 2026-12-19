@@ -223,6 +223,10 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     // Newer collectibles downloaded (PackData) reload the pack in place.
     val dataVersion by io.github.stephenjoy98.waypoint.pack.PackData.version.collectAsStateWithLifecycle()
     val pack = remember(packId, dataVersion) { Packs.get(context, packId) }
+    // The spot the arrows went to, drawn big on the map.
+    val shownKey = remember(pack, sheetKey, spotIndex) {
+        sheetKey?.let(pack::item)?.let { pack.spotsOf(it).getOrNull(spotIndex)?.item?.key }
+    }
     val saved = rememberSaveableStateHolder()
 
     /** Forgets [returnTo], and the saved state of its pages that aren't open any more. */
@@ -328,6 +332,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                                     selectedKey = sheetKey ?: allKey,
                                     showAll = if (allKey != null) fitStamp else null,
                                     sheetTop = sheetTop.takeIf { sheetKey != null || allKey != null },
+                                    shownKey = shownKey,
                                     onMapTouch = { if (sheetKey != null) sheetSmall = true },
                                 )
                             },

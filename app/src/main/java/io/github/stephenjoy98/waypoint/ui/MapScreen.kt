@@ -346,6 +346,8 @@ fun MapScreen(
     showAll: Long? = null,
     /** The top of the sheet over the map, in window pixels, or null: spots under it count as off screen. */
     sheetTop: Float? = null,
+    /** Of [selectedKey]'s spots, the one the map is showing (its arrows): drawn big, with its number. Null: the open one. */
+    shownKey: String? = null,
     /** The map was touched (a pan, a zoom, or a tap on no pin): an open sheet goes small and the map bright. */
     onMapTouch: () -> Unit = {},
 ) {
@@ -372,6 +374,8 @@ fun MapScreen(
     // The thing's spots while its sheet is open: the open one first, then the others nearest first.
     val spots = remember(pack, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
     val spotKeys = remember(spots) { spots.map { it.item.key } }
+    // Which spot is shown big: the one the arrows went to, else the open one (0).
+    val shown = shownKey?.let { k -> spotKeys.indexOf(k).takeIf { it >= 0 } } ?: 0
     val ringColor = MaterialTheme.colorScheme.primary.toArgb()
     val onRingColor = MaterialTheme.colorScheme.onPrimary.toArgb()
     val openItem by rememberUpdatedState(onOpenItem)
@@ -522,23 +526,24 @@ fun MapScreen(
         (s.getSource(PINS_SOURCE) as? GeoJsonSource)?.setGeoJson(pins(pack, collected, visible, showCollected, openExtra))
     }
     // The open item's pin: bigger and on top, the others grey but for the same thing's other spots.
-    LaunchedEffect(style, selectedKey, spotKeys) {
+    LaunchedEffect(style, selectedKey, spotKeys, shown) {
         val s = style ?: return@LaunchedEffect
-        s.getLayer(PINS)?.setProperties(*pinLook(pack, selectedKey, spotKeys))
+        s.getLayer(PINS)?.setProperties(*pinLook(pack, spotKeys.getOrNull(shown) ?: selectedKey, spotKeys))
     }
     // Those spots get a ring and their number, nearest first; the open one (1) only when they're all shown.
     val numbered = showAll != null
-    LaunchedEffect(style, spots, numbered, ringColor) {
+    // Once the arrows go to another spot, every spot is numbered (the open one is 1) and the shown one is big.
+    LaunchedEffect(style, spots, numbered, ringColor, shown) {
         val s = style ?: return@LaunchedEffect
         val features = spots.mapIndexedNotNull { i, spot ->
-            if (i == 0 && !numbered) return@mapIndexedNotNull null
+            if (i == 0 && !numbered && shown == 0) return@mapIndexedNotNull null
             val name = "s:${i + 1}"
             s.addImage(name, ringBitmap(context, i + 1, ringColor, onRingColor))
             val col = pack.collection(spot.item.collectionId)
             val (lng, lat) = pack.projection.toLngLat(spot.item.x, spot.item.y)
             Feature.fromGeometry(Point.fromLngLat(lng, lat)).apply {
                 addStringProperty("r", name)
-                addBooleanProperty("big", i == 0)
+                addBooleanProperty("big", i == shown)
                 addStringProperty("a", if (col?.anchorBottom == true && col.blip != null) "bottom" else "center")
             }
         }
@@ -655,7 +660,7 @@ fun MapScreen(
         val done = allKeys.count { it in collected }
         // Spots of the open thing that are off screen (or under the sheet): a chip at the edge points to them.
         map?.let { m ->
-            OffScreenSpots(m, pack, spots, { cameraTick }, headerBottom, sheetTop?.let { it - boxTop }, numbered)
+            OffScreenSpots(m, pack, spots, { cameraTick }, headerBottom, sheetTop?.let { it - boxTop }, numbered, shown)
         }
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp).onGloballyPositioned { headerBottom = it.boundsInParent().bottom }) {
             // The game (40%) and the progress (60%) on one row, the same height, above the filter chips.
@@ -725,7 +730,7 @@ fun MapScreen(
 @Composable
 private fun OffScreenSpots(
     m: MapLibreMap, pack: MapPack, spots: List<io.github.stephenjoy98.waypoint.pack.Spot>, tick: () -> Int,
-    top: Float, bottom: Float?, numbered: Boolean,
+    top: Float, bottom: Float?, numbered: Boolean, shown: Int = 0,
 ) {
     if (spots.size < 2) return
     val density = androidx.compose.ui.platform.LocalDensity.current.density
@@ -740,7 +745,8 @@ private fun OffScreenSpots(
         val cx = (left + right) / 2; val cy = (topY + bottomY) / 2
         data class Off(val n: Int, val spot: io.github.stephenjoy98.waypoint.pack.Spot, val angle: Double)
         val off = spots.mapIndexedNotNull { i, sp ->
-            if (i == 0 && !numbered) return@mapIndexedNotNull null
+            // The shown spot is in the middle; the open one gets a chip once the arrows have left it.
+            if (i == shown && !numbered) return@mapIndexedNotNull null
             val (lng, lat) = pack.projection.toLngLat(sp.item.x, sp.item.y)
             val p = m.projection.toScreenLocation(LatLng(lat, lng))
             if (p.x in left..right && p.y in topY..bottomY) null

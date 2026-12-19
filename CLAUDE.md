@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.17.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.17.1**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -82,7 +82,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   (`SpotArrows`, a connected tonal pair in a FlowRow beside Mark found) and a tile set `spotIndex` in MainActivity and
   a `Focus(hop = true, open = false)`: MapScreen's `hop()` zooms out 1.2 to the midpoint (350 ms), then in at the
   spot (450 ms), the spot centred between the top cards and the sheet. `selectedKey` stays the opened spot, so the
-  rings keep their numbers.
+  rings keep their numbers. 1.17.1 (owner: "hard to tell which one is being displayed; have the displayed one in the
+  center and bigger"): MapScreen's `shownKey` (the arrows' spot) gets the big pin and a big numbered ring; the opened
+  one is then ringed "1" and gets an edge chip like the rest.
 - **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
 - **Collectibles data, no app update (owner, 2026-12-18, 1.16.0):** the `data` branch holds `packs/` (every
   pack.json and blip) and `packs/manifest.json` (`tools/data_manifest.py`: schema, version yyyymmddHHMM, sha256 and
