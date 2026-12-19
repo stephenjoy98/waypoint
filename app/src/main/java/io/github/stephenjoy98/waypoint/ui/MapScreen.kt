@@ -808,6 +808,13 @@ private fun OffScreenSpots(
             val gap = 6 * density
             val minX = 4 * density; val minY = topY - margin + 4 * density; val maxY = bottomY + margin - 4 * density
             val placed = mutableListOf<RectF>()
+            // The spot on show (big, in the middle) is kept clear: chips slide off it like off each other.
+            spots.getOrNull(shown)?.let { sp ->
+                val (lng, lat) = pack.projection.toLngLat(sp.item.x, sp.item.y)
+                val p = m.projection.toScreenLocation(LatLng(lat, lng))
+                val r = 30 * density
+                placed += RectF(p.x - r, p.y - r, p.x + r, p.y + r)
+            }
             val rects = placeables.mapIndexed { i, pl ->
                 val chip = chips[i]
                 val w = pl.width.toFloat(); val h = pl.height.toFloat()
