@@ -1,0 +1,145 @@
+Waypoint 1.17.2 on 14 (API 34)
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.waypoint/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.waypoint/.ui.MainActivity
+TotalTime: 9981
+WaitTime: 10051
+Complete
+screenshot 01-map-gta6
+screenshot 02-map-zoomed
+tapped desc "Zoom in" at 964 1482
+tapped desc "Zoom in" at 964 1482
+screenshot 02b-zoom-buttons
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+opened a pin's sheet
+screenshot 03-item-sheet
+tapped text "Mark found" at 273 2063
+screenshot 04-item-found
+screenshot 04b-sheet-small
+screenshot 04c-sheet-regular
+screenshot 04d-sheet-swiped-small
+screenshot 04e-sheet-closed
+MISSING: the sheet is still open after two swipes down; trying a longer one
+screenshot 04f-sheet-longer-swipe
+a longer swipe closed it
+tapped prefix "Showing " at 232 378
+screenshot 05-filters
+tapped text "Collectible cards" at 585 658
+tapped text "Exploration" at 935 658
+screenshot 05a-filters-one-section
+tapped text "Stunts" at 532 658
+screenshot 05a2-filters-short-section
+tapped text "Stunts" at 532 658
+tapped prefix "Search collections" at 459 488
+screenshot 05b-filters-search-cars
+tapped text "GTA VI" at 237 222
+screenshot 06-game-picker
+tapped text "Grand Theft Auto V" at 496 1802
+screenshot 07-map-gta5
+tapped text "GTA V" at 237 222
+tapped text "Grand Theft Auto IV" at 503 2134
+screenshot 08-map-gta4
+opened a GTA IV pin after changing game
+screenshot 08b-gta4-pin-sheet
+tapped text "GTA IV" at 237 222
+tapped text "Grand Theft Auto VI" at 503 1523
+tapped desc "Search" at 954 2221
+screenshot 09a-map-search-hint
+screenshot 09-search
+tapped desc "Close search" at 95 235
+tapped desc "Search" at 954 2221
+tapped prefix "'96 Pegassi Infernus" at 409 476
+screenshot 09b-vehicle-sheet
+tapped desc "Search" at 954 2221
+tapped prefix "Declasse Cousin Carlo's Akane" at 511 476
+tapped text "Mark found" at 273 2063
+screenshot 09d-toast-over-sheet
+tapped text "Found" at 227 2063
+tapped desc "Search" at 954 2221
+tapped prefix "Dumpster Lawyer" at 382 1108
+screenshot 09e-repeated-sheet
+tapped desc "Next spot" at 592 1645
+screenshot 09f-next-spot
+tapped desc "Next spot" at 592 1645
+screenshot 09f2-next-spot-again
+screenshot 09f3-list-scrolled
+tapped text "Show all" at 932 1820
+screenshot 09g-show-all
+tapped text "Just this" at 822 2233
+screenshot 09h-just-this
+screenshot 09i-map-before-tabs
+tapped desc "Collections" at 440 2221
+screenshot 10-collections
+tapped desc "Search" at 954 2221
+screenshot 10b-collections-search
+tapped desc "Close search" at 95 235
+tapped desc "Search" at 954 2221
+screenshot 10c-category-search
+tapped text "Cars" at 245 477
+screenshot 10d-category-cars
+tapped text "Cocaine Flamingos" at 552 1841
+screenshot 11-collection
+tapped text "Standout vehicles" at 552 1764
+screenshot 11b-standout-tiles
+tapped text "Supercars" at 257 1313
+screenshot 11c-standout-cars-supercars
+tapped desc "Tick them all" at 880 212
+tapped text "Tick all" at 880 1389
+screenshot 11c2-celebration
+tapped desc "Un-tick them all" at 1006 212
+tapped text "Un-tick all" at 855 1389
+tapped prefix "Cheetah (1010" at 475 961
+screenshot 11c3-item-from-list
+screenshot 11c4-back-to-list
+tapped text "Helicopters" at 270 1949
+screenshot 11d-standout-helicopters
+tapped desc "Search" at 954 2221
+screenshot 11e-standout-search
+tapped desc "Close search" at 95 235
+tapped text "Landmarks" at 563 1657
+screenshot 12-collection-landmarks
+tapped text "Parking garages" at 563 1788
+screenshot 12b-places-parking-garages
+tapped text "Random events" at 552 1094
+screenshot 12c-random-events
+tapped text "Vice City portal" at 563 354
+screenshot 12d-vice-city-portal
+tapped desc "Search" at 954 2221
+tapped text "Vehicles" at 283 477
+screenshot 10e-category-section
+tapped desc "Settings" at 691 2221
+screenshot 13-settings
+tapped text "Light" at 316 872
+screenshot 14-settings-light
+tapped desc "Map" at 189 2221
+screenshot 15-map-light
+tapped desc "Settings" at 691 2221
+tapped text "Dark" at 593 872
+tapped desc "Map" at 189 2221
+screenshot 15b-map-dark
+tapped desc "Settings" at 691 2221
+tapped text "Backup" at 251 1573
+screenshot 16-backup
+tapped text "Updates" at 260 1643
+screenshot 17-updates
+tapped text "About Waypoint" at 334 1849
+screenshot 18-about
+tapped prefix "See all" at 508 2150
+screenshot 19-about-features
+screenshot 20-about-credits
+tapped text "Changelog" at 305 579
+screenshot 21-changelog
+screenshot 22-about-bottom
+screenshot 23-home-again
+data check: 12-19 11:06:13.962  2738  5857 W DataWorker: Couldn't get newer collectibles: https://raw.githubusercontent.com/stephenjoy98/waypoint/data/packs/manifest.json: HTTP 404
+data check: 12-19 11:06:13.964  2738  2841 I WM-WorkerWrapper: Worker result RETRY for Work [ id=b2576960-fa90-4bbe-81b8-e42ed6abf0de, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-19 11:08:14.827  2738  2738 D WM-WorkerWrapper: Starting work for io.github.stephenjoy98.waypoint.pack.DataWorker
+data check: 12-19 11:08:15.779  2738  7561 W DataWorker: Couldn't get newer collectibles: https://raw.githubusercontent.com/stephenjoy98/waypoint/data/packs/manifest.json: HTTP 404
+data check: 12-19 11:08:15.781  2738  2841 I WM-WorkerWrapper: Worker result FAILURE for Work [ id=b2576960-fa90-4bbe-81b8-e42ed6abf0de, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+hop: 12-19 11:09:51.088  2738  2738 D MapHop  : spot at 206,222 dp, aimed at 206,222 dp, zoom 13.5
+hop: 12-19 11:09:56.600  2738  2738 D MapHop  : spot at 206,222 dp, aimed at 206,222 dp, zoom 13.5
+No crashes
