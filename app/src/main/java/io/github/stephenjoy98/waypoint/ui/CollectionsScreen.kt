@@ -1,6 +1,8 @@
 package io.github.stephenjoy98.waypoint.ui
 
 import io.github.stephenjoy98.common.haptics.*
+import io.github.stephenjoy98.common.winter.LocalSnow
+import io.github.stephenjoy98.common.winter.snowCap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -82,7 +84,7 @@ fun CollectionsScreen(
                 listState.animateScrollToItem(index)
                 onJumped()
             }
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = if (LocalSnow.current) 6.dp else 0.dp, bottom = LocalDockInset.current + 8.dp)) {
                 item { OverallCard(pack, collected) }
                 for (section in pack.sections) {
                     item(key = "s:" + section.id) {
@@ -108,7 +110,7 @@ private fun OverallCard(pack: MapPack, collected: Set<String>) {
     val complete = counted.count { c -> c.total > 0 && c.found(collected) == c.total }
     Surface(
         shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).snowCap(24.dp, seed = 9),
     ) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             val fraction = if (total == 0) 0f else done.toFloat() / total
@@ -144,7 +146,9 @@ private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, o
     val shape = tileShape(index, count)
     Surface(
         shape = shape, color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp).clip(shape).clickable(onClick = tapped(onClick = onClick)),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp)
+            .let { if (index == 0) it.snowCap(if (io.github.stephenjoy98.common.theme.LocalExpressive.current) 24.dp else 16.dp, seed = col.id.hashCode()) else it }
+            .clip(shape).clickable(onClick = tapped(onClick = onClick)),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             CollectionBadge(col)
@@ -198,7 +202,7 @@ internal fun CountHeader(title: String, done: Int, total: Int, modifier: Modifie
 internal fun CollectionHeader(col: Collection, done: Int) {
     Surface(
         shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).snowCap(24.dp, seed = col.id.hashCode()),
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -248,7 +252,7 @@ fun CollectionScreen(
         TipIconButton(R.drawable.ic_undo, "Un-tick them all", { confirmAll = false })
     }) { padding ->
         Box(Modifier.padding(top = padding.calculateTopPadding())) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = if (LocalSnow.current) 6.dp else 0.dp, bottom = LocalDockInset.current + 8.dp)) {
                 item(key = "header") { CollectionHeader(col, done) }
                 items(col.sortedItems, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
             }

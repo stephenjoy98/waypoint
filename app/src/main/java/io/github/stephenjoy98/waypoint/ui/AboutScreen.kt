@@ -93,6 +93,7 @@ private val FEATURES = listOf(
     R.drawable.ic_touch_app to "Confetti and a toast when you finish a collection, a type or a kind, and a different vibration for each kind of action",
     R.drawable.ic_touch_app to "Progress you can feel: downloads tick as they fill, spinners tick while they work, and a vibration of its own when an update or new collectibles are ready",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
+    R.drawable.ic_ac_unit to "A winter theme from December to February: snow falls over the map and the pages and settles on the cards",
     R.drawable.ic_open_in_new to "Lists my other apps: open the ones you have, read about and install the others",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",
 )

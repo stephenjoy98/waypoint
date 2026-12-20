@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import io.github.stephenjoy98.common.winter.LocalSnow
+import io.github.stephenjoy98.common.winter.snowCap
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -116,7 +118,7 @@ fun GroupedCollectionScreen(
         },
     ) { padding ->
         Box(Modifier.padding(top = padding.calculateTopPadding())) {
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalDockInset.current + 8.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = if (LocalSnow.current) 6.dp else 0.dp, bottom = LocalDockInset.current + 8.dp)) {
                 if (type != null) {
                     item(key = "chips") {
                         Text(
@@ -203,14 +205,15 @@ private fun ChipLabel(name: String, count: Int) {
 @Composable
 private fun KindTiles(col: Collection, kinds: List<ItemGroup>, collected: Set<String>, onOpen: (ItemGroup) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        kinds.chunked(2).forEach { pair ->
+        kinds.chunked(2).forEachIndexed { row, pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 pair.forEach { k ->
                     val done = k.found(collected)
                     val total = k.keys.size
                     Surface(
                         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = tapped { onOpen(k) }),
+                        modifier = Modifier.weight(1f).let { if (row == 0) it.snowCap(16.dp, seed = k.name.hashCode()) else it }
+                            .clip(RoundedCornerShape(16.dp)).clickable(onClick = tapped { onOpen(k) }),
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             MaterialIcon(kindIcon(k.name), null, Modifier.size(22.dp), Color(col.color))

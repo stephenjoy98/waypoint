@@ -53,6 +53,7 @@ import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.stephenjoy98.common.ui.SwipeSnackbarHost
+import io.github.stephenjoy98.common.winter.Snowfall
 
 /** A Material icon from res/drawable (vector drawables made by tools/make_icons.py). */
 @Composable
@@ -92,19 +93,25 @@ fun PageScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = {
-            LargeTopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = navIcon,
-                actions = { actions() },
-                scrollBehavior = scroll,
-            )
-        },
-        snackbarHost = { if (snackbar != null) SwipeSnackbarHost(snackbar) },
-        content = content,
-    )
+    // The page colour is drawn here, under the winter theme's snow, so the snow falls behind the cards.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Snowfall()
+        Scaffold(
+            modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+            containerColor = Color.Transparent,
+            topBar = {
+                LargeTopAppBar(
+                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = navIcon,
+                    actions = { actions() },
+                    scrollBehavior = scroll,
+                    colors = TopAppBarDefaults.largeTopAppBarColors(containerColor = Color.Transparent),
+                )
+            },
+            snackbarHost = { if (snackbar != null) SwipeSnackbarHost(snackbar) },
+            content = content,
+        )
+    }
 }
 
 /** A picture from the web, fetched and decoded in the background and cropped to fill; a quiet placeholder until then. */

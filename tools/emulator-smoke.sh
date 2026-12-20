@@ -426,7 +426,15 @@ tap desc "Settings"
 tap text "Dark"
 tap desc "Map"
 shot 15b-map-dark 8
+# Winter theme (1.18.0): on by itself in December to February. Off, then the map without snow, then on again.
 tap desc "Settings"
+tap_scrolling text "Winter"
+shot 15c-winter-off 2
+tap desc "Map"
+shot 15d-map-no-snow 4
+tap desc "Settings"
+tap_scrolling text "Winter"
+shot 15e-winter-on 2
 tap_scrolling text "Backup"
 shot 16-backup 3
 back

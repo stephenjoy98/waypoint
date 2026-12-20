@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.17.2**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.18.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -87,6 +87,11 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   one is then ringed "1" and gets an edge chip like the rest. 1.17.2: `hop()` runs in its own scope (`hopScope`):
   run inside the focus LaunchedEffect it was cancelled after its first leg by `onFocusHandled()` restarting the
   effect. It logs "MapHop: spot at x,y dp, aimed at x,y" and the smoke test notes those lines.
+- **Winter theme (owner, 2026-12-20, from a video of another app; mockup `docs/design/winter-theme-mockup.png`,
+  approved): 1.18.0.** app-common `winter/Snow.kt`: `Snow` (setting in its own prefs, null = season Dec–Feb),
+  `ProvideSnow`/`LocalSnow`, `winterTile()`, `Snowfall(falling)` (90 flakes placed by the clock alone, so every
+  canvas shows the same snow; still with animations off), `Modifier.snowCap(corner, seed)` (a drift drawn after the
+  content, so put it before the card's clip). SettingsGroup's first tile, TiledCard and AboutCard cap themselves.
 - **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
 - **Collectibles data, no app update (owner, 2026-12-18, 1.16.0):** the `data` branch holds `packs/` (every
   pack.json and blip) and `packs/manifest.json` (`tools/data_manifest.py`: schema, version yyyymmddHHMM, sha256 and

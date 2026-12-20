@@ -126,6 +126,15 @@ confetti and a toast in a popup window that ignores touches. Bottom sheets are w
 and stack sheets wrap their content in `SheetCelebrations`, which shows it above the sheet while it's open; the
 app's own `CelebrationOverlay` (in `MainActivity`) shows it otherwise.
 
+The winter theme is app-common's `winter` package: `WaypointTheme` wraps the app in `ProvideSnow`, which provides
+`LocalSnow` from the Winter setting (`Snow`, on by itself December to February; `winterTile()` in Settings → Look).
+`Snowfall()` draws the falling snow: in `PageScaffold` under the page (which draws the page colour itself and keeps
+its Scaffold and top bar transparent), so it falls behind the cards, and on the map over the map, fading while the
+camera moves. `Modifier.snowCap(corner)` draws a drift on a card's top edge; app-common's settings tiles, tiled
+cards and About cards have it already, and the app adds it to the map's cards, chips and buttons, the dock, the
+first tile of each list and the Collections and Backup cards. Lists with a capped card at the top get 6 dp more
+room above it.
+
 ## Shared code (app-common)
 
 The theme, settings tiles, About parts, the apps list and every icon come from app-common. Its README and CLAUDE.md

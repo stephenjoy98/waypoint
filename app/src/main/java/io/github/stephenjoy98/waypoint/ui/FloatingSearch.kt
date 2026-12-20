@@ -1,6 +1,7 @@
 package io.github.stephenjoy98.waypoint.ui
 
 import io.github.stephenjoy98.common.haptics.*
+import io.github.stephenjoy98.common.winter.snowCap
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -138,7 +139,7 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
     ) {
         Surface(
             shape = RoundedCornerShape(32.dp), color = container, shadowElevation = 8.dp,
-            modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).height(DOCK_HEIGHT),
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).height(DOCK_HEIGHT).snowCap(32.dp, seed = 7),
         ) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (t in Tab.entries) {
@@ -168,7 +169,7 @@ fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier:
         Surface(
             onClick = tapped(onClick = onSearch),
             shape = CircleShape, color = container, shadowElevation = 8.dp,
-            modifier = Modifier.size(DOCK_HEIGHT).semantics { contentDescription = "Search" },
+            modifier = Modifier.size(DOCK_HEIGHT).snowCap(DOCK_HEIGHT / 2, seed = 8).semantics { contentDescription = "Search" },
         ) {
             Box(contentAlignment = Alignment.Center) { MaterialIcon(R.drawable.ic_search, null) }
         }
