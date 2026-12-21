@@ -96,6 +96,12 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   front of the cards (one `Snowfall` over the app in MainActivity), a different drift per card, a smooth bumpy
   underside (no round beads), smaller flakes with heavy ones faster, a snow button in the dock between the tabs and
   search, and the drift sitting on the chip, not floating above it.
+- **Sheet and lists, 1.18.0 (owner, 2026-12-21, mockup `docs/design/sheet-buttons-list-mockup.png`, then "remove the
+  next nearby button when there is a list and only keep the arrow buttons but wider"):** repeated things: Mark found
+  left, 68 dp ‹ › right, no Next nearby; others: Mark found left, Next nearby right. Their sheet opens down to "At N
+  spots" (list via swipe up / header tap, `MapSheet(canGrow, grown)`). Spot 1 always ringed. `hop()` is one spring
+  driving `moveCamera` (was two eased animateCamera legs: jittery). After a sheet settles, MapScreen slides a covered
+  pin into the clear part. Collection lists: `ItemRow(tile = i to n)` cards.
 - **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
 - **Collectibles data, no app update (owner, 2026-12-18, 1.16.0):** the `data` branch holds `packs/` (every
   pack.json and blip) and `packs/manifest.json` (`tools/data_manifest.py`: schema, version yyyymmddHHMM, sha256 and

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import io.github.stephenjoy98.common.winter.LocalSnow
 import io.github.stephenjoy98.common.winter.snowCap
 import androidx.compose.foundation.lazy.LazyRow
@@ -142,11 +143,13 @@ fun GroupedCollectionScreen(
                     }
                     kind != null -> {
                         item(key = "k:" + kind.name) { CountHeader(kind.name, kind.found(collected), kind.keys.size) }
-                        items(kind.sortedItems, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+                        val list = kind.sortedItems
+                        itemsIndexed(list, key = { _, it -> it.key }) { i, item -> ItemRow(pack, col, item, item.done(collected), tile = i to list.size) { onShow(item) } }
                     }
                     else -> for (k in type.subgroups.ifEmpty { listOf(type) }) {
                         if (k !== type) item(key = "k:" + k.name) { CountHeader(k.name, k.found(collected), k.keys.size) }
-                        items(k.sortedItems, key = { it.key }) { item -> ItemRow(pack, col, item, item.done(collected)) { onShow(item) } }
+                        val list = k.sortedItems
+                        itemsIndexed(list, key = { _, it -> it.key }) { i, item -> ItemRow(pack, col, item, item.done(collected), tile = i to list.size) { onShow(item) } }
                     }
                 }
             }

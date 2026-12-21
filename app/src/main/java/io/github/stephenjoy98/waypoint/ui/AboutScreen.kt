@@ -76,7 +76,7 @@ private val FEATURES = listOf(
     R.drawable.ic_place to "A tap opens the pin nearest your finger; pins on the same spot show a list to pick from",
     R.drawable.ic_map to "The sheet leaves the map usable: touch the map and the sheet goes small; swipe it up for more, down to close",
     R.drawable.ic_place to "The pin you open grows and the others turn grey, so you can see which one the sheet is about",
-    R.drawable.ic_zoom_out_map to "Things found at several spots list them nearest first, with how far and which way; arrows hop the map from one to the next, the map rings and numbers them, and Show all fits them on screen",
+    R.drawable.ic_zoom_out_map to "Things found at several spots list them nearest first, with how far and which way; arrows hop the map from one to the next in one smooth move, the map rings and numbers them, and Show all fits them on screen",
     R.drawable.ic_map to "The map opens where you left it, for each game",
     R.drawable.ic_update to "New collectibles arrive by themselves once a day, without an app update: only what changed is downloaded, and checked first",
     R.drawable.ic_checklist to "Checklists for pins with several things to do: a contact's missions, a friend's activities, a mission's parts",

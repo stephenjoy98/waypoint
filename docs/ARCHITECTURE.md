@@ -100,7 +100,12 @@ down = small, small → down = closed, small → up = regular. Its `BackHandler`
 For a thing at several spots (1.17.0) the sheet's column doesn't scroll: only `SpotTiles`, a LazyColumn of
 app-common `tileShape` tiles with a drawn scrollbar, takes the room left under the fixed top. The arrows beside Mark
 found and the tiles set MainActivity's `spotIndex` and a `Focus(hop = true, open = false)`; `MapScreen.hop()` zooms
-out a little to the midpoint and back in on the spot, between the top cards and the sheet.
+out a little to the midpoint and back in on the spot, between the top cards and the sheet: since 1.18.0 one spring
+(`animate`, damping 1) driving `moveCamera` every frame, the zoom dipping by `sin(πt)`, with `hopping` keeping the
+camera listeners from saving or counting it as stopped meanwhile. Its sheet opens without the list (`MapSheet`'s
+`canGrow`/`grown`: a swipe up from the regular size, or a tap on `SpotsHeader`, shows `SpotTiles`). Once a sheet has
+settled, `MapScreen` moves the open pin into the clear part if the sheet or the cards cover it. A collection's list
+draws each `ItemRow` as a tile (`tile = index to count`).
 
 `ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
 names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game.

@@ -216,12 +216,12 @@ if [ -n "$opened" ]; then
     # adb's short swipes lose some of their movement, so this one is as long as a real thumb's.
     adb shell input swipe 540 2000 540 2390 400
     shot 04e-sheet-closed 2
-    if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -q 'text="Next nearby"'; then
+    if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then
         note "MISSING: the sheet is still open after two swipes down; trying a longer one"
         adb shell input swipe 540 2000 540 2390 400; sleep 2
         shot 04f-sheet-longer-swipe 1
         adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-        if adb shell cat /sdcard/ui.xml | grep -q 'text="Next nearby"'; then note "MISSING: still open"; back; else note "a longer swipe closed it"; fi
+        if adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then note "MISSING: still open"; back; else note "a longer swipe closed it"; fi
     else
         note "sheet: small, regular, small, closed"
     fi
@@ -323,6 +323,9 @@ adb shell input text "Dumpster"
 sleep 2
 tap prefix "Dumpster Lawyer"
 shot 09e-repeated-sheet 6
+# 1.18.0: the sheet opens down to "At N spots"; the list shows when it's pulled up or the header is tapped.
+tap desc "Show the list of spots"
+shot 09e2-list-shown 3
 # 1.17.0: the arrows beside Mark found step through the spots (the map hops there, its tile lit); only the list
 # scrolls, with its scrollbar.
 tap desc "Next spot"

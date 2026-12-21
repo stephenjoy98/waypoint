@@ -1,8 +1,10 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.winter.snowCap
 import io.github.stephenjoy98.common.haptics.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.ui.draw.drawWithContent
@@ -190,9 +192,14 @@ fun ItemSheet(
     // A thing at several spots gets a little more room, for its list under the still top.
     val maxHeight = (screen * if (spots.size > 1) 0.72f else 0.75f).dp
     val repeated = spots.size > 1
+    // A thing's list of spots shows once the sheet is pulled up (owner, 2026-12-21): it opens lower, down to "At N
+    // spots", so the map above it keeps the spot in sight.
+    var grown by remember(item.key) { mutableStateOf(false) }
+    LaunchedEffect(small) { if (small) grown = false }
     MapSheet(
         small = small, onSmallChange = onSmallChange, onClosed = onBack ?: onDismiss, onTop = onTop,
         maxHeight = maxHeight, key = item.key,
+        canGrow = repeated, grown = grown, onGrownChange = { grown = it },
     ) { scroll ->
         // A thing at several spots keeps its top still and scrolls only its list of spots; anything else scrolls whole.
         Column(
@@ -226,12 +233,10 @@ fun ItemSheet(
                     if (item.hasChecklist) Checklist(pack, item, collected)
                 }
             }
-            // With the arrows there are three: a little less padding keeps them on one row on most phones.
-            val tight = if (repeated) PaddingValues(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp) else ButtonDefaults.ContentPadding
-            FlowRow(
-                Modifier.padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (repeated) 6.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            // Mark found on the left; on the right the arrows through a thing's spots, or Next nearby for anything else
+            // (owner, 2026-12-21: a thing with a list of spots steps through it, so it needs no Next nearby).
+            val tight = ButtonDefaults.ContentPadding
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (done) {
                     OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }, contentPadding = tight) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
@@ -243,21 +248,23 @@ fun ItemSheet(
                         Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
                     }
                 }
+                Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
                 if (repeated) {
                     SpotArrows(
                         onPrevious = { onSpot((spotIndex - 1 + spots.size) % spots.size) },
                         onNext = { onSpot((spotIndex + 1) % spots.size) },
                     )
-                }
-                val next = nextNearby(pack, item, collected)
-                OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }, contentPadding = tight) {
-                    MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
-                    Text("Next nearby", Modifier.padding(start = 8.dp))
+                } else {
+                    val next = nextNearby(pack, item, collected)
+                    OutlinedButton(enabled = next != null, onClick = tapped { next?.let(onGoTo) }, contentPadding = tight) {
+                        MaterialIcon(R.drawable.ic_navigation, null, Modifier.size(18.dp))
+                        Text("Next nearby", Modifier.padding(start = 8.dp), maxLines = 1)
+                    }
                 }
             }
             if (repeated) {
-                SpotsHeader(spots.size, onShowAll)
-                Expands(!small) {
+                SpotsHeader(spots.size, onShowAll, grown = grown && !small) { if (small) onSmallChange(false); grown = !(grown && !small) }
+                Expands(!small && grown) {
                     SpotTiles(spots, spotIndex, onSpot, scroll) { Credit(pack, item, col, done, hint = false) }
                 }
             } else {
@@ -304,26 +311,36 @@ private fun SpotArrows(onPrevious: () -> Unit, onNext: () -> Unit) {
         FilledTonalIconButton(
             onClick = tapped(Haptic.SELECT, onPrevious),
             shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-            modifier = Modifier.size(width = 42.dp, height = 40.dp),
+            modifier = Modifier.size(width = 68.dp, height = 40.dp),
         ) { MaterialIcon(R.drawable.ic_chevron_left, "Previous spot", Modifier.size(24.dp)) }
         FilledTonalIconButton(
             onClick = tapped(Haptic.SELECT, onNext),
             shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-            modifier = Modifier.size(width = 42.dp, height = 40.dp),
+            modifier = Modifier.size(width = 68.dp, height = 40.dp),
         ) { MaterialIcon(R.drawable.ic_chevron_right, "Next spot", Modifier.size(24.dp)) }
     }
 }
 
 /** "At N spots", "Ticking it here ticks them all", and Show all. */
 @Composable
-private fun SpotsHeader(count: Int, onShowAll: (() -> Unit)?) {
+private fun SpotsHeader(count: Int, onShowAll: (() -> Unit)?, grown: Boolean = true, onToggle: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("At $count spots", style = MaterialTheme.typography.titleSmall)
-            Text(
-                "Ticking it here ticks them all",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // Tap (or pull the sheet up) to show the list of spots; the arrow turns over when it shows.
+        val turn by androidx.compose.animation.core.animateFloatAsState(if (grown) 180f else 0f, sheetSpring(), label = "turn")
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = tapped(Haptic.SELECT, onToggle))
+                .semantics { contentDescription = if (grown) "Hide the list of spots" else "Show the list of spots" }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f, fill = false)) {
+                Text("At $count spots", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Ticking it here ticks them all",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            MaterialIcon(R.drawable.ic_expand_more, null, Modifier.padding(start = 8.dp).size(24.dp).graphicsLayer { rotationZ = turn })
         }
         if (onShowAll != null) {
             TextButton(onClick = tapped(onClick = onShowAll)) {
@@ -418,13 +435,15 @@ private fun Expands(visible: Boolean, content: @Composable () -> Unit) {
 /**
  * A bottom sheet over the map that leaves the map usable: it opens at its regular size (the map dimmed behind it,
  * still taking touches), goes small on a swipe down or a touch on the map, closes on a second swipe down, and grows
- * back on a swipe up. Back closes it. [content] gets the connection to put on its scrolling column, so a swipe that
- * the column can't use moves the sheet. A new [key] (another item) slides it in again.
+ * back on a swipe up. With [canGrow] (a thing's list of spots) a swipe up from the regular size makes it [grown]
+ * (the list shows) and a swipe down goes back. Back closes it. [content] gets the connection to put on its scrolling
+ * column, so a swipe that the column can't use moves the sheet. A new [key] (another item) slides it in again.
  */
 @Composable
 fun MapSheet(
     small: Boolean, onSmallChange: (Boolean) -> Unit, onClosed: () -> Unit, onTop: (Float) -> Unit,
     maxHeight: androidx.compose.ui.unit.Dp, key: Any?,
+    canGrow: Boolean = false, grown: Boolean = false, onGrownChange: (Boolean) -> Unit = {},
     content: @Composable (androidx.compose.ui.input.nestedscroll.NestedScrollConnection) -> Unit,
 ) {
     val haptic = rememberHaptic()
@@ -440,6 +459,11 @@ fun MapSheet(
     val spec = sheetSpring<Float>()
     val isSmall by rememberUpdatedState(small)
     val smallChange by rememberUpdatedState(onSmallChange)
+    val isGrown by rememberUpdatedState(grown)
+    val mayGrow by rememberUpdatedState(canGrow)
+    val grownChange by rememberUpdatedState(onGrownChange)
+    // Whether a swipe up means something: small to regular, or regular to grown.
+    fun canGoUp() = isSmall || (mayGrow && !isGrown)
     val closed by rememberUpdatedState(onClosed)
 
     fun release() {
@@ -463,17 +487,19 @@ fun MapSheet(
         val up = drag < -threshold / 2 || velocity < -1500f
         when {
             down && isSmall -> { haptic(Haptic.SELECT); close(); return }
+            down && isGrown -> { haptic(Haptic.SELECT); grownChange(false) }
             down -> { haptic(Haptic.SELECT); smallChange(true) }
             up && isSmall -> { haptic(Haptic.SELECT); smallChange(false) }
+            up && mayGrow && !isGrown -> { haptic(Haptic.SELECT); grownChange(true) }
         }
         release()
     }
 
     fun move(dy: Float) {
-        // Up past where it rests only stretches a little (and only while small, where it means "bigger").
+        // Up past where it rests only stretches a little (and only where up means "bigger").
         springBack?.cancel()
         val next = drag + if (drag + dy < 0) dy / 3 else dy
-        drag = if (!isSmall) next.coerceAtLeast(0f) else next
+        drag = if (!canGoUp()) next.coerceAtLeast(0f) else next
     }
 
     val connection = remember {
@@ -492,7 +518,7 @@ fun MapSheet(
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
                 if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return Offset.Zero
-                if (available.y > 0 || isSmall) { move(available.y); return available }
+                if (available.y > 0 || canGoUp()) { move(available.y); return available }
                 return Offset.Zero
             }
 
@@ -524,7 +550,7 @@ fun MapSheet(
             Column {
                 // The handle: tap it to switch between small and regular.
                 Box(
-                    Modifier.fillMaxWidth().clickable(onClick = tapped(Haptic.SELECT) { smallChange(!isSmall) })
+                    Modifier.fillMaxWidth().clickable(onClick = tapped(Haptic.SELECT) { if (isGrown) grownChange(false) else smallChange(!isSmall) })
                         .semantics { contentDescription = if (small) "Make the sheet bigger" else "Make the sheet smaller" }
                         .padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center,
@@ -884,11 +910,21 @@ fun ItemRow(
     pack: MapPack, col: Collection, item: Item, done: Boolean, showCollection: Boolean = false,
     /** The grey line under the name, in place of its description (a search result's kind). */
     subtitle: String? = null,
+    /** Its place in a list drawn as a tile group (a collection's page): index and count. Null: a plain row. */
+    tile: Pair<Int, Int>? = null,
     onClick: () -> Unit,
 ) {
     val haptic = rememberHaptic()
+    // In a collection's list each row is a card, the list one group of tiles as on every page (owner, 2026-12-21).
+    val card = tile?.let { (i, n) ->
+        val shape = tileShape(i, n)
+        Modifier.padding(horizontal = 16.dp).padding(bottom = 2.dp)
+            .let { if (i == 0) it.snowCap(if (LocalExpressive.current) 24.dp else 16.dp) else it }
+            .clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+    } ?: Modifier
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = tapped(onClick = onClick)).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().then(card).clickable(onClick = tapped(onClick = onClick))
+            .padding(start = 16.dp, end = 8.dp, top = if (tile != null) 10.dp else 6.dp, bottom = if (tile != null) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CollectionBadge(col, 36)
