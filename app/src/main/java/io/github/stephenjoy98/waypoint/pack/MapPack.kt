@@ -37,6 +37,37 @@ class MapPack(
     /** Every progress key of the pack, once each (an item with a checklist has several; some are shared). */
     val keys: Set<String> by lazy { items.flatMapTo(LinkedHashSet()) { it.keys } }
 
+    /**
+     * The part of the web-map world the game's map takes up, as (left, top, right, bottom) fractions of it: where its
+     * things are, with a margin of 15% each side so the coast and sea round them show too. The camera stays over it
+     * and zooming out stops when all of it fits.
+     */
+    val extent: DoubleArray by lazy {
+        val us = items.map { projection.toWorld(it.x, it.y).first }
+        val vs = items.map { projection.toWorld(it.x, it.y).second }
+        if (us.isEmpty()) {
+            val (u, v) = projection.toWorld(centerX, centerY)
+            return@lazy doubleArrayOf(u - 0.01, v - 0.01, u + 0.01, v + 0.01)
+        }
+        val mu = (us.max() - us.min()) * 0.15; val mv = (vs.max() - vs.min()) * 0.15
+        doubleArrayOf(us.min() - mu, vs.min() - mv, us.max() + mu, vs.max() + mv)
+    }
+
+    /**
+     * How far out the map zooms on a view [widthDp] by [heightDp]: until the whole [extent] fits, but no further than
+     * the pack's own [minZoom] needs, nor past where its pictures stop (a layer's 256 px tiles at zoom n cover map
+     * zoom n - 1; half a level of those is still sharp enough).
+     */
+    fun minZoomFor(widthDp: Float, heightDp: Float): Double {
+        val floor = layers.maxOf { it.minZoom } - 0.5
+        if (widthDp <= 0f || heightDp <= 0f) return clampZoom(minZoom, floor)
+        val (l, t, r, b) = extent.toList()
+        val fit = kotlin.math.log2(minOf(widthDp / ((r - l) * 512.0), heightDp / ((b - t) * 512.0)))
+        return clampZoom(minOf(minZoom, fit), floor)
+    }
+
+    private fun clampZoom(zoom: Double, floor: Double) = zoom.coerceAtLeast(floor).coerceAtMost(maxZoom)
+
     fun item(key: String): Item? = byKey[key]
 
     // Items that are one thing at several spots, by their one progress key.

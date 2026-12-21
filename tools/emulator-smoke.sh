@@ -172,6 +172,16 @@ for _ in $(seq 1 20); do
     adb shell cat /sdcard/ui.xml | grep -q 'text="GTA VI"' && break
     sleep 3
 done
+
+# Zoom all the way out, then drag hard the same way several times: the whole map must fit, and it must stay on screen
+# (1.18.1: GTA V and IV stopped short of fitting, and any map could be dragged off into the dark).
+zoom_out_and_drag() {
+    for _ in 1 2 3 4 5 6 7 8; do tap desc "Zoom out"; done
+    shot "$1-zoomed-out" 3
+    for _ in 1 2 3 4; do adb shell input swipe $((SW / 10)) $((SH / 2)) $((SW * 9 / 10)) $((SH / 2)) 200; sleep 0.5; done
+    for _ in 1 2 3 4; do adb shell input swipe $((SW / 2)) $((SH / 4)) $((SW / 2)) $((SH * 3 / 4)) 200; sleep 0.5; done
+    shot "$1-dragged" 3
+}
 # The map's tiles come over the network; give them time.
 shot 01-map-gta6 12
 
@@ -267,6 +277,7 @@ tap text "GTA VI"
 shot 06-game-picker 2
 tap text "Grand Theft Auto V"
 shot 07-map-gta5 12
+zoom_out_and_drag 07a-gta5
 tap text "GTA V"
 tap text "Grand Theft Auto IV"
 shot 08-map-gta4 10
@@ -278,6 +289,7 @@ if open_a_pin; then
 else
     note "MISSING: no GTA IV pin opened after changing game"
 fi
+zoom_out_and_drag 08c-gta4
 tap text "GTA IV"
 tap text "Grand Theft Auto VI"
 sleep 4

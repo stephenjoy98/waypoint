@@ -97,6 +97,11 @@ gesture, or a tap on no pin) sets it small. The sheet follows the finger (`dragg
 `NestedScrollConnection` on its scrolling column for what the column can't use) and settles on springs: regular →
 down = small, small → down = closed, small → up = regular. Its `BackHandler` closes it (or runs `onBack`).
 
+The camera stays over the game's map (1.18.1): `MapPack.extent` is the box round its things plus 15%,
+`MapScreen.limitCamera()` keeps the camera's middle inside it (`setLatLngBoundsForCameraTarget`) and lets it zoom
+out until all of it fits the view (`MapPack.minZoomFor`), but not past where the pack's tiles stop. It runs when a
+pack loads and when the view's size changes.
+
 For a thing at several spots (1.17.0) the sheet's column doesn't scroll: only `SpotTiles`, a LazyColumn of
 app-common `tileShape` tiles with a drawn scrollbar, takes the room left under the fixed top. The arrows beside Mark
 found and the tiles set MainActivity's `spotIndex` and a `Focus(hop = true, open = false)`; `MapScreen.hop()` zooms

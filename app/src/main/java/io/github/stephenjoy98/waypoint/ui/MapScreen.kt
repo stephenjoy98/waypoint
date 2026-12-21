@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import io.github.stephenjoy98.common.haptics.*
 import io.github.stephenjoy98.common.winter.LocalSnow
 import io.github.stephenjoy98.common.winter.snowCap
+import android.view.View
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -80,6 +81,7 @@ import io.github.stephenjoy98.waypoint.data.Prefs
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.Blips
 import io.github.stephenjoy98.waypoint.pack.MapPack
+import io.github.stephenjoy98.waypoint.pack.Projection
 import io.github.stephenjoy98.waypoint.progress.Progress
 import org.json.JSONArray
 import org.json.JSONObject
@@ -87,6 +89,7 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -149,6 +152,22 @@ private fun latBelow(lat: Double, dp: Double, zoom: Double): Double {
     val y = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * world + dp
     val n = Math.PI * (1 - 2 * y / world)
     return Math.toDegrees(Math.atan(Math.sinh(n)))
+}
+
+/**
+ * Keeps the camera over [pack]'s map (owner, 2026-12-21: it could be dragged off into the empty dark and not found
+ * again, and GTA V and IV wouldn't zoom out far enough to see the whole map): its middle stays inside the map's
+ * extent, and it zooms out until all of it fits [view]. Returns the zoom-out limit.
+ */
+private fun limitCamera(m: MapLibreMap, pack: MapPack, view: View): Double {
+    val density = view.resources.displayMetrics.density
+    val minZoom = pack.minZoomFor(view.width / density, view.height / density)
+    m.setMinZoomPreference(minZoom)
+    val (l, t, r, b) = pack.extent.toList()
+    val (west, north) = Projection.worldToLngLat(l, t)
+    val (east, south) = Projection.worldToLngLat(r, b)
+    m.setLatLngBoundsForCameraTarget(LatLngBounds.from(north, east, south, west))
+    return minZoom
 }
 
 /** The drawable for an icon name in a pack (app-common's ic_* icons), with a plain pin when it's missing. */
@@ -471,7 +490,7 @@ fun MapScreen(
         val m = map ?: return@LaunchedEffect
         style = null
         cameraFor.set(null)
-        m.setMinZoomPreference(pack.minZoom)
+        val minZoom = limitCamera(m, pack, mapView)
         m.setMaxZoomPreference(pack.maxZoom)
         // A saved view is used only when it's over the game's map (where its things are, give or take).
         val last = Prefs.camera(pack.id)?.takeIf { (lat, lng, _) ->
@@ -481,7 +500,7 @@ fun MapScreen(
             x in (xs.min() - mx)..(xs.max() + mx) && y in (ys.min() - my)..(ys.max() + my)
         }
         m.cameraPosition = if (last != null) {
-            CameraPosition.Builder().target(LatLng(last.first, last.second)).zoom(last.third.coerceIn(pack.minZoom, pack.maxZoom)).build()
+            CameraPosition.Builder().target(LatLng(last.first, last.second)).zoom(last.third.coerceIn(minZoom, pack.maxZoom)).build()
         } else {
             val (lng, lat) = pack.projection.toLngLat(pack.centerX, pack.centerY)
             CameraPosition.Builder().target(LatLng(lat, lng)).zoom(pack.zoom).build()
@@ -684,7 +703,15 @@ fun MapScreen(
     }
 
     var boxHeight by remember { mutableStateOf(0) }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { boxTop = it.positionInWindow().y; boxHeight = it.size.height }) {
+    var boxWidth by remember { mutableStateOf(0) }
+    // The view's size known or changed (turned, split screen): zoom out as far as the whole map fits, no further.
+    LaunchedEffect(map, pack, boxWidth, boxHeight) {
+        val m = map ?: return@LaunchedEffect
+        if (boxWidth > 0 && boxHeight > 0) limitCamera(m, pack, mapView)
+    }
+    Box(Modifier.fillMaxSize().onGloballyPositioned {
+        boxTop = it.positionInWindow().y; boxHeight = it.size.height; boxWidth = it.size.width
+    }) {
         AndroidView(
             factory = {
                 mapView.also { v ->
