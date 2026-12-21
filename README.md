@@ -33,7 +33,8 @@ are checked against the source sites every day; when they change, the app downlo
 - **Item sheet:** it leaves the map usable: the map dims behind it, and touching the map brightens it and makes the sheet small (swipe up for bigger, down to close). The open pin grows and the others turn grey; the item's picture, what it is, **Mark found**, and **Next nearby** (the closest one in the same
   collection you haven't found). Long-press a pin to tick it off without opening it. A thing found at several spots
   (a random event, a side mission, a fish) lists its spots as tiles (only that list scrolls, with a scrollbar), nearest first with distance and direction,
-  and arrows beside **Mark found** hop the map from one spot to the next; on the
+  and wide arrows across from **Mark found** hop the map from one spot to the next (its sheet opens down to "At N
+  spots"; pull it up for the list); on the
   map they keep their colour with a ring and a number, chips at the edge point to those out of sight, and **Show
   all** fits them all on screen.
 - **Games:** pick a game from a list with its logo, map count and how much you've found.
@@ -54,6 +55,8 @@ are checked against the source sites every day; when they change, the app downlo
 - **Vibration:** progress bars tick as they fill and spinners tick while they work; a different pattern for each kind of action (tick, un-tick, finished, tick all, failed, pin, chip),
   so you can feel what happened; off in Settings, and it follows your phone's touch feedback setting.
 - Light and dark themes, colours from your wallpaper, Material expressive; updates itself from this repo's releases.
+- A winter theme, on by itself from December to February: snow falls over the map and the pages and settles on the
+  top of the cards, chips and buttons (the snow button in the dock, or Settings → Look → Winter).
 
 ## Privacy
 

@@ -4,6 +4,26 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.18.0] - 2026-12-20
+
+### Added
+
+- A winter theme: snow falls slowly in front of the map and the pages, and settles in a drift of its own on top of
+  every card, chip and button. Big flakes fall faster, small ones drift slowly. It's on by itself from December to
+  February; the snow button in the dock, beside search, or Settings → Look → Winter turns it off or on. The snow
+  fades while the map moves, so panning stays smooth, and stays still when Android's animations are off.
+
+### Changed
+
+- A thing found at several spots opens its sheet lower, down to "At N spots", so the spot stays in sight on the
+  map; pull the sheet up, or tap "At N spots", for the list of spots.
+- Its sheet has wider ‹ › arrows on the right instead of Next nearby; anything else has Mark found on the left and
+  Next nearby on the right.
+- The spot you opened is ringed with its number, 1, on the map like the others.
+- Hopping between spots is one smooth move, out and back in, instead of two steps.
+- When the sheet would cover the pin you opened, the map moves it into the clear part above.
+- A collection's list shows each item on a card, the list one group of cards as on the other pages.
+
 ## [1.17.2] - 2026-12-19
 
 ### Fixed

@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.17.2**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.18.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -87,6 +87,21 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   one is then ringed "1" and gets an edge chip like the rest. 1.17.2: `hop()` runs in its own scope (`hopScope`):
   run inside the focus LaunchedEffect it was cancelled after its first leg by `onFocusHandled()` restarting the
   effect. It logs "MapHop: spot at x,y dp, aimed at x,y" and the smoke test notes those lines.
+- **Winter theme (owner, 2026-12-20, from a video of another app; mockup `docs/design/winter-theme-mockup.png`,
+  approved): 1.18.0.** app-common `winter/Snow.kt`: `Snow` (setting in its own prefs, null = season Dec–Feb),
+  `ProvideSnow`/`LocalSnow`, `winterTile()`, `Snowfall(falling)` (90 flakes placed by the clock alone; heavy ones
+  fall faster; still with animations off), `Modifier.snowCap(corner, seed, top)` (a drift drawn after the content, so
+  put it before the card's clip; random shape per card; `top` for chips drawn inside a 48 dp touch area).
+  SettingsGroup's first tile, TiledCard and AboutCard cap themselves. After testing (owner, 2026-12-21): snow in
+  front of the cards (one `Snowfall` over the app in MainActivity), a different drift per card, a smooth bumpy
+  underside (no round beads), smaller flakes with heavy ones faster, a snow button in the dock between the tabs and
+  search, and the drift sitting on the chip, not floating above it.
+- **Sheet and lists, 1.18.0 (owner, 2026-12-21, mockup `docs/design/sheet-buttons-list-mockup.png`, then "remove the
+  next nearby button when there is a list and only keep the arrow buttons but wider"):** repeated things: Mark found
+  left, 68 dp ‹ › right, no Next nearby; others: Mark found left, Next nearby right. Their sheet opens down to "At N
+  spots" (list via swipe up / header tap, `MapSheet(canGrow, grown)`). Spot 1 always ringed. `hop()` is one spring
+  driving `moveCamera` (was two eased animateCamera legs: jittery). After a sheet settles, MapScreen slides a covered
+  pin into the clear part. Collection lists: `ItemRow(tile = i to n)` cards.
 - **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
 - **Collectibles data, no app update (owner, 2026-12-18, 1.16.0):** the `data` branch holds `packs/` (every
   pack.json and blip) and `packs/manifest.json` (`tools/data_manifest.py`: schema, version yyyymmddHHMM, sha256 and

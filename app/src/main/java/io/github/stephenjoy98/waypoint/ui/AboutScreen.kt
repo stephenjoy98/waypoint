@@ -76,7 +76,7 @@ private val FEATURES = listOf(
     R.drawable.ic_place to "A tap opens the pin nearest your finger; pins on the same spot show a list to pick from",
     R.drawable.ic_map to "The sheet leaves the map usable: touch the map and the sheet goes small; swipe it up for more, down to close",
     R.drawable.ic_place to "The pin you open grows and the others turn grey, so you can see which one the sheet is about",
-    R.drawable.ic_zoom_out_map to "Things found at several spots list them nearest first, with how far and which way; arrows hop the map from one to the next, the map rings and numbers them, and Show all fits them on screen",
+    R.drawable.ic_zoom_out_map to "Things found at several spots list them nearest first, with how far and which way; arrows hop the map from one to the next in one smooth move, the map rings and numbers them, and Show all fits them on screen",
     R.drawable.ic_map to "The map opens where you left it, for each game",
     R.drawable.ic_update to "New collectibles arrive by themselves once a day, without an app update: only what changed is downloaded, and checked first",
     R.drawable.ic_checklist to "Checklists for pins with several things to do: a contact's missions, a friend's activities, a mission's parts",
@@ -93,6 +93,7 @@ private val FEATURES = listOf(
     R.drawable.ic_touch_app to "Confetti and a toast when you finish a collection, a type or a kind, and a different vibration for each kind of action",
     R.drawable.ic_touch_app to "Progress you can feel: downloads tick as they fill, spinners tick while they work, and a vibration of its own when an update or new collectibles are ready",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
+    R.drawable.ic_ac_unit to "A winter theme from December to February: snow falls over the map and the pages and settles on the cards; the snow button in the dock turns it off or on",
     R.drawable.ic_open_in_new to "Lists my other apps: open the ones you have, read about and install the others",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",
 )

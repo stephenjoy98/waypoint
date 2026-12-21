@@ -1,6 +1,14 @@
+@file:OptIn(kotlinx.coroutines.FlowPreview::class)
+
 package io.github.stephenjoy98.waypoint.ui
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import io.github.stephenjoy98.common.haptics.*
+import io.github.stephenjoy98.common.winter.LocalSnow
+import io.github.stephenjoy98.common.winter.snowCap
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -373,6 +381,8 @@ fun MapScreen(
     val cameraFor = remember { java.util.concurrent.atomic.AtomicReference<String?>(null) }
     // Bumped as the camera moves, so the chips for spots off screen follow it.
     var cameraTick by remember { mutableIntStateOf(0) }
+    // The winter theme's snow (drawn over the whole app by MainActivity) fades while the map moves.
+    DisposableEffect(Unit) { onDispose { MapMotion.moving = false } }
     // The thing's spots while its sheet is open: the open one first, then the others nearest first.
     val spots = remember(pack, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
     val spotKeys = remember(spots) { spots.map { it.item.key } }
@@ -532,13 +542,12 @@ fun MapScreen(
         val s = style ?: return@LaunchedEffect
         s.getLayer(PINS)?.setProperties(*pinLook(pack, spotKeys.getOrNull(shown) ?: selectedKey, spotKeys))
     }
-    // Those spots get a ring and their number, nearest first; the open one (1) only when they're all shown.
+    // Those spots get a ring and their number, nearest first, the open one too (1, owner 2026-12-21); the shown one
+    // is big.
     val numbered = showAll != null
-    // Once the arrows go to another spot, every spot is numbered (the open one is 1) and the shown one is big.
     LaunchedEffect(style, spots, numbered, ringColor, shown) {
         val s = style ?: return@LaunchedEffect
         val features = spots.mapIndexedNotNull { i, spot ->
-            if (i == 0 && !numbered && shown == 0) return@mapIndexedNotNull null
             val name = "s:${i + 1}"
             s.addImage(name, ringBitmap(context, i + 1, ringColor, onRingColor))
             val col = pack.collection(spot.item.collectionId)
@@ -566,6 +575,8 @@ fun MapScreen(
     var hopZoom by remember { mutableStateOf<Double?>(null) }
     val hopScope = rememberCoroutineScope()
     var hopJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // While a hop moves the camera frame by frame, the camera listeners neither save it nor count it as stopped.
+    val hopping = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     // From one spot to another: out a little and across, then back in, the spot in the clear part above the sheet.
     suspend fun hop(m: MapLibreMap, lat: Double, lng: Double) {
         val density = context.resources.displayMetrics.density
@@ -579,21 +590,57 @@ fun MapScreen(
         val out = (zoom - 1.2).coerceAtLeast(pack.minZoom)
         val from = m.cameraPosition.target ?: return
         val target = LatLng(latBelow(lat, heightDp * 0.5 - at, zoom), lng)
-        val mid = LatLng((from.latitude + target.latitude) / 2, (from.longitude + target.longitude) / 2)
-        suspend fun go(update: org.maplibre.android.camera.CameraUpdate, ms: Int) =
-            kotlinx.coroutines.suspendCancellableCoroutine<Unit> { c ->
-                m.animateCamera(update, ms, object : MapLibreMap.CancelableCallback {
-                    override fun onFinish() { if (c.isActive) c.resumeWith(Result.success(Unit)) }
-                    override fun onCancel() { if (c.isActive) c.resumeWith(Result.success(Unit)) }
-                })
+        // One continuous move on a spring, set frame by frame (owner, 2026-12-21: the two eased legs it was made of
+        // stopped and started again half-way, which looked jittery): across in a straight line while the zoom dips
+        // out and back in, peaking half-way.
+        val fromZoom = m.cameraPosition.zoom
+        val dip = zoom - out
+        hopping.set(true)
+        MapMotion.moving = true
+        try {
+            androidx.compose.animation.core.animate(
+                0f, 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 45f),
+            ) { v, _ ->
+                val t = v.toDouble()
+                val z = fromZoom + (zoom - fromZoom) * t - dip * Math.sin(Math.PI * t)
+                val ll = LatLng(from.latitude + (target.latitude - from.latitude) * t, from.longitude + (target.longitude - from.longitude) * t)
+                m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(ll).zoom(z).build()))
             }
-        go(CameraUpdateFactory.newLatLngZoom(mid, out), 350)
-        go(CameraUpdateFactory.newLatLngZoom(target, zoom), 450)
+        } finally {
+            hopping.set(false)
+            MapMotion.moving = false
+            m.cameraPosition.target?.let { Prefs.setCamera(pack.id, it.latitude, it.longitude, m.cameraPosition.zoom) }
+        }
         hopZoom = null
         // Where it ended up, against where it was meant to (the smoke test reads this).
         val p = m.projection.toScreenLocation(LatLng(lat, lng))
         android.util.Log.d("MapHop", "spot at %.0f,%.0f dp, aimed at %.0f,%.0f dp, zoom %.1f".format(
             p.x / density, p.y / density, mapView.width / density / 2, at, m.cameraPosition.zoom))
+    }
+
+    // The open item's pin under the sheet or the cards once the sheet has settled (owner, 2026-12-21: opened from a
+    // list, the sheet covered it): the map slides it into the clear part between them.
+    val sheetTopNow by rememberUpdatedState(sheetTop)
+    LaunchedEffect(selectedKey, map) {
+        val m = map ?: return@LaunchedEffect
+        val item = selectedKey?.let { pack.item(it) } ?: return@LaunchedEffect
+        if (showAll != null) return@LaunchedEffect
+        // the sheet in place (its top still for a moment) and the camera stopped
+        snapshotFlow { sheetTopNow }.filterNotNull().debounce(300).first()
+        snapshotFlow { MapMotion.moving }.first { !it }
+        val top = sheetTopNow ?: return@LaunchedEffect
+        val density = context.resources.displayMetrics.density
+        val (lng, lat) = pack.projection.toLngLat(item.x, item.y)
+        val p = m.projection.toScreenLocation(LatLng(lat, lng))
+        val clearTop = headerBottom + 24 * density
+        val clearBottom = top - boxTop - 32 * density
+        if (clearBottom <= clearTop) return@LaunchedEffect
+        val margin = 24 * density
+        if (p.y in clearTop..clearBottom && p.x in margin..(mapView.width - margin)) return@LaunchedEffect
+        val aimX = mapView.width / 2f
+        val aimY = (clearTop + clearBottom) / 2
+        val centre = m.projection.fromScreenLocation(android.graphics.PointF(mapView.width / 2f + (p.x - aimX), mapView.height / 2f + (p.y - aimY)))
+        m.animateCamera(CameraUpdateFactory.newLatLng(centre), 450)
     }
 
     // An item asked for from Collections or search: fly there and open it.
@@ -651,10 +698,16 @@ fun MapScreen(
                         m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
                         m.addOnCameraMoveListener { cameraTick++ }
                         m.addOnCameraMoveStartedListener { reason ->
-                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { hopZoom = null; mapTouched() }
+                            MapMotion.moving = true
+                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                                hopJob?.cancel() // a finger on the map stops a hop in flight
+                                hopZoom = null; mapTouched()
+                            }
                         }
                         m.addOnCameraIdleListener {
                             cameraTick++
+                            if (hopping.get()) return@addOnCameraIdleListener
+                            MapMotion.moving = false
                             if (cameraFor.get() == currentPack.id) {
                                 m.cameraPosition.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, m.cameraPosition.zoom) }
                             }
@@ -718,14 +771,14 @@ fun MapScreen(
                 SmallFloatingActionButton(
                     onClick = { haptic(Haptic.SELECT); Prefs.setLayer(pack.id, next.id) },
                     containerColor = dockColor(),
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(56.dp).snowCap(16.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) { MaterialIcon(icon, "Show the ${next.name.lowercase()} map") }
             }
             SmallFloatingActionButton(
                 onClick = tapped(onClick = onFilters),
                 containerColor = dockColor(),
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(56.dp).snowCap(16.dp),
                 shape = RoundedCornerShape(16.dp),
             ) { MaterialIcon(R.drawable.ic_layers, "What the map shows") }
         }
@@ -879,7 +932,10 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
     val shown = pack.collections.count { visible(it.id) }
     val haptic = rememberHaptic()
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        // A little more room above the chips with the winter theme on, for the snow on them (the row clips). The chips
+    // are drawn 8 dp down their 48 dp touch areas, so their snow is too.
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+            .padding(top = if (LocalSnow.current) 10.dp else 8.dp, bottom = if (LocalSnow.current) 6.dp else 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val colors = FilterChipDefaults.filterChipColors(
@@ -891,6 +947,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         val elevation = FilterChipDefaults.filterChipElevation(elevation = 3.dp)
         FilterChip(
             selected = true, onClick = tapped(onClick = onFilters), colors = colors, border = null, elevation = elevation,
+            modifier = Modifier.snowCap(8.dp, top = 8.dp),
             label = { Text(if (shown == pack.collections.size) "Showing all" else "Showing $shown of ${pack.collections.size}") },
             leadingIcon = { MaterialIcon(R.drawable.ic_tune, null, Modifier.size(18.dp)) },
         )
@@ -899,6 +956,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
             val on = section.collections.all { visible(it.id) }
             FilterChip(
                 selected = on, colors = colors, border = if (on) null else border, elevation = elevation,
+                modifier = Modifier.snowCap(8.dp, top = 8.dp),
                 onClick = { haptic(if (on) Haptic.OFF else Haptic.ON); section.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, !on) } },
                 label = { Text(section.name) },
             )
@@ -911,7 +969,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
 private fun GameCard(pack: MapPack, onPickGame: () -> Unit, modifier: Modifier) {
     Surface(
         onClick = tapped(onClick = onPickGame), shape = RoundedCornerShape(16.dp),
-        color = dockColor(), shadowElevation = 3.dp, modifier = modifier,
+        color = dockColor(), shadowElevation = 3.dp, modifier = modifier.snowCap(16.dp),
     ) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             MaterialIcon(R.drawable.ic_sports_esports, null, Modifier.size(20.dp))
@@ -927,7 +985,7 @@ private fun GameCard(pack: MapPack, onPickGame: () -> Unit, modifier: Modifier) 
 /** Found of every collectible in the game, with a bar. */
 @Composable
 private fun ProgressCard(done: Int, total: Int, modifier: Modifier) {
-    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = modifier) {
+    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = modifier.snowCap(16.dp)) {
         Column(Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
             Text("%,d of %,d found".format(done, total), style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
@@ -944,7 +1002,7 @@ private fun ProgressCard(done: Int, total: Int, modifier: Modifier) {
 /** Zoom in above zoom out, in one pill, as in Location Ticker (heat-map). */
 @Composable
 private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = Modifier.snowCap(16.dp)) {
         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(onClick = tapped(onClick = onZoomIn), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_add, "Zoom in") }
             HorizontalDivider(Modifier.width(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -955,3 +1013,8 @@ private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
 
 /** A colour from a pack (ARGB int) for Compose. */
 fun packColor(argb: Int) = Color(argb)
+
+/** Whether the map is moving, for the winter theme's snow, which fades meanwhile so panning stays smooth. */
+object MapMotion {
+    var moving by mutableStateOf(false)
+}

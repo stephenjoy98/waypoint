@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.winter.snowCap
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 
 import io.github.stephenjoy98.common.haptics.*
@@ -143,7 +144,7 @@ fun BackupScreen(onBack: () -> Unit) {
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().snowCap(20.dp)) {
         Column(Modifier.padding(20.dp)) { content() }
     }
 }

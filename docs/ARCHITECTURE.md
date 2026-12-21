@@ -100,7 +100,12 @@ down = small, small → down = closed, small → up = regular. Its `BackHandler`
 For a thing at several spots (1.17.0) the sheet's column doesn't scroll: only `SpotTiles`, a LazyColumn of
 app-common `tileShape` tiles with a drawn scrollbar, takes the room left under the fixed top. The arrows beside Mark
 found and the tiles set MainActivity's `spotIndex` and a `Focus(hop = true, open = false)`; `MapScreen.hop()` zooms
-out a little to the midpoint and back in on the spot, between the top cards and the sheet.
+out a little to the midpoint and back in on the spot, between the top cards and the sheet: since 1.18.0 one spring
+(`animate`, damping 1) driving `moveCamera` every frame, the zoom dipping by `sin(πt)`, with `hopping` keeping the
+camera listeners from saving or counting it as stopped meanwhile. Its sheet opens without the list (`MapSheet`'s
+`canGrow`/`grown`: a swipe up from the regular size, or a tap on `SpotsHeader`, shows `SpotTiles`). Once a sheet has
+settled, `MapScreen` moves the open pin into the clear part if the sheet or the cards cover it. A collection's list
+draws each `ItemRow` as a tile (`tile = index to count`).
 
 `ui/SearchAll.kt`: `MapPack.search(q, here)` matches names, descriptions, checklists, types, kinds and collection
 names; `searchResults()` lists the page's matches first, then up to 200 from the rest of the game.
@@ -125,6 +130,16 @@ change finished the collection, a type or a kind, and if so buzz `DONE` and show
 confetti and a toast in a popup window that ignores touches. Bottom sheets are windows above the app's, so the item
 and stack sheets wrap their content in `SheetCelebrations`, which shows it above the sheet while it's open; the
 app's own `CelebrationOverlay` (in `MainActivity`) shows it otherwise.
+
+The winter theme is app-common's `winter` package: `WaypointTheme` wraps the app in `ProvideSnow`, which provides
+`LocalSnow` from the Winter setting (`Snow`, on by itself December to February; `winterTile()` in Settings → Look).
+`MainActivity` draws `Snowfall()` once, over the whole app, so the snow falls in front of everything; it fades while
+`MapMotion.moving` (set by the map's camera listeners). `Modifier.snowCap(corner, top = …)` draws a drift on a
+card's top edge, a new random shape for each card; app-common's settings tiles, tiled cards and About cards have it
+already, and the app adds it to the map's cards, chips (`top = 8.dp`: a chip is drawn in the middle of its 48 dp
+touch area) and buttons, the dock and its buttons, the first tile of each list and the Collections and Backup
+cards. Lists with a capped card at the top get 6 dp more room above it. The dock's snow button (`FloatingDock`)
+switches `Snow` like the Settings row.
 
 ## Shared code (app-common)
 

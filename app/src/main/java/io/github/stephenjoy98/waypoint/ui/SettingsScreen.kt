@@ -37,6 +37,7 @@ import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
 import io.github.stephenjoy98.common.settings.*
 import io.github.stephenjoy98.common.theme.dynamicColorSupported
+import io.github.stephenjoy98.common.winter.winterTile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,6 +104,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                         onChecked = Prefs::setDynamicColor,
                     )
                 }
+                winterTile()
                 tile {
                     SettingRow(
                         R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes, bolder type and springier motion",
