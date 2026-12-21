@@ -128,12 +128,13 @@ app's own `CelebrationOverlay` (in `MainActivity`) shows it otherwise.
 
 The winter theme is app-common's `winter` package: `WaypointTheme` wraps the app in `ProvideSnow`, which provides
 `LocalSnow` from the Winter setting (`Snow`, on by itself December to February; `winterTile()` in Settings → Look).
-`Snowfall()` draws the falling snow: in `PageScaffold` under the page (which draws the page colour itself and keeps
-its Scaffold and top bar transparent), so it falls behind the cards, and on the map over the map, fading while the
-camera moves. `Modifier.snowCap(corner)` draws a drift on a card's top edge; app-common's settings tiles, tiled
-cards and About cards have it already, and the app adds it to the map's cards, chips and buttons, the dock, the
-first tile of each list and the Collections and Backup cards. Lists with a capped card at the top get 6 dp more
-room above it.
+`MainActivity` draws `Snowfall()` once, over the whole app, so the snow falls in front of everything; it fades while
+`MapMotion.moving` (set by the map's camera listeners). `Modifier.snowCap(corner, top = …)` draws a drift on a
+card's top edge, a new random shape for each card; app-common's settings tiles, tiled cards and About cards have it
+already, and the app adds it to the map's cards, chips (`top = 8.dp`: a chip is drawn in the middle of its 48 dp
+touch area) and buttons, the dock and its buttons, the first tile of each list and the Collections and Backup
+cards. Lists with a capped card at the top get 6 dp more room above it. The dock's snow button (`FloatingDock`)
+switches `Snow` like the Settings row.
 
 ## Shared code (app-common)
 

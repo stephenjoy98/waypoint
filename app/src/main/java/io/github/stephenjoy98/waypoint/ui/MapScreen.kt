@@ -2,7 +2,6 @@ package io.github.stephenjoy98.waypoint.ui
 
 import io.github.stephenjoy98.common.haptics.*
 import io.github.stephenjoy98.common.winter.LocalSnow
-import io.github.stephenjoy98.common.winter.Snowfall
 import io.github.stephenjoy98.common.winter.snowCap
 import android.annotation.SuppressLint
 import android.content.Context
@@ -376,8 +375,8 @@ fun MapScreen(
     val cameraFor = remember { java.util.concurrent.atomic.AtomicReference<String?>(null) }
     // Bumped as the camera moves, so the chips for spots off screen follow it.
     var cameraTick by remember { mutableIntStateOf(0) }
-    // The winter theme's snow fades while the map moves, so panning stays smooth.
-    var mapMoving by remember { mutableStateOf(false) }
+    // The winter theme's snow (drawn over the whole app by MainActivity) fades while the map moves.
+    DisposableEffect(Unit) { onDispose { MapMotion.moving = false } }
     // The thing's spots while its sheet is open: the open one first, then the others nearest first.
     val spots = remember(pack, selectedKey) { selectedKey?.let(pack::item)?.let(pack::spotsOf).orEmpty() }
     val spotKeys = remember(spots) { spots.map { it.item.key } }
@@ -656,12 +655,12 @@ fun MapScreen(
                         m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
                         m.addOnCameraMoveListener { cameraTick++ }
                         m.addOnCameraMoveStartedListener { reason ->
-                            mapMoving = true
+                            MapMotion.moving = true
                             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { hopZoom = null; mapTouched() }
                         }
                         m.addOnCameraIdleListener {
                             cameraTick++
-                            mapMoving = false
+                            MapMotion.moving = false
                             if (cameraFor.get() == currentPack.id) {
                                 m.cameraPosition.target?.let { Prefs.setCamera(currentPack.id, it.latitude, it.longitude, m.cameraPosition.zoom) }
                             }
@@ -672,7 +671,6 @@ fun MapScreen(
             },
             modifier = Modifier.fillMaxSize(),
         )
-        Snowfall(falling = !mapMoving)
 
         // Counts every collectible in the game, whatever the map is showing.
         val allKeys = remember(pack) { pack.collections.flatMapTo(HashSet()) { it.keys } }
@@ -726,14 +724,14 @@ fun MapScreen(
                 SmallFloatingActionButton(
                     onClick = { haptic(Haptic.SELECT); Prefs.setLayer(pack.id, next.id) },
                     containerColor = dockColor(),
-                    modifier = Modifier.size(56.dp).snowCap(16.dp, seed = 2),
+                    modifier = Modifier.size(56.dp).snowCap(16.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) { MaterialIcon(icon, "Show the ${next.name.lowercase()} map") }
             }
             SmallFloatingActionButton(
                 onClick = tapped(onClick = onFilters),
                 containerColor = dockColor(),
-                modifier = Modifier.size(56.dp).snowCap(16.dp, seed = 3),
+                modifier = Modifier.size(56.dp).snowCap(16.dp),
                 shape = RoundedCornerShape(16.dp),
             ) { MaterialIcon(R.drawable.ic_layers, "What the map shows") }
         }
@@ -887,9 +885,10 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
     val shown = pack.collections.count { visible(it.id) }
     val haptic = rememberHaptic()
     Row(
-        // A little more room above the chips with the winter theme on, for the snow on them (the row clips).
+        // A little more room above the chips with the winter theme on, for the snow on them (the row clips). The chips
+    // are drawn 8 dp down their 48 dp touch areas, so their snow is too.
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)
-            .padding(top = if (LocalSnow.current) 12.dp else 8.dp, bottom = if (LocalSnow.current) 4.dp else 8.dp),
+            .padding(top = if (LocalSnow.current) 10.dp else 8.dp, bottom = if (LocalSnow.current) 6.dp else 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val colors = FilterChipDefaults.filterChipColors(
@@ -901,7 +900,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
         val elevation = FilterChipDefaults.filterChipElevation(elevation = 3.dp)
         FilterChip(
             selected = true, onClick = tapped(onClick = onFilters), colors = colors, border = null, elevation = elevation,
-            modifier = Modifier.snowCap(8.dp, seed = 1),
+            modifier = Modifier.snowCap(8.dp, top = 8.dp),
             label = { Text(if (shown == pack.collections.size) "Showing all" else "Showing $shown of ${pack.collections.size}") },
             leadingIcon = { MaterialIcon(R.drawable.ic_tune, null, Modifier.size(18.dp)) },
         )
@@ -910,7 +909,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
             val on = section.collections.all { visible(it.id) }
             FilterChip(
                 selected = on, colors = colors, border = if (on) null else border, elevation = elevation,
-                modifier = Modifier.snowCap(8.dp, seed = section.id.hashCode()),
+                modifier = Modifier.snowCap(8.dp, top = 8.dp),
                 onClick = { haptic(if (on) Haptic.OFF else Haptic.ON); section.collections.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, !on) } },
                 label = { Text(section.name) },
             )
@@ -923,7 +922,7 @@ private fun FilterChips(pack: MapPack, visible: (String) -> Boolean, onFilters: 
 private fun GameCard(pack: MapPack, onPickGame: () -> Unit, modifier: Modifier) {
     Surface(
         onClick = tapped(onClick = onPickGame), shape = RoundedCornerShape(16.dp),
-        color = dockColor(), shadowElevation = 3.dp, modifier = modifier.snowCap(16.dp, seed = 4),
+        color = dockColor(), shadowElevation = 3.dp, modifier = modifier.snowCap(16.dp),
     ) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             MaterialIcon(R.drawable.ic_sports_esports, null, Modifier.size(20.dp))
@@ -939,7 +938,7 @@ private fun GameCard(pack: MapPack, onPickGame: () -> Unit, modifier: Modifier) 
 /** Found of every collectible in the game, with a bar. */
 @Composable
 private fun ProgressCard(done: Int, total: Int, modifier: Modifier) {
-    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = modifier.snowCap(16.dp, seed = 5)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = modifier.snowCap(16.dp)) {
         Column(Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
             Text("%,d of %,d found".format(done, total), style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
@@ -956,7 +955,7 @@ private fun ProgressCard(done: Int, total: Int, modifier: Modifier) {
 /** Zoom in above zoom out, in one pill, as in Location Ticker (heat-map). */
 @Composable
 private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = Modifier.snowCap(16.dp, seed = 6)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = dockColor(), shadowElevation = 3.dp, modifier = Modifier.snowCap(16.dp)) {
         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(onClick = tapped(onClick = onZoomIn), modifier = Modifier.size(56.dp)) { MaterialIcon(R.drawable.ic_add, "Zoom in") }
             HorizontalDivider(Modifier.width(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -967,3 +966,8 @@ private fun ZoomButtons(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
 
 /** A colour from a pack (ARGB int) for Compose. */
 fun packColor(argb: Int) = Color(argb)
+
+/** Whether the map is moving, for the winter theme's snow, which fades meanwhile so panning stays smooth. */
+object MapMotion {
+    var moving by mutableStateOf(false)
+}

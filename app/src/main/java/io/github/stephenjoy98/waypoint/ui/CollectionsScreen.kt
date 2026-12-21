@@ -110,7 +110,7 @@ private fun OverallCard(pack: MapPack, collected: Set<String>) {
     val complete = counted.count { c -> c.total > 0 && c.found(collected) == c.total }
     Surface(
         shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).snowCap(24.dp, seed = 9),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).snowCap(24.dp),
     ) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             val fraction = if (total == 0) 0f else done.toFloat() / total
@@ -147,7 +147,7 @@ private fun CollectionTile(col: Collection, done: Int, index: Int, count: Int, o
     Surface(
         shape = shape, color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp)
-            .let { if (index == 0) it.snowCap(if (io.github.stephenjoy98.common.theme.LocalExpressive.current) 24.dp else 16.dp, seed = col.id.hashCode()) else it }
+            .let { if (index == 0) it.snowCap(if (io.github.stephenjoy98.common.theme.LocalExpressive.current) 24.dp else 16.dp) else it }
             .clip(shape).clickable(onClick = tapped(onClick = onClick)),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -202,7 +202,7 @@ internal fun CountHeader(title: String, done: Int, total: Int, modifier: Modifie
 internal fun CollectionHeader(col: Collection, done: Int) {
     Surface(
         shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).snowCap(24.dp, seed = col.id.hashCode()),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).snowCap(24.dp),
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

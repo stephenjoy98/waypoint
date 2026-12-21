@@ -89,9 +89,13 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   effect. It logs "MapHop: spot at x,y dp, aimed at x,y" and the smoke test notes those lines.
 - **Winter theme (owner, 2026-12-20, from a video of another app; mockup `docs/design/winter-theme-mockup.png`,
   approved): 1.18.0.** app-common `winter/Snow.kt`: `Snow` (setting in its own prefs, null = season Dec–Feb),
-  `ProvideSnow`/`LocalSnow`, `winterTile()`, `Snowfall(falling)` (90 flakes placed by the clock alone, so every
-  canvas shows the same snow; still with animations off), `Modifier.snowCap(corner, seed)` (a drift drawn after the
-  content, so put it before the card's clip). SettingsGroup's first tile, TiledCard and AboutCard cap themselves.
+  `ProvideSnow`/`LocalSnow`, `winterTile()`, `Snowfall(falling)` (90 flakes placed by the clock alone; heavy ones
+  fall faster; still with animations off), `Modifier.snowCap(corner, seed, top)` (a drift drawn after the content, so
+  put it before the card's clip; random shape per card; `top` for chips drawn inside a 48 dp touch area).
+  SettingsGroup's first tile, TiledCard and AboutCard cap themselves. After testing (owner, 2026-12-21): snow in
+  front of the cards (one `Snowfall` over the app in MainActivity), a different drift per card, a smooth bumpy
+  underside (no round beads), smaller flakes with heavy ones faster, a snow button in the dock between the tabs and
+  search, and the drift sitting on the chip, not floating above it.
 - **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
 - **Collectibles data, no app update (owner, 2026-12-18, 1.16.0):** the `data` branch holds `packs/` (every
   pack.json and blip) and `packs/manifest.json` (`tools/data_manifest.py`: schema, version yyyymmddHHMM, sha256 and

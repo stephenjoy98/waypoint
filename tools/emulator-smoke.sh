@@ -435,6 +435,13 @@ shot 15d-map-no-snow 4
 tap desc "Settings"
 tap_scrolling text "Winter"
 shot 15e-winter-on 2
+# The dock's snow button does the same.
+tap desc "Map"
+tap desc "Snow off"
+shot 15f-dock-snow-off 3
+tap desc "Snow on"
+shot 15g-dock-snow-on 3
+tap desc "Settings"
 tap_scrolling text "Backup"
 shot 16-backup 3
 back

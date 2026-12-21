@@ -212,7 +212,7 @@ private fun KindTiles(col: Collection, kinds: List<ItemGroup>, collected: Set<St
                     val total = k.keys.size
                     Surface(
                         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.weight(1f).let { if (row == 0) it.snowCap(16.dp, seed = k.name.hashCode()) else it }
+                        modifier = Modifier.weight(1f).let { if (row == 0) it.snowCap(16.dp) else it }
                             .clip(RoundedCornerShape(16.dp)).clickable(onClick = tapped { onOpen(k) }),
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -8,9 +8,10 @@ Everything that changes in Waypoint, newest first. The format follows
 
 ### Added
 
-- A winter theme: snow falls slowly over the map and the pages, and a little settles on the top of every card,
-  chip and button. It's on by itself from December to February; Settings → Look → Winter turns it off or on. The
-  snow fades while the map moves, so panning stays smooth, and stays still when Android's animations are off.
+- A winter theme: snow falls slowly in front of the map and the pages, and settles in a drift of its own on top of
+  every card, chip and button. Big flakes fall faster, small ones drift slowly. It's on by itself from December to
+  February; the snow button in the dock, beside search, or Settings → Look → Winter turns it off or on. The snow
+  fades while the map moves, so panning stays smooth, and stays still when Android's animations are off.
 
 ## [1.17.2] - 2026-12-19
 

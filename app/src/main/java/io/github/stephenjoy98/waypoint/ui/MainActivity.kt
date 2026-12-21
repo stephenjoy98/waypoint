@@ -125,6 +125,8 @@ class MainActivity : ComponentActivity() {
             WaypointTheme {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     App(requested.value) { requested.value = null }
+                    // The winter theme's snow falls in front of everything, and fades while the map moves.
+                    io.github.stephenjoy98.common.winter.Snowfall(falling = !MapMotion.moving)
                     BackgroundHaptics()
                     CelebrationOverlay()
                 }
