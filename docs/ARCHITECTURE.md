@@ -98,7 +98,8 @@ gesture, or a tap on no pin) sets it small. The sheet follows the finger (`dragg
 down = small, small → down = closed, small → up = regular. Its `BackHandler` closes it (or runs `onBack`).
 
 The camera stays over the game's map (1.18.1): `MapPack.extent` is the box round its things plus 15%,
-`MapScreen.limitCamera()` keeps the camera's middle inside it (`setLatLngBoundsForCameraTarget`) and lets it zoom
+`MapScreen.limitCamera()` keeps the camera's middle inside it, less half the view at the current zoom so the map's edge stops at the
+screen's edge (`boundCamera`, `setLatLngBoundsForCameraTarget`, redone as the zoom changes), and lets it zoom
 out until all of it fits the view (`MapPack.minZoomFor`), but not past where the pack's tiles stop. It runs when a
 pack loads and when the view's size changes.
 

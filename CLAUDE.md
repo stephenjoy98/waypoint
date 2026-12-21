@@ -105,7 +105,8 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - **Map limits, 1.18.1 (owner, 2026-12-21: GTA V/IV wouldn't zoom out to the whole map; any map could be dragged
   into the dark for good):** `MapPack.extent` (items' world box + 15%) and `minZoomFor(w, h)` (fits the extent, never
   past layer minzoom − 0.5, since 256 px tiles at n cover map zoom n − 1); MapScreen's `limitCamera()` sets the min zoom
-  and `setLatLngBoundsForCameraTarget(extent)` on pack load and on view size changes.
+  and `boundCamera()` (camera target = extent less half the view at the current zoom, so the map's edge stops at the
+  screen's edge; redone on zoom in the move listener) on pack load and on view size changes.
 - **Map camera** is remembered per game (`Prefs.camera`, owner 2026-12-18): saved on camera idle and on dispose.
 - **Collectibles data, no app update (owner, 2026-12-18, 1.16.0):** the `data` branch holds `packs/` (every
   pack.json and blip) and `packs/manifest.json` (`tools/data_manifest.py`: schema, version yyyymmddHHMM, sha256 and

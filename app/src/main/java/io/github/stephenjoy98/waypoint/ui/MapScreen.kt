@@ -59,6 +59,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
@@ -163,11 +164,24 @@ private fun limitCamera(m: MapLibreMap, pack: MapPack, view: View): Double {
     val density = view.resources.displayMetrics.density
     val minZoom = pack.minZoomFor(view.width / density, view.height / density)
     m.setMinZoomPreference(minZoom)
-    val (l, t, r, b) = pack.extent.toList()
-    val (west, north) = Projection.worldToLngLat(l, t)
-    val (east, south) = Projection.worldToLngLat(r, b)
-    m.setLatLngBoundsForCameraTarget(LatLngBounds.from(north, east, south, west))
+    boundCamera(m, pack, view, m.cameraPosition.zoom.coerceAtLeast(minZoom))
     return minZoom
+}
+
+/**
+ * Where the camera's middle may go at [zoom]: inside [pack]'s extent, less half of what [view] shows each way, so the
+ * map's edge stops at the screen's edge instead of sliding off it; once the whole map fits, its middle.
+ */
+private fun boundCamera(m: MapLibreMap, pack: MapPack, view: View, zoom: Double) {
+    val density = view.resources.displayMetrics.density
+    val world = 512.0 * Math.pow(2.0, zoom)
+    val halfU = view.width / density / 2 / world; val halfV = view.height / density / 2 / world
+    val (l, t, r, b) = pack.extent.toList()
+    val (west, east) = if (r - l > 2 * halfU) (l + halfU) to (r - halfU) else ((l + r) / 2).let { it to it }
+    val (north, south) = if (b - t > 2 * halfV) (t + halfV) to (b - halfV) else ((t + b) / 2).let { it to it }
+    val (w, n) = Projection.worldToLngLat(west, north)
+    val (e, so) = Projection.worldToLngLat(east, south)
+    m.setLatLngBoundsForCameraTarget(LatLngBounds.from(n, e + 1e-9, so - 1e-9, w))
 }
 
 /** The drawable for an icon name in a pack (app-common's ic_* icons), with a plain pin when it's missing. */
@@ -394,6 +408,9 @@ fun MapScreen(
         { id: String -> Prefs.isVisible(hidden, pack.id, id, pack.collection(id)?.visibleByDefault ?: true) }
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    val packNow by rememberUpdatedState(pack)
+    // The zoom the camera's bounds were last worked out for.
+    var boundZoom by remember { mutableDoubleStateOf(-1.0) }
     var style by remember { mutableStateOf<Style?>(null) }
     // The game whose camera this map has been given (restored or its default view): only then is the camera saved.
     // A new map reports its blank starting view (0, 0) as come to rest before that, which mustn't be kept.
@@ -490,7 +507,10 @@ fun MapScreen(
         val m = map ?: return@LaunchedEffect
         style = null
         cameraFor.set(null)
-        val minZoom = limitCamera(m, pack, mapView)
+        m.setLatLngBoundsForCameraTarget(null) // the last game's bounds would hold this one's camera
+        val minZoom = pack.minZoomFor(mapView.width / mapView.resources.displayMetrics.density,
+            mapView.height / mapView.resources.displayMetrics.density)
+        m.setMinZoomPreference(minZoom)
         m.setMaxZoomPreference(pack.maxZoom)
         // A saved view is used only when it's over the game's map (where its things are, give or take).
         val last = Prefs.camera(pack.id)?.takeIf { (lat, lng, _) ->
@@ -505,6 +525,8 @@ fun MapScreen(
             val (lng, lat) = pack.projection.toLngLat(pack.centerX, pack.centerY)
             CameraPosition.Builder().target(LatLng(lat, lng)).zoom(pack.zoom).build()
         }
+        boundCamera(m, pack, mapView, m.cameraPosition.zoom)
+        boundZoom = m.cameraPosition.zoom
         cameraFor.set(pack.id)
         m.setStyle(Style.Builder().fromJson(styleJson(pack, layerId))) { s ->
             s.addImage("done", pinBitmap(context, R.drawable.ic_check, 0, true))
@@ -723,7 +745,12 @@ fun MapScreen(
                         m.uiSettings.isTiltGesturesEnabled = false
                         m.addOnMapClickListener { ll -> onTap(m, ll, long = false) }
                         m.addOnMapLongClickListener { ll -> onTap(m, ll, long = true) }
-                        m.addOnCameraMoveListener { cameraTick++ }
+                        m.addOnCameraMoveListener {
+                            cameraTick++
+                            // Zooming changes how much shows, so how far the middle may go (see boundCamera).
+                            val z = m.cameraPosition.zoom
+                            if (kotlin.math.abs(z - boundZoom) > 0.02) { boundZoom = z; boundCamera(m, packNow, mapView, z) }
+                        }
                         m.addOnCameraMoveStartedListener { reason ->
                             MapMotion.moving = true
                             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
