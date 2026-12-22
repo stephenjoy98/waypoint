@@ -4,6 +4,14 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.18.1] - 2026-12-21
+
+### Fixed
+
+- Every map zooms out far enough to see all of it at once (GTA V and IV stopped short before).
+- The map can't be dragged off into the empty dark any more: it stays over the game's map, so it can always be
+  found again.
+
 ## [1.18.0] - 2026-12-20
 
 ### Added
