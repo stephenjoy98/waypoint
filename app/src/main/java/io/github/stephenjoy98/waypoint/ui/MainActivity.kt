@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.dockInset
+import io.github.stephenjoy98.common.ui.LocalDockInset
 import io.github.stephenjoy98.common.ui.PredictiveBackPages
 
 import io.github.stephenjoy98.common.haptics.*

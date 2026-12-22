@@ -1,5 +1,12 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.AppDock
+import io.github.stephenjoy98.common.ui.DockButton
+import io.github.stephenjoy98.common.ui.DockTab
+import io.github.stephenjoy98.common.ui.LocalDockInset
+import io.github.stephenjoy98.common.ui.dockColor
+import io.github.stephenjoy98.common.ui.dockInset
+
 import io.github.stephenjoy98.common.haptics.*
 import io.github.stephenjoy98.common.winter.snowCap
 import androidx.activity.compose.BackHandler
@@ -91,17 +98,6 @@ class SearchScope(val name: String?, val items: List<Item>, val hint: String? = 
 /** The pages' search scopes, newest last; the search uses the last one (the page on top). */
 val LocalSearchScopes = compositionLocalOf<SnapshotStateList<SearchScope>?> { null }
 
-/** How much room the floating dock takes at the bottom: lists add it so their last rows scroll clear of it. */
-val LocalDockInset = compositionLocalOf { 0.dp }
-
-/** The dock's height and its gap to the bottom edge, without the navigation bar. */
-private val DOCK_HEIGHT = 64.dp
-private val DOCK_GAP = 12.dp
-
-/** The room to leave under a page for the dock: dock, gaps and the navigation bar. */
-@Composable
-fun dockInset(): Dp = DOCK_HEIGHT + DOCK_GAP * 2 + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
 /** Tells the search what this page holds while it's on screen. */
 @Composable
 fun SearchScopeEffect(name: String?, items: List<Item>, hint: String? = null) {
@@ -114,66 +110,19 @@ fun SearchScopeEffect(name: String?, items: List<Item>, hint: String? = null) {
 }
 
 /**
- * The dock's colour: a step lighter than the cards it floats over (they're surfaceContainer, as Settings' tiles), so
- * it stands out from them without the contrast of black; in a light theme a step darker than the page. Everything
- * floating on the map uses it too (cards, chips, buttons), with the dock's selected colour, secondaryContainer.
- */
-@Composable
-fun dockColor(): Color {
-    val c = MaterialTheme.colorScheme
-    return if (c.background.luminance() < 0.5f) c.surfaceContainerHigh else c.surfaceContainerHighest
-}
-
-/**
- * The floating dock: a pill with the three tabs, and a round search button beside it. It floats over the page, which
- * scrolls on behind it (pages leave [LocalDockInset] free at the bottom).
+ * The floating dock: app-common's [AppDock] (Map first, Settings last, as in every app) with Collections between and
+ * a round search button beside it. It floats over the page, which scrolls on behind it.
  */
 @Composable
 fun FloatingDock(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
-    val haptic = rememberHaptic()
-    val container = dockColor()
-    Row(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = DOCK_GAP),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(32.dp), color = container, shadowElevation = 8.dp,
-            modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).height(DOCK_HEIGHT).snowCap(32.dp),
-        ) {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (t in Tab.entries) {
-                    val selected = t == tab
-                    // The chosen tab's pill fades in and its icon pops (Material 3 expressive springs).
-                    val pill by animateColorAsState(
-                        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0f),
-                        effectsSpring(), label = "pill",
-                    )
-                    val pop by animateFloatAsState(if (selected) 1.1f else 1f, fastSpatialSpring(), label = "pop")
-                    Box(
-                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(24.dp))
-                            .background(pill)
-                            .clickable { haptic(if (selected) Haptic.TAP else Haptic.SELECT); onTab(t) }
-                            .semantics { contentDescription = t.label },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MaterialIcon(
-                            t.icon, null, Modifier.scale(pop),
-                            tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-        // The shadow is the Surface's own: clipping the Surface (as a clickable modifier would need) cuts it off.
-        Surface(
-            onClick = tapped(onClick = onSearch),
-            shape = CircleShape, color = container, shadowElevation = 8.dp,
-            modifier = Modifier.size(DOCK_HEIGHT).snowCap(DOCK_HEIGHT / 2).semantics { contentDescription = "Search" },
-        ) {
-            Box(contentAlignment = Alignment.Center) { MaterialIcon(R.drawable.ic_search, null) }
-        }
-    }
+    AppDock(
+        home = DockTab(Tab.MAP.label, Tab.MAP.icon),
+        middle = listOf(DockTab(Tab.COLLECTIONS.label, Tab.COLLECTIONS.icon)),
+        settings = DockTab(Tab.SETTINGS.label, Tab.SETTINGS.icon),
+        selected = tab.ordinal,
+        onSelect = { onTab(Tab.entries[it]) },
+        modifier = modifier,
+    ) { DockButton(R.drawable.ic_search, "Search", onSearch) }
 }
 
 /**

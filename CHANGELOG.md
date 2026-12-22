@@ -4,6 +4,13 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.19.1] - 2026-12-22
+
+### Changed
+
+- The dock now comes from app-common and is the same in all my apps: Map on the left, Settings on the right,
+  Collections between and search beside it. Its tabs are all the same width, so it's a little narrower.
+
 ## [1.19.0] - 2026-12-22
 
 ### Changed
