@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.LocalDockInset
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 
 import io.github.stephenjoy98.common.haptics.*

@@ -121,7 +121,7 @@ scrolling to it (`CollectionsScreen(jumpTo)`), a collection or type with `Page.C
 (`GroupedCollectionScreen` starts on that type and kind). `FilterSheet` (Sheets.kt) has its own search over
 collection, section and type names, section chips and a switch per section.
 
-`ui/FloatingSearch.kt`: `FloatingDock` (the tabs in a floating pill and a round search button, drawn by `App` over
+`ui/FloatingSearch.kt`: `FloatingDock` (app-common's `AppDock` since 1.19.1: the tabs in a floating pill and a round search button, drawn by `App` over
 the tabs and collection pages; pages leave `LocalDockInset` free at the bottom so their last rows scroll clear of
 it) and `SearchPanel` (search in a floating card at the top over the current screen, keyboard up, results under the
 field, the card only as tall as its results). Each page says what it holds with `SearchScopeEffect(name, items, hint)`

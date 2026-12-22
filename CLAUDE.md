@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.19.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.19.1**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -238,3 +238,6 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   restyled as an app card (collection badge, green tick) because the dark pill "does not match the style of the app";
   confetti in a sheet now shows at once (the popup pins itself to the window's top left); every button buzzes
   (`tapped { }` = `Haptic.TAP`; tabs and choices `SELECT`). App-common's own rows (the apps list) don't buzz yet.
+- **Dock in app-common, 1.19.1 (owner, 2026-12-22, mockup `docs/design/dock-everywhere-mockup.png`)**: FloatingDock
+  is now a thin wrapper over app-common's `AppDock` (home first, Settings last in every app) with a `DockButton` for
+  search; `LocalDockInset`, `dockInset()`, `dockColor()` come from `io.github.stephenjoy98.common.ui`.
