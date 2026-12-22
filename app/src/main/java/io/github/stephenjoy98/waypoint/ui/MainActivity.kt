@@ -57,9 +57,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stephenjoy98.waypoint.BuildConfig
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.cloud.SyncWorker
-import io.github.stephenjoy98.waypoint.data.Changelog
+import io.github.stephenjoy98.common.changelog.Changelog
 import io.github.stephenjoy98.waypoint.data.Prefs
-import io.github.stephenjoy98.waypoint.data.Release
+import io.github.stephenjoy98.common.changelog.Release
+import io.github.stephenjoy98.common.changelog.WhatsNewSheet
 import io.github.stephenjoy98.waypoint.pack.Item
 import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress

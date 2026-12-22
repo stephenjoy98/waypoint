@@ -450,12 +450,11 @@ shot 15d-map-no-snow 4
 tap desc "Settings"
 tap_scrolling text "Winter"
 shot 15e-winter-on 2
-# The dock's snow button does the same.
+# The dock's snow button is gone (1.19.0): Settings → Look → Winter is the switch.
 tap desc "Map"
-tap desc "Snow off"
-shot 15f-dock-snow-off 3
-tap desc "Snow on"
-shot 15g-dock-snow-on 3
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Snow o' && note "MISSING: the dock still has a snow button"
+shot 15f-dock-no-snow-button 2
 tap desc "Settings"
 tap_scrolling text "Backup"
 shot 16-backup 3
@@ -475,6 +474,16 @@ shot 21-changelog 3
 back
 for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
 shot 22-about-bottom 2
+# What's new after an update (1.19.0: short): pretend the last version seen was 1.17.2, then open the app again.
+adb shell am force-stop "$PKG"; sleep 1
+adb shell "run-as $PKG sed -i 's|name=\"last_seen_version\">[^<]*<|name=\"last_seen_version\">1.17.2<|' shared_prefs/waypoint.xml"
+adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
+shot 22b-whats-new-short 6
+tap text "All the notes"
+shot 22c-whats-new-all 3
+tap text "Just the gist"
+tap text "Got it"
+shot 22d-after-whats-new 2
 # Leaves the app on purpose (raw Back presses, not back(), which would bring it to the front again).
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
