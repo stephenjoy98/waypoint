@@ -4,6 +4,18 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.19.0] - 2026-12-22
+
+### Changed
+
+- Mark found and the buttons beside it each sit in the middle of their half of the sheet, without the odd gap
+  between them; the ‹ › arrows are a little wider.
+- What's new after an update is short: each change in a few words, newest first; All the notes shows them in full.
+
+### Removed
+
+- The snow button in the dock, now testing is done: Settings → Look → Winter turns the snow on or off.
+
 ## [1.18.1] - 2026-12-21
 
 ### Fixed

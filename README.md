@@ -56,7 +56,7 @@ are checked against the source sites every day; when they change, the app downlo
   so you can feel what happened; off in Settings, and it follows your phone's touch feedback setting.
 - Light and dark themes, colours from your wallpaper, Material expressive; updates itself from this repo's releases.
 - A winter theme, on by itself from December to February: snow falls over the map and the pages and settles on the
-  top of the cards, chips and buttons (the snow button in the dock, or Settings → Look → Winter).
+  top of the cards, chips and buttons (Settings → Look → Winter turns it off or on).
 
 ## Privacy
 

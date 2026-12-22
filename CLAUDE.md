@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.18.1**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.19.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -95,7 +95,12 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   SettingsGroup's first tile, TiledCard and AboutCard cap themselves. After testing (owner, 2026-12-21): snow in
   front of the cards (one `Snowfall` over the app in MainActivity), a different drift per card, a smooth bumpy
   underside (no round beads), smaller flakes with heavy ones faster, a snow button in the dock between the tabs and
-  search, and the drift sitting on the chip, not floating above it.
+  search (removed in 1.19.0 once testing was done, owner 2026-12-22), and the drift sitting on the chip.
+- **1.19.0 (owner, 2026-12-22, mockups in `docs/design/sheet-buttons-centred-mockup.png` and
+  `whats-new-short-mockup.png`):** the sheet's button row is two halves, each button centred in its half (Mark found
+  left; arrows 78 dp each, or Next nearby, right). What's new after an update is app-common's `changelog/`
+  (`Changelog`, `Release`, `SemVer`, `ReleaseNotes`, `WhatsNewSheet`: each change in a few words, 6 at most, "All the
+  notes" for the full list); Waypoint's own `data/Changelog.kt` is gone.
 - **Sheet and lists, 1.18.0 (owner, 2026-12-21, mockup `docs/design/sheet-buttons-list-mockup.png`, then "remove the
   next nearby button when there is a list and only keep the arrow buttons but wider"):** repeated things: Mark found
   left, 68 dp ‹ › right, no Next nearby; others: Mark found left, Next nearby right. Their sheet opens down to "At N

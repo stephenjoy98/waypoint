@@ -11,7 +11,7 @@ import androidx.core.app.NotificationCompat
 import io.github.stephenjoy98.waypoint.BuildConfig
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.data.Prefs
-import io.github.stephenjoy98.waypoint.data.SemVer
+import io.github.stephenjoy98.common.changelog.SemVer
 import io.github.stephenjoy98.waypoint.data.UpdateFrequency
 import io.github.stephenjoy98.waypoint.ui.MainActivity
 import kotlinx.coroutines.Dispatchers

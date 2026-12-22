@@ -42,6 +42,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -234,9 +235,11 @@ fun ItemSheet(
                 }
             }
             // Mark found on the left; on the right the arrows through a thing's spots, or Next nearby for anything else
-            // (owner, 2026-12-21: a thing with a list of spots steps through it, so it needs no Next nearby).
+            // (owner, 2026-12-21: a thing with a list of spots steps through it, so it needs no Next nearby). Each sits
+            // in the middle of its half of the row (owner, 2026-12-22: the gap between them looked odd).
             val tight = ButtonDefaults.ContentPadding
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+              Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (done) {
                     OutlinedButton(onClick = { mark(pack, item.keys, false, item.collectionId, haptic) }, contentPadding = tight) {
                         MaterialIcon(R.drawable.ic_check_circle, null, Modifier.size(18.dp))
@@ -248,7 +251,9 @@ fun ItemSheet(
                         Text(if (item.hasChecklist) "Tick all" else "Mark found", Modifier.padding(start = 8.dp))
                     }
                 }
-                Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
+              }
+              Spacer(Modifier.width(8.dp))
+              Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (repeated) {
                     SpotArrows(
                         onPrevious = { onSpot((spotIndex - 1 + spots.size) % spots.size) },
@@ -261,6 +266,7 @@ fun ItemSheet(
                         Text("Next nearby", Modifier.padding(start = 8.dp), maxLines = 1)
                     }
                 }
+              }
             }
             if (repeated) {
                 SpotsHeader(spots.size, onShowAll, grown = grown && !small) { if (small) onSmallChange(false); grown = !(grown && !small) }
@@ -311,12 +317,12 @@ private fun SpotArrows(onPrevious: () -> Unit, onNext: () -> Unit) {
         FilledTonalIconButton(
             onClick = tapped(Haptic.SELECT, onPrevious),
             shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-            modifier = Modifier.size(width = 68.dp, height = 40.dp),
+            modifier = Modifier.size(width = 78.dp, height = 40.dp),
         ) { MaterialIcon(R.drawable.ic_chevron_left, "Previous spot", Modifier.size(24.dp)) }
         FilledTonalIconButton(
             onClick = tapped(Haptic.SELECT, onNext),
             shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-            modifier = Modifier.size(width = 68.dp, height = 40.dp),
+            modifier = Modifier.size(width = 78.dp, height = 40.dp),
         ) { MaterialIcon(R.drawable.ic_chevron_right, "Next spot", Modifier.size(24.dp)) }
     }
 }

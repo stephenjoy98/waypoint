@@ -144,8 +144,8 @@ The winter theme is app-common's `winter` package: `WaypointTheme` wraps the app
 card's top edge, a new random shape for each card; app-common's settings tiles, tiled cards and About cards have it
 already, and the app adds it to the map's cards, chips (`top = 8.dp`: a chip is drawn in the middle of its 48 dp
 touch area) and buttons, the dock and its buttons, the first tile of each list and the Collections and Backup
-cards. Lists with a capped card at the top get 6 dp more room above it. The dock's snow button (`FloatingDock`)
-switches `Snow` like the Settings row.
+cards. Lists with a capped card at the top get 6 dp more room above it. The dock had a snow button for testing in 1.18;
+1.19.0 removed it, so the Settings row is the only switch.
 
 ## Shared code (app-common)
 

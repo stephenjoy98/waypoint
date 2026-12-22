@@ -59,8 +59,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.waypoint.BuildConfig
 import io.github.stephenjoy98.waypoint.R
-import io.github.stephenjoy98.waypoint.data.Changelog
-import io.github.stephenjoy98.waypoint.data.Release
+import io.github.stephenjoy98.common.changelog.Changelog
+import io.github.stephenjoy98.common.changelog.Release
+import io.github.stephenjoy98.common.changelog.ReleaseNotes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -93,13 +94,10 @@ private val FEATURES = listOf(
     R.drawable.ic_touch_app to "Confetti and a toast when you finish a collection, a type or a kind, and a different vibration for each kind of action",
     R.drawable.ic_touch_app to "Progress you can feel: downloads tick as they fill, spinners tick while they work, and a vibration of its own when an update or new collectibles are ready",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
-    R.drawable.ic_ac_unit to "A winter theme from December to February: snow falls over the map and the pages and settles on the cards; the snow button in the dock turns it off or on",
+    R.drawable.ic_ac_unit to "A winter theme from December to February: snow falls over the map and the pages and settles on the cards; Settings → Look → Winter turns it off or on",
     R.drawable.ic_open_in_new to "Lists my other apps: open the ones you have, read about and install the others",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",
 )
-
-private fun Release.dateLabel(): String? =
-    date?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrDefault(it) }
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, openPage: (Page) -> Unit) {
@@ -253,34 +251,3 @@ fun ChangelogScreen(onBack: () -> Unit) {
     }
 }
 
-@Composable
-private fun ReleaseNotes(release: Release) {
-    Text(
-        "Version ${release.version}" + (release.dateLabel()?.let { " · $it" } ?: ""),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
-    )
-    release.sections.forEach { section ->
-        Text(section.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
-        section.items.forEach { item ->
-            Row(Modifier.padding(vertical = 3.dp)) {
-                Text("•", modifier = Modifier.padding(end = 10.dp))
-                Text(item, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
-
-/** "What's new" after an update, as a sheet sliding up from the bottom. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 24.dp).verticalScroll(rememberScrollState())) {
-            Text("What's new", style = MaterialTheme.typography.headlineSmall)
-            releases.forEach { ReleaseNotes(it) }
-            Button(onClick = tapped(onClick = onDismiss), modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) { Text("Got it") }
-        }
-    }
-}
