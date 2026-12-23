@@ -132,11 +132,6 @@ fun BackupScreen(onBack: () -> Unit) {
                 }
             }
             StorageCard(signedIn = u != null)
-            if (u != null) {
-                TextButton(onClick = tapped { scope.launch { Account.signOut(context) } }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Sign out")
-                }
-            }
             Spacer(Modifier.height(16.dp))
         }
     }

@@ -78,6 +78,10 @@ sealed interface Page {
     /** A collection's page; opened on one of its types ([type], then [kind]) when the search asked for it. */
     data class Collection(val packId: String, val id: String, val type: String? = null, val kind: String? = null) : Page
     data object Backup : Page
+    data object Look : Page
+    data object Account : Page
+    data object MapSettings : Page
+    data object Progress : Page
     data object About : Page
     data object Changelog : Page
     data object Features : Page
@@ -86,6 +90,10 @@ sealed interface Page {
     fun key(): String = when (this) {
         is Collection -> "collection:$packId:$id" + if (type != null) "\n$type\n${kind.orEmpty()}" else ""
         Backup -> "backup"
+        Look -> "look"
+        Account -> "account"
+        MapSettings -> "settings/map"
+        Progress -> "settings/progress"
         About -> "about"
         Changelog -> "changelog"
         Features -> "features"
@@ -101,6 +109,10 @@ sealed interface Page {
                 }
             }
             key == "backup" -> Backup
+            key == "look" -> Look
+            key == "account" -> Account
+            key == "settings/map" -> MapSettings
+            key == "settings/progress" -> Progress
             key == "about" -> About
             key == "changelog" -> Changelog
             key == "features" -> Features
@@ -355,6 +367,10 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                             }
                         }
                         Page.Backup -> BackupScreen(::pop)
+                        Page.Look -> LookScreen(::pop)
+                        Page.Account -> AccountScreen(::pop, ::open)
+                        Page.MapSettings -> MapSettingsScreen(::pop)
+                        Page.Progress -> ProgressScreen(::pop)
                         Page.About -> AboutScreen(::pop, ::open)
                         Page.Changelog -> ChangelogScreen(::pop)
                         Page.Features -> FeaturesScreen(::pop)

@@ -138,7 +138,7 @@ and stack sheets wrap their content in `SheetCelebrations`, which shows it above
 app's own `CelebrationOverlay` (in `MainActivity`) shows it otherwise.
 
 The winter theme is app-common's `winter` package: `WaypointTheme` wraps the app in `ProvideSnow`, which provides
-`LocalSnow` from the Winter setting (`Snow`, on by itself December to February; `winterTile()` in Settings → Look).
+`LocalSnow` from the Winter setting (`Snow`, on by itself December to February; `winterTile()` in Settings → Look and feel).
 `MainActivity` draws `Snowfall()` once, over the whole app, so the snow falls in front of everything; it fades while
 `MapMotion.moving` (set by the map's camera listeners). `Modifier.snowCap(corner, top = …)` draws a drift on a
 card's top edge, a new random shape for each card; app-common's settings tiles, tiled cards and About cards have it
@@ -179,3 +179,10 @@ files whose checksum differs from both the APK's and the set in use, checks each
 renames `<version>.part` into place. `PackData.version` changes, and pages keyed on the pack reload it. Progress
 keys are stable across data versions, so ticks carry over. `ui/BackgroundHaptics` plays the download ticks and
 REFRESHED (and the update's READY) while the app is on screen.
+
+## Settings as a tree
+
+The first page is app-common's `SettingsTree`, which decides the order in every app. All of it is in `ui/SettingsScreen.kt`:
+`SettingsScreen`: the account (app-common's `SignInRow` or `SignedInRow`; `AccountScreen` has Backup and Sign out), Look and
+feel (`LookScreen`), Map (`MapSettingsScreen`), Your progress (`ProgressScreen`), Updates, About. A new setting goes on the
+page it belongs to, or a new `section(…)` with its own `Page` in `MainActivity`; never as a tile on the first page.

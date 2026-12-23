@@ -45,6 +45,8 @@ are checked against the source sites every day; when they change, the app downlo
   and the search button on the floating dock finds things on the page first, then in the whole game; a
   section, collection or kind in the results opens it.
   Items are listed alphabetically. An item opened from a list shows on the map, and Back returns to the list.
+- **Settings:** one short page of sections, each with a page of its own, in the same order in all my apps: your account
+  (backup, sign out), Look and feel, Map, Your progress, Updates, About.
 - **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
@@ -56,7 +58,7 @@ are checked against the source sites every day; when they change, the app downlo
   so you can feel what happened; off in Settings, and it follows your phone's touch feedback setting.
 - Light and dark themes, colours from your wallpaper, Material expressive; updates itself from this repo's releases.
 - A winter theme, on by itself from December to February: snow falls over the map and the pages and settles on the
-  top of the cards, chips and buttons (Settings → Look → Winter turns it off or on).
+  top of the cards, chips and buttons (Settings → Look and feel → Winter turns it off or on).
 
 ## Privacy
 

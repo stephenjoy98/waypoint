@@ -432,33 +432,46 @@ shot 10e-category-section 3
 
 tap desc "Settings"
 shot 13-settings 2
+tap text "Map"
+shot 13b-map-settings 2
+back
+tap text "Your progress"
+shot 13c-your-progress 2
+back
+tap text "Look and feel"
+shot 13d-look 2
 tap text "Light"
-shot 14-settings-light 2
+shot 14-look-light 2
+back
+shot 14b-settings-light 2
 # The map opens where it was left (1.15.0), not at the game's default view.
 tap desc "Map"
 shot 15-map-light 8
 tap desc "Settings"
+tap text "Look and feel"
 tap text "Dark"
+back
 tap desc "Map"
 shot 15b-map-dark 8
 # Winter theme (1.18.0): on by itself in December to February. Off, then the map without snow, then on again.
 tap desc "Settings"
+tap text "Look and feel"
 tap_scrolling text "Winter"
 shot 15c-winter-off 2
+back
 tap desc "Map"
 shot 15d-map-no-snow 4
 tap desc "Settings"
+tap text "Look and feel"
 tap_scrolling text "Winter"
 shot 15e-winter-on 2
-# The dock's snow button is gone (1.19.0): Settings → Look → Winter is the switch.
+back
+# The dock's snow button is gone (1.19.0): Settings → Look and feel → Winter is the switch.
 tap desc "Map"
 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
 adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Snow o' && note "MISSING: the dock still has a snow button"
 shot 15f-dock-no-snow-button 2
 tap desc "Settings"
-tap_scrolling text "Backup"
-shot 16-backup 3
-back
 tap_scrolling text "Updates"
 shot 17-updates 4
 back

@@ -12,7 +12,7 @@ import io.github.stephenjoy98.waypoint.data.ThemeMode
 // The theme itself (colours, type, shapes, motion) lives in app-common's AppTheme, shared by every app by
 // @stephenjoy98; this file only feeds it Waypoint's own settings.
 
-/** Whether Waypoint is dark right now: Settings › Appearance › Theme, with System following the phone. */
+/** Whether Waypoint is dark right now: Settings › Look and feel › Theme, with System following the phone. */
 @Composable
 fun isDarkTheme(): Boolean {
     val theme by Prefs.theme.collectAsStateWithLifecycle()
@@ -25,7 +25,7 @@ fun isDarkTheme(): Boolean {
 
 /**
  * Waypoint's theme: app-common's [AppTheme] with the "Colours from wallpaper" and "Material expressive" switches, and
- * app-common's winter snow when Settings → Look → Winter is on.
+ * app-common's winter snow when Settings → Look and feel → Winter is on.
  */
 @Composable
 fun WaypointTheme(dark: Boolean = isDarkTheme(), content: @Composable () -> Unit) {
