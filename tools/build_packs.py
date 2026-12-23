@@ -74,6 +74,7 @@ COLLECTION_ICONS = {
     "native_doubloons": ("paid", "#FFCA28"),
     "native_luxury_watches": ("watch", "#4DD0E1"),
     "native_scoop_containers": ("inventory_2", "#A1887F"),
+    "native_scoop_crates": ("inventory_2", "#BCAAA4"),
     "native_kenton_relics": ("diamond", "#BA68C8"),
     "native_book_swaps": ("menu_book", "#AED581"),
     "native_1010_murals": ("palette", "#FF8A65"),
@@ -237,6 +238,7 @@ DESCRIPTIONS = {
         "native_meteorites": "Meteorites scattered across Leonida. Pawn shops buy them.",
         "native_cocaine_flamingos": "Cocaine Flamingos hidden around Leonida.",
         "native_luxury_watches": "Luxury watches to find around Leonida.",
+        "native_scoop_crates": "Scoop crates around Leonida.",
         "native_kenton_relics": "Relics for Kenton's collection.",
         "native_world_basketball_hoops": "Basketball hoops around Leonida.",
         "native_world_pool_tables": "Pool tables around Leonida.",
@@ -428,6 +430,11 @@ class GtaBase:
         tile = re.search(r'<a class="gtab-tile" href="/gta-6/map/\?feature=' + re.escape(feature) + r'"(.*?)</a>',
                          self.page, re.S)
         if not tile:
+            # GTABase takes tiles off its page now and then (car meets, December 2026) while the pins stay on the map.
+            # That is no reason to stop every other update: the pin picture made before is still right.
+            if os.path.exists(out):
+                print(f"GTABase: no map tile for {feature}; keeping its pin picture")
+                return
             sys.exit(f"GTABase: no map tile for {feature}")
         body = tile.group(1)
         img = re.search(r'src="([^"]*game-icon-[^"?]+)', body)
@@ -606,7 +613,10 @@ def with_gtabase(sections):
     for sec in sections:
         specs = GTABASE_COLLECTIONS.get(sec["id"], [])
         ids = {spec[0] for spec in specs}
-        sec["collections"] = [c for c in sec["collections"] if c["id"] not in ids] + [gb.collection(spec, blips) for spec in specs]
+        sec["collections"] = [c for c in sec["collections"] if c["id"] not in ids]
+        # A category GTABase emptied (car meets became random events, December 2026) is left out, not shown with nothing
+        # in it. Whether so much may go at once is for tools/pack_changes.py to say.
+        sec["collections"] += [c for c in (gb.collection(spec, blips) for spec in specs) if c["items"]]
     return sections
 
 

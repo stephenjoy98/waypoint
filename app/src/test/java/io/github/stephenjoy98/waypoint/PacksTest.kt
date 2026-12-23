@@ -75,8 +75,11 @@ class PacksTest {
         val names = mapOf("gtabase_parking_garages" to "Parking garages", "gtabase_random_events" to "Random events",
             "gtabase_vice_city_portal" to "Vice City portal")
         for ((id, name) in names) assertEquals(name, six.collection(id)!!.name)
+        // Small categories GTABase has since emptied: in older packs only.
+        val mayBeGone = setOf("gtabase_car_meets", "gtabase_gang_compounds")
+        assertTrue(six.collections.none { it.items.isEmpty() })
         for ((section, ids) in added) for (id in ids) {
-            val c = six.collection(id)!!
+            val c = six.collection(id) ?: if (id in mayBeGone) continue else error("$id is missing")
             assertTrue(id, six.sections.first { it.id == section }.collections.any { it.id == id })
             assertTrue(id, c.items.isNotEmpty())
             assertTrue(id, c.blip != null && c.description!!.isNotBlank())

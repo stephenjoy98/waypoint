@@ -121,7 +121,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   ruleset covers only main) — no version bump, no app release. The app: `pack/PackData` (reads downloaded files
   first when newer than bundled and `SCHEMA` matches; `install` downloads only changed files, checks sha256, parses
   every pack, renames `.part` into place), `pack/DataWorker` (daily + on open after 12 h), `ui/BackgroundHaptics`.
-  Raise `SCHEMA` in both data_manifest.py and PackData when pack.json changes incompatibly. Fetches retry 5xx/429
+  It failed on every run
+  until 2026-12-23: GTAVIMap had split Scoop Containers (178 to Scoop Crates, same ids) and GTABase had emptied two categories
+  (car meets, gang compounds) and taken off their tiles. Now moved things don't count as lost, an emptied category is left
+  out, and a pin picture made before is kept. After a failure, run the two scripts here first: they say why. Raise `SCHEMA` in both data_manifest.py and PackData when pack.json changes incompatibly. Fetches retry 5xx/429
   (`open_url`). Keep to the source rules: never gtadb.org live, never GTABase tiles. Bundled assets are refreshed
   when a release is made by hand (run build_packs `--items`).
 - **Item sheet over a usable map (owner, 2026-12-18, 1.16.0):** "let it open in regular size; when clicking the map
