@@ -1,0 +1,870 @@
+{
+ "schema": 1,
+ "version": 202612231415,
+ "files": {
+  "packs/gta4-tbogt/blips/activity_air_hockey-purple.png": {
+   "sha256": "3bd2249b8048a3317f073ae6f006998716dab09a0508f60d83842fcff5033e73",
+   "size": 2734
+  },
+  "packs/gta4-tbogt/blips/activity_golf-purple.png": {
+   "sha256": "b7e55d948324f10ea01ad00d0023187c71212047f5e265d320c2cdb077f11215",
+   "size": 3266
+  },
+  "packs/gta4-tbogt/blips/activity_random_male-cyan.png": {
+   "sha256": "3ce8c3c84614e212719a47d783036e2bf2fe6b2728de3b93e7e6a39897a8fba4",
+   "size": 3455
+  },
+  "packs/gta4-tbogt/blips/activity_tbogt_base_jumps-cyan.png": {
+   "sha256": "ed685d4e73e3ce4c51a815cba0e5083cf4ff5d277c53d58286ff0ad37e818dd3",
+   "size": 4993
+  },
+  "packs/gta4-tbogt/blips/activity_tbogt_cage_fighting-cyan.png": {
+   "sha256": "32035f9161faa06a29d98d1a6094f8a7a40422a4034ce8b541c5ef2293914622",
+   "size": 3657
+  },
+  "packs/gta4-tbogt/blips/activity_tbogt_club_management-cyan.png": {
+   "sha256": "d412aeca088ff841cb0921a57e64f6f70e6d6a44ed8882c44130de85273763d5",
+   "size": 3498
+  },
+  "packs/gta4-tbogt/blips/activity_tbogt_drug_wars-cyan.png": {
+   "sha256": "9aeff04792ebf7503f7ef6648d2a8e0163a6bf9374742f67640f074e0ed94035",
+   "size": 3561
+  },
+  "packs/gta4-tbogt/blips/activity_tbogt_triathlons-cyan.png": {
+   "sha256": "f8eb39102e85dcf951d8b80200e6c71085248d82fc6ba1d36818e247ad977132",
+   "size": 2919
+  },
+  "packs/gta4-tbogt/blips/bar-purple.png": {
+   "sha256": "987a23dafb5d2f89ac3dd45f2aed94d69845442aca4fd2d6668ff73f3a91de41",
+   "size": 3347
+  },
+  "packs/gta4-tbogt/blips/bell-purple.png": {
+   "sha256": "99ca06cb98a7abb454638e14b9cc3504b79a1472eee37d3c3c3d02253c2a3148",
+   "size": 4626
+  },
+  "packs/gta4-tbogt/blips/bowling-purple.png": {
+   "sha256": "29b93d86d0a0bcebbe9189860e46e873f924e7c7b1e00e50b7891332c63f1aa1",
+   "size": 4038
+  },
+  "packs/gta4-tbogt/blips/burgershot-purple.png": {
+   "sha256": "c758b0b46d264c42c3e7c3b20b012689957f6615d29cf430f78175798b236ec8",
+   "size": 4171
+  },
+  "packs/gta4-tbogt/blips/cabaret-purple.png": {
+   "sha256": "84183bae690a8b6fe0077c4ea7a68fc163cbbf75b28bd923607cc2be8bd117ab",
+   "size": 3647
+  },
+  "packs/gta4-tbogt/blips/comedy-purple.png": {
+   "sha256": "ffcaf341f9c6c08c96b85cc7f8f2a2b12ccb9807fe6af53cc4dd62aeb676dbe5",
+   "size": 4291
+  },
+  "packs/gta4-tbogt/blips/darts-purple.png": {
+   "sha256": "a450c7fdb8aa72851424974ad213dd41ff90584dc778e90c5efb7f9bd16a1e14",
+   "size": 5109
+  },
+  "packs/gta4-tbogt/blips/diner-purple.png": {
+   "sha256": "f1a9175bc5736c011a980e707b42074382674b7a764b669058a02c754c7c068c",
+   "size": 3865
+  },
+  "packs/gta4-tbogt/blips/mission_tbogt_adriana-steel_blue.png": {
+   "sha256": "bf9c886861b5f3a545e6042913fe930ea27878eedfb5095c8459948ea3c25f5a",
+   "size": 3701
+  },
+  "packs/gta4-tbogt/blips/mission_tbogt_armando_henrique-steel_blue.png": {
+   "sha256": "d401c2de2c7a13863ae37a08386681b8f665e112c7f01c18c8966bf20cff7bd4",
+   "size": 3665
+  },
+  "packs/gta4-tbogt/blips/mission_tbogt_bulgarin-steel_blue.png": {
+   "sha256": "83ad7a00f6afa71d461029c090ea55843c4fb7e2be4f1407a4e40c32629ffaef",
+   "size": 3463
+  },
+  "packs/gta4-tbogt/blips/mission_tbogt_mori-steel_blue.png": {
+   "sha256": "8a5f89305660f426082dfbb9dfe08c2336cff6572628d45aa765bd6e8304cced",
+   "size": 3456
+  },
+  "packs/gta4-tbogt/blips/mission_tbogt_rocco-steel_blue.png": {
+   "sha256": "cc955039d9bacee61d4b71d674ea09074d5957e6f7578f3d9d56536e94514d08",
+   "size": 3520
+  },
+  "packs/gta4-tbogt/blips/mission_tbogt_tony-steel_blue.png": {
+   "sha256": "f200112672bd5809fd5be5064a615b44236bf4f814e08b34c51279609e241fab",
+   "size": 2607
+  },
+  "packs/gta4-tbogt/blips/mission_tbogt_yusuf-steel_blue.png": {
+   "sha256": "944a7f0886bf7cb984ce02cf32bc7ea4e99e81a910d0a91e28fe4d00afd7bc09",
+   "size": 3367
+  },
+  "packs/gta4-tbogt/blips/nightclubs-purple.png": {
+   "sha256": "c47ea2cf457a83cd7ae6510bb7cda4b16e02033c18997ff846972dfb29ed11c7",
+   "size": 4726
+  },
+  "packs/gta4-tbogt/blips/pools-purple.png": {
+   "sha256": "8f751662243eea9900ffe239809d0f905f46d2716f05a7b89c3faed6cc8fcf59",
+   "size": 4236
+  },
+  "packs/gta4-tbogt/blips/restaurant-purple.png": {
+   "sha256": "cd1554782a21108242eec4a490def590b5db4d829717994bf70045b1bfb62a4b",
+   "size": 4586
+  },
+  "packs/gta4-tbogt/blips/seagulls-dark_red.png": {
+   "sha256": "b3548a3c604aa036c186c50a26111f2eda107ccc2cffb072f86ae101b237b089",
+   "size": 3409
+  },
+  "packs/gta4-tbogt/blips/stripclub-purple.png": {
+   "sha256": "df4c4787dbb0a88b747b1c6795bb38476c66885e3b5640da5c5fe0f93dd23e56",
+   "size": 3917
+  },
+  "packs/gta4-tbogt/blips/stunts-dark_red.png": {
+   "sha256": "6bfaf0dd0d6a7464b8c50c7accb5036239748d4e446feef43aa3110e88830b9c",
+   "size": 5027
+  },
+  "packs/gta4-tbogt/logo.png": {
+   "sha256": "de4046b8376b65d5644dd81fa88846bdb3a24af932b3cf9bbf764566dcc276c0",
+   "size": 24053
+  },
+  "packs/gta4-tbogt/pack.json": {
+   "sha256": "ed0f2d9d1d4a34ca6029412dff67f15609162b9649c9a41309e0043b6946a2a2",
+   "size": 43719
+  },
+  "packs/gta4-tlad/blips/activity_air_hockey-purple.png": {
+   "sha256": "3bd2249b8048a3317f073ae6f006998716dab09a0508f60d83842fcff5033e73",
+   "size": 2734
+  },
+  "packs/gta4-tlad/blips/activity_random_male-cyan.png": {
+   "sha256": "3ce8c3c84614e212719a47d783036e2bf2fe6b2728de3b93e7e6a39897a8fba4",
+   "size": 3455
+  },
+  "packs/gta4-tlad/blips/activity_tlad_bike_races-cyan.png": {
+   "sha256": "9e9bc74c8d87b89943e545c03448a645962c97f6b725f7dc0adc173f0a1ce97f",
+   "size": 3602
+  },
+  "packs/gta4-tlad/blips/activity_tlad_bike_thefts-cyan.png": {
+   "sha256": "f7f2bd746a174b5e97be3d67906ea4d965e9017a9fc79d1a2a7fca0d7b9140c4",
+   "size": 4179
+  },
+  "packs/gta4-tlad/blips/activity_tlad_dirty_laundry-cyan.png": {
+   "sha256": "7dcb29f4b49b57e4fc463c23103aaffc67f27b891d2af141659791bb31e49c76",
+   "size": 4220
+  },
+  "packs/gta4-tlad/blips/activity_tlad_gang_wars-cyan.png": {
+   "sha256": "93c5d8952de537593fd9aef13a2b99bf986ff2031a708df297b6258f20b07bca",
+   "size": 4203
+  },
+  "packs/gta4-tlad/blips/armwrestling-purple.png": {
+   "sha256": "179bad1881ebf64c2b9fc91d4782048b24de84b5773c89e6a2afeebb5b917ddd",
+   "size": 4069
+  },
+  "packs/gta4-tlad/blips/bar-purple.png": {
+   "sha256": "987a23dafb5d2f89ac3dd45f2aed94d69845442aca4fd2d6668ff73f3a91de41",
+   "size": 3347
+  },
+  "packs/gta4-tlad/blips/bell-purple.png": {
+   "sha256": "99ca06cb98a7abb454638e14b9cc3504b79a1472eee37d3c3c3d02253c2a3148",
+   "size": 4626
+  },
+  "packs/gta4-tlad/blips/bowling-purple.png": {
+   "sha256": "29b93d86d0a0bcebbe9189860e46e873f924e7c7b1e00e50b7891332c63f1aa1",
+   "size": 4038
+  },
+  "packs/gta4-tlad/blips/burgershot-purple.png": {
+   "sha256": "c758b0b46d264c42c3e7c3b20b012689957f6615d29cf430f78175798b236ec8",
+   "size": 4171
+  },
+  "packs/gta4-tlad/blips/cabaret-purple.png": {
+   "sha256": "84183bae690a8b6fe0077c4ea7a68fc163cbbf75b28bd923607cc2be8bd117ab",
+   "size": 3647
+  },
+  "packs/gta4-tlad/blips/cardgame-purple.png": {
+   "sha256": "a5e4ca9d468c62cf050f623b8ba8f64cd23aab6670b78dae082cc5611d3bba26",
+   "size": 3444
+  },
+  "packs/gta4-tlad/blips/comedy-purple.png": {
+   "sha256": "ffcaf341f9c6c08c96b85cc7f8f2a2b12ccb9807fe6af53cc4dd62aeb676dbe5",
+   "size": 4291
+  },
+  "packs/gta4-tlad/blips/darts-purple.png": {
+   "sha256": "a450c7fdb8aa72851424974ad213dd41ff90584dc778e90c5efb7f9bd16a1e14",
+   "size": 5109
+  },
+  "packs/gta4-tlad/blips/diner-purple.png": {
+   "sha256": "f1a9175bc5736c011a980e707b42074382674b7a764b669058a02c754c7c068c",
+   "size": 3865
+  },
+  "packs/gta4-tlad/blips/mission_tlad_ashley-steel_blue.png": {
+   "sha256": "38dfd4c33b40069f9693c627c446405a9ffe3c42734017f09540ca3206cbd2e9",
+   "size": 3720
+  },
+  "packs/gta4-tlad/blips/mission_tlad_billy-steel_blue.png": {
+   "sha256": "27cc21974035555b9f2b658b2a99a9c0e8394fdcab70c7d3d321cd5bfae3d97b",
+   "size": 3470
+  },
+  "packs/gta4-tlad/blips/mission_tlad_elizabeta-steel_blue.png": {
+   "sha256": "d56b5e71faca78fec5fb8f7f9f5c3f29a9be733a11d160b28c16110e8571cc29",
+   "size": 3516
+  },
+  "packs/gta4-tlad/blips/mission_tlad_jim-steel_blue.png": {
+   "sha256": "7e3c50c6d029d124be3fd6d1a096ae4d2290fe95a574031cdebeb4fb7084e6c5",
+   "size": 3330
+  },
+  "packs/gta4-tlad/blips/mission_tlad_ray-steel_blue.png": {
+   "sha256": "bd2add6920c2e42cad49962fea939c5960e23af2525012408d80d0dea0d300e8",
+   "size": 4234
+  },
+  "packs/gta4-tlad/blips/mission_tlad_stubbs-steel_blue.png": {
+   "sha256": "ef06a4ff53331c57e64fa9a44e4dabb67d0e3c6100152781fb78532053a584ce",
+   "size": 3928
+  },
+  "packs/gta4-tlad/blips/pools-purple.png": {
+   "sha256": "8f751662243eea9900ffe239809d0f905f46d2716f05a7b89c3faed6cc8fcf59",
+   "size": 4236
+  },
+  "packs/gta4-tlad/blips/restaurant-purple.png": {
+   "sha256": "cd1554782a21108242eec4a490def590b5db4d829717994bf70045b1bfb62a4b",
+   "size": 4586
+  },
+  "packs/gta4-tlad/blips/seagulls-dark_red.png": {
+   "sha256": "b3548a3c604aa036c186c50a26111f2eda107ccc2cffb072f86ae101b237b089",
+   "size": 3409
+  },
+  "packs/gta4-tlad/blips/stripclub-purple.png": {
+   "sha256": "df4c4787dbb0a88b747b1c6795bb38476c66885e3b5640da5c5fe0f93dd23e56",
+   "size": 3917
+  },
+  "packs/gta4-tlad/blips/stunts-dark_red.png": {
+   "sha256": "6bfaf0dd0d6a7464b8c50c7accb5036239748d4e446feef43aa3110e88830b9c",
+   "size": 5027
+  },
+  "packs/gta4-tlad/logo.png": {
+   "sha256": "de4046b8376b65d5644dd81fa88846bdb3a24af932b3cf9bbf764566dcc276c0",
+   "size": 24053
+  },
+  "packs/gta4-tlad/pack.json": {
+   "sha256": "cb0f02ecf416cd314bf322d23f02d91521cfdd76e3a45546db0310c82a295f19",
+   "size": 38280
+  },
+  "packs/gta4/blips/activity_assassinations-cyan.png": {
+   "sha256": "7b3608da9d3c76f1f202c60b3c9a8f732c6072d56dd7f69a14cd9d93325ec31b",
+   "size": 5003
+  },
+  "packs/gta4/blips/activity_drug_deliveries-cyan.png": {
+   "sha256": "1f50b7297875f0513e2301120347be266f70a260f8571379358a1bec239c9f8b",
+   "size": 3966
+  },
+  "packs/gta4/blips/activity_exotic_exports-cyan.png": {
+   "sha256": "d1ce5f68e7f5f88c1970bba0ff20ab04775c23c8c2403ed5afe51ba86cec8e84",
+   "size": 3902
+  },
+  "packs/gta4/blips/activity_helitours-cyan.png": {
+   "sha256": "21b46e9193538a8acf002b903fa54283fbbff6ce2071dbb023c81741ccf1f114",
+   "size": 3745
+  },
+  "packs/gta4/blips/activity_most_wanted-cyan.png": {
+   "sha256": "5c9602f4264daeb29bde57c2961da097c9b8c563c16992a375c38b55950d3b97",
+   "size": 3848
+  },
+  "packs/gta4/blips/activity_random_male-cyan.png": {
+   "sha256": "3ce8c3c84614e212719a47d783036e2bf2fe6b2728de3b93e7e6a39897a8fba4",
+   "size": 3455
+  },
+  "packs/gta4/blips/activity_stevie_thefts-cyan.png": {
+   "sha256": "d1ce5f68e7f5f88c1970bba0ff20ab04775c23c8c2403ed5afe51ba86cec8e84",
+   "size": 3902
+  },
+  "packs/gta4/blips/activity_street_races-cyan.png": {
+   "sha256": "7666add8e0695598f73ece2bc424bf7d4b15ed982e1e40d246a3150d0f58bde5",
+   "size": 3223
+  },
+  "packs/gta4/blips/activity_under_radar-dark_red.png": {
+   "sha256": "2f91173d5f73b9b13e215bb0180d88b96190c7cc1367fc0e98698c838e9455d2",
+   "size": 3780
+  },
+  "packs/gta4/blips/bar-purple.png": {
+   "sha256": "987a23dafb5d2f89ac3dd45f2aed94d69845442aca4fd2d6668ff73f3a91de41",
+   "size": 3347
+  },
+  "packs/gta4/blips/bell-purple.png": {
+   "sha256": "99ca06cb98a7abb454638e14b9cc3504b79a1472eee37d3c3c3d02253c2a3148",
+   "size": 4626
+  },
+  "packs/gta4/blips/bowling-purple.png": {
+   "sha256": "29b93d86d0a0bcebbe9189860e46e873f924e7c7b1e00e50b7891332c63f1aa1",
+   "size": 4038
+  },
+  "packs/gta4/blips/burgershot-purple.png": {
+   "sha256": "c758b0b46d264c42c3e7c3b20b012689957f6615d29cf430f78175798b236ec8",
+   "size": 4171
+  },
+  "packs/gta4/blips/cabaret-purple.png": {
+   "sha256": "84183bae690a8b6fe0077c4ea7a68fc163cbbf75b28bd923607cc2be8bd117ab",
+   "size": 3647
+  },
+  "packs/gta4/blips/comedy-purple.png": {
+   "sha256": "ffcaf341f9c6c08c96b85cc7f8f2a2b12ccb9807fe6af53cc4dd62aeb676dbe5",
+   "size": 4291
+  },
+  "packs/gta4/blips/darts-purple.png": {
+   "sha256": "a450c7fdb8aa72851424974ad213dd41ff90584dc778e90c5efb7f9bd16a1e14",
+   "size": 5109
+  },
+  "packs/gta4/blips/diner-purple.png": {
+   "sha256": "f1a9175bc5736c011a980e707b42074382674b7a764b669058a02c754c7c068c",
+   "size": 3865
+  },
+  "packs/gta4/blips/mission_bernie-steel_blue.png": {
+   "sha256": "ae5ef6c0afca45574fca7978e3ae5535f2c7facc04c2ec3e17214f5d1a7ed827",
+   "size": 3768
+  },
+  "packs/gta4/blips/mission_brucie-steel_blue.png": {
+   "sha256": "e2c4d6db4797a105c0af6db1a06d549f86a861e6fe33a22cc0784da66fdc1d36",
+   "size": 3396
+  },
+  "packs/gta4/blips/mission_derrick-steel_blue.png": {
+   "sha256": "213b2e64f4b359e3715faa8a03147cb948f890e3b2e395bd4a06be86a40de139",
+   "size": 3605
+  },
+  "packs/gta4/blips/mission_dwayne-steel_blue.png": {
+   "sha256": "a0d8dd0b9e4fd297e07d313e59ec723779905798dc9cfa15baaed1d6b4a8642e",
+   "size": 3264
+  },
+  "packs/gta4/blips/mission_elizabeta-steel_blue.png": {
+   "sha256": "0d681421a6fd0ce186c19b1e64d2ecbd8e727b0ab92d4972af474f2f329c5ba3",
+   "size": 2829
+  },
+  "packs/gta4/blips/mission_faustin-steel_blue.png": {
+   "sha256": "37fd250e3078e67dcf6ac190afe87ffa378879a58bc276e58a64f4b024cf4507",
+   "size": 2797
+  },
+  "packs/gta4/blips/mission_francis-steel_blue.png": {
+   "sha256": "a9d884bbe8f20002eb3533964025975af58d560fb79eccbe5a4a096418f56ef6",
+   "size": 3227
+  },
+  "packs/gta4/blips/mission_gerry-steel_blue.png": {
+   "sha256": "5e597bd3a62c87a546d034424a821ae452c0d0de99c62d89cdf7a71747a35c61",
+   "size": 3983
+  },
+  "packs/gta4/blips/mission_gravelli-steel_blue.png": {
+   "sha256": "a3a59c5e0086c94e8a2db4edac27b2b30d9d50db2662c7197171ab24d07bd6d3",
+   "size": 3768
+  },
+  "packs/gta4/blips/mission_jimmy-steel_blue.png": {
+   "sha256": "7cae58c7c6ed4be7aadc992a9a3415f54f0441c1e50a1bc0f56b71e812c9e68a",
+   "size": 2994
+  },
+  "packs/gta4/blips/mission_little_jacob-steel_blue.png": {
+   "sha256": "0cc2f838c216cda3f59bf3a362ed5c086016f621be81ce5b6df5f0f76a6989de",
+   "size": 2979
+  },
+  "packs/gta4/blips/mission_manny-steel_blue.png": {
+   "sha256": "954463223208adcdee2fae3e038a0b3632ee1861b01c0e18b02a7e31df20664a",
+   "size": 3334
+  },
+  "packs/gta4/blips/mission_michelle-steel_blue.png": {
+   "sha256": "d9f83463907af363cd9071dd42b5e939dee2f602c6e48b901319f47cec1f67fc",
+   "size": 3883
+  },
+  "packs/gta4/blips/mission_packie-steel_blue.png": {
+   "sha256": "e4385aefa5e038c350966839f710e2ebcf4e56207322e39194d997014facf1c8",
+   "size": 3580
+  },
+  "packs/gta4/blips/mission_phil-steel_blue.png": {
+   "sha256": "afb6dbcb32b7adb0cf6cdf2b6c22015ddfa3ef9cae7da5cc120762f16915f169",
+   "size": 3481
+  },
+  "packs/gta4/blips/mission_playboy_x-steel_blue.png": {
+   "sha256": "59557d0afdff4c935b11a1708d4119ac2f13cd343f9aed8dab3061be869e417d",
+   "size": 3747
+  },
+  "packs/gta4/blips/mission_ray-steel_blue.png": {
+   "sha256": "a6b52b9329fd6e76835119d4af45fa7dbef86773cf1e325e9f382457acc9e1c9",
+   "size": 3853
+  },
+  "packs/gta4/blips/mission_roman-steel_blue.png": {
+   "sha256": "1232e99836a1dfe0912f17e9eb0a85117eee5050bed3a43153f825b0e91ec452",
+   "size": 3331
+  },
+  "packs/gta4/blips/mission_united_liberty_paper-steel_blue.png": {
+   "sha256": "eb5e7b8046d7f6a8c969d0b68cacac4634f32d5136824fa1eb4f0349534e76e5",
+   "size": 3099
+  },
+  "packs/gta4/blips/mission_vlad-steel_blue.png": {
+   "sha256": "f80b68f8fd29594f9a66308002339904edb40100f84479769a3755a7596fb6eb",
+   "size": 3584
+  },
+  "packs/gta4/blips/pigeons-dark_red.png": {
+   "sha256": "999baf58a1c6183e8ba4559483e13c4d6380d6737d453030d8ca95c91a4b1ddf",
+   "size": 3507
+  },
+  "packs/gta4/blips/pools-purple.png": {
+   "sha256": "8f751662243eea9900ffe239809d0f905f46d2716f05a7b89c3faed6cc8fcf59",
+   "size": 4236
+  },
+  "packs/gta4/blips/restaurant-purple.png": {
+   "sha256": "cd1554782a21108242eec4a490def590b5db4d829717994bf70045b1bfb62a4b",
+   "size": 4586
+  },
+  "packs/gta4/blips/stripclub-purple.png": {
+   "sha256": "df4c4787dbb0a88b747b1c6795bb38476c66885e3b5640da5c5fe0f93dd23e56",
+   "size": 3917
+  },
+  "packs/gta4/blips/stunts-dark_red.png": {
+   "sha256": "6bfaf0dd0d6a7464b8c50c7accb5036239748d4e446feef43aa3110e88830b9c",
+   "size": 5027
+  },
+  "packs/gta4/logo.png": {
+   "sha256": "de4046b8376b65d5644dd81fa88846bdb3a24af932b3cf9bbf764566dcc276c0",
+   "size": 24053
+  },
+  "packs/gta4/pack.json": {
+   "sha256": "ff67891985350bdf9881f249c8b67f4c6e7b5e152557f50c9751c5dba2fb401e",
+   "size": 108678
+  },
+  "packs/gta5/blips/epsilon_tracts.png": {
+   "sha256": "4269ce71bc5692a7398df2ee9b3b81d00d704b219c3cf0f44a52b806b0bda9c4",
+   "size": 3914
+  },
+  "packs/gta5/blips/knife_flights.png": {
+   "sha256": "e03f78b78e57211d17fa55edfeace31d6854f976446356f40fbbb9fd2cb89ba4",
+   "size": 2711
+  },
+  "packs/gta5/blips/lenny_avery.png": {
+   "sha256": "37a8af1970fcd8b17bcb89ecc4f7154c6a6f4542e31fe0ea44954fa9a7f9614f",
+   "size": 3009
+  },
+  "packs/gta5/blips/mosaic_monkey.png": {
+   "sha256": "d567b004fda03b85a625139c035dfb807de7eda4bc307deb44eff5b40ba87300",
+   "size": 5594
+  },
+  "packs/gta5/blips/peyote_plants.png": {
+   "sha256": "a669ca13874d699578e078f6dded93bd74489b62483468b30ae99933ea711499",
+   "size": 4424
+  },
+  "packs/gta5/blips/radar_base_jump.png": {
+   "sha256": "265595d42338092e615bf59578a21aaf4c91a3ca33c4e47d4b389941fc9a33bc",
+   "size": 3564
+  },
+  "packs/gta5/blips/radar_cable_car.png": {
+   "sha256": "3acaa27fb2070171194f989bbb002b48e8c889c0913b0ac94a53e6821916b2bf",
+   "size": 3089
+  },
+  "packs/gta5/blips/radar_camera.png": {
+   "sha256": "79b73d5f4e0d8c47d7e212a6677d94d09455fd7823f5b21e06b16d7695f261fb",
+   "size": 2281
+  },
+  "packs/gta5/blips/radar_car_wash.png": {
+   "sha256": "ad349675fc0378d0f14a262987dcd9df62d5e6cc51c354690db03be1b4346fce",
+   "size": 3368
+  },
+  "packs/gta5/blips/radar_cash_pickup.png": {
+   "sha256": "5b539808a129ffb21b9e6a13823672d284c998b154d306c03f2074598f0fc50c",
+   "size": 2765
+  },
+  "packs/gta5/blips/radar_cinema.png": {
+   "sha256": "2c7e1e9499237d729600f62e4dcd84e292380ef9f628f1960d20a97d2cee9899",
+   "size": 3140
+  },
+  "packs/gta5/blips/radar_darts.png": {
+   "sha256": "2d04c05a0ac755bd2eb55f1bddc74e0c1fe84d6fc028e48672d449a320bd5cbc",
+   "size": 4449
+  },
+  "packs/gta5/blips/radar_fairground.png": {
+   "sha256": "59d74573cb3dbfe6d225b689fd059502db487f4d1bfd686dfb3575295d720d9d",
+   "size": 5270
+  },
+  "packs/gta5/blips/radar_flight_school.png": {
+   "sha256": "df9bf48d2a13e5121d62749e8bead33c56ed66e36ac17d74f349a765883ffaeb",
+   "size": 3585
+  },
+  "packs/gta5/blips/radar_franklin_family-afedae.png": {
+   "sha256": "b73662f7c99a3a24788a38592158e48454a3e6e3d939c67252c5fb0c48c21327",
+   "size": 1147
+  },
+  "packs/gta5/blips/radar_golf.png": {
+   "sha256": "07c370034e66ff7b0d88a746b3bff7ebaa4b666973c524513d058847cad22fd7",
+   "size": 2937
+  },
+  "packs/gta5/blips/radar_hunting.png": {
+   "sha256": "7ea4ed3679764f8bafb64eb8e1071e7ceeec2d0dd1637cb1d84aa1dd37f98401",
+   "size": 3827
+  },
+  "packs/gta5/blips/radar_letter_scraps.png": {
+   "sha256": "5d65a0c4c2313cc832d7a9d00accce1d9d795dbb4f0589253959f9c912f82a1c",
+   "size": 1420
+  },
+  "packs/gta5/blips/radar_level.png": {
+   "sha256": "835d95de0ad4b1fa22e09c5eb69f6db4fe97044ee0af6e41148083fb24cacfdd",
+   "size": 2371
+  },
+  "packs/gta5/blips/radar_michael_family-6cb7d6.png": {
+   "sha256": "3ba4d623f6b12b1c0c4e17c03cd43d3f713dca28290e415c83fa2453b716c1b9",
+   "size": 2602
+  },
+  "packs/gta5/blips/radar_nuclear_waste.png": {
+   "sha256": "90e9ec1b39773271a4ec370e649d5ba9c1ecf94286b1fc51f8c235fb8755aa4b",
+   "size": 3972
+  },
+  "packs/gta5/blips/radar_off_road_racing.png": {
+   "sha256": "ddd7450d178da97ec067774186e5d54a65f59c67cbb5b0d278a69c1b7cb5ad82",
+   "size": 2471
+  },
+  "packs/gta5/blips/radar_property_for_sale.png": {
+   "sha256": "58077fb0f579dbe9919b3d377f17f029e503a3168e8e6a5ce04b77d75dd009d0",
+   "size": 3464
+  },
+  "packs/gta5/blips/radar_race_land.png": {
+   "sha256": "adc97a34c3a1712ccdd042bd5020f800fc1c4b12b3cb097fb5abe23d8b32af79",
+   "size": 2307
+  },
+  "packs/gta5/blips/radar_race_sea.png": {
+   "sha256": "cc3291300bda5c65f2ce536528f7f0d0415a3149766acd87ad202f8afcf9773b",
+   "size": 2635
+  },
+  "packs/gta5/blips/radar_rampage-ffa75f.png": {
+   "sha256": "bd89825f031e3b80a0e86bec8113d65b57e8b35670b5039418cf53aba024cc19",
+   "size": 3306
+  },
+  "packs/gta5/blips/radar_random_character-6cb7d6.png": {
+   "sha256": "7f9151eaa2fd9e524510ee338549437580b0fc38638bfb784b6eb6dfa95de13c",
+   "size": 2749
+  },
+  "packs/gta5/blips/radar_random_character-afedae.png": {
+   "sha256": "9d673b6dac23825647c1b870eab81b1d24fa1510f5644afd10fc3e5aa82a102a",
+   "size": 2767
+  },
+  "packs/gta5/blips/radar_random_character-fefefe.png": {
+   "sha256": "cf9d6ee4efdb3f01a92990b8916f95fdbbfe20b67c2dbdedbdd210abb961e2ff",
+   "size": 2724
+  },
+  "packs/gta5/blips/radar_random_character-ffa75f.png": {
+   "sha256": "517ee0ada2814b01952eeecf7c0b9731187ce5573f9d5472e961f823934ebd01",
+   "size": 2764
+  },
+  "packs/gta5/blips/radar_random_character.png": {
+   "sha256": "e2b6ccae3dc359c3918fea713c93f0e367c02d63a067192e4076e7e1542c5933",
+   "size": 2758
+  },
+  "packs/gta5/blips/radar_shooting_range.png": {
+   "sha256": "3bce4cd2339f96162af4be2a5e41b02c542cfdf7a3282371b1b2070797d64663",
+   "size": 3657
+  },
+  "packs/gta5/blips/radar_spaceship_parts.png": {
+   "sha256": "a7484642225844015f852f12dbbc6f96fa5dd06494ab61a4fec7fa2c521633bc",
+   "size": 2066
+  },
+  "packs/gta5/blips/radar_strip_club.png": {
+   "sha256": "f112c4f5813ce90873ca51265eecc4cdfa6b41a6f9e203c067841a010e993b97",
+   "size": 3535
+  },
+  "packs/gta5/blips/radar_sub.png": {
+   "sha256": "a4b36cc2f5b90fbb54c74f7cc43098c9c456b94f4d4d8f93d1cab6aa27455583",
+   "size": 2403
+  },
+  "packs/gta5/blips/radar_tennis.png": {
+   "sha256": "5b3183726a5922691e3dd2ca46ba520cbecd8823ddcdedd3dd0a1403bbd3cc78",
+   "size": 5442
+  },
+  "packs/gta5/blips/radar_trevor_family-ffa75f.png": {
+   "sha256": "9e8b2ce7d0aabda20bdb91c58cbb7de0ffabfc51e215bbc3135cfd143da36765",
+   "size": 1096
+  },
+  "packs/gta5/blips/radar_triathlon.png": {
+   "sha256": "90cddb90852027ddab9e460950440f9291307b8c1c0d98a7d3db2c70666512a1",
+   "size": 3901
+  },
+  "packs/gta5/blips/radar_ufo.png": {
+   "sha256": "905c5eb2daa7a4aeafc7d67919853b839026c60fb9aafc2c3e58c12e1fab08c0",
+   "size": 2744
+  },
+  "packs/gta5/blips/radar_ugc_mission-fefefe.png": {
+   "sha256": "17c770052f2b833cc5f288267f6717462738dcd0e721c74d9b22ecf68e7ea5ac",
+   "size": 2988
+  },
+  "packs/gta5/blips/radar_yoga.png": {
+   "sha256": "3edb0de0e3cb3208b2d05363a91b6f950f90b9080637d637cb9a2730a7344d56",
+   "size": 4707
+  },
+  "packs/gta5/blips/stunt_jumps.png": {
+   "sha256": "41ee5bb4bb36cbb36ba6a8c9fc1a8ef57e94832d23df4eec36e37c32e130dc96",
+   "size": 1620
+  },
+  "packs/gta5/blips/under_the_bridge.png": {
+   "sha256": "cc3186e4f08e8a66c16593633aca636f8f4d508ae5696c39e287ec1b5cc33fd3",
+   "size": 3278
+  },
+  "packs/gta5/logo.png": {
+   "sha256": "dffa69b7ba2d6d2420b64fff368e91b6047fb4b211c616bd3bb177050d2dab2b",
+   "size": 60618
+  },
+  "packs/gta5/pack.json": {
+   "sha256": "0f02aa4f6999e80f92c5fdaf253b83a92397a5580c73990e1ec2a0e780389184",
+   "size": 103394
+  },
+  "packs/gta6/blips/1010_murals_blip.png": {
+   "sha256": "6ceb76ed866129985c5e19ddf76d6df49973f04b599e35ae5247c601d8df9613",
+   "size": 3822
+  },
+  "packs/gta6/blips/ahol_street_art_blip.png": {
+   "sha256": "4f71689c527a02b5c79b4af76d9847095dbc0d7aa2a6aa556ac784e902051ae8",
+   "size": 11240
+  },
+  "packs/gta6/blips/ambrosia_raceway_blip.png": {
+   "sha256": "9116e0f0e1447622bb8447183babb2ea79d0ef992a3873ae3de404235deffae7",
+   "size": 8424
+  },
+  "packs/gta6/blips/animal_crackers_blip.png": {
+   "sha256": "de837b0524c4dffbc6783af34bf569927bc5a80e5bdb832058b3aa7e8e2231d0",
+   "size": 8200
+  },
+  "packs/gta6/blips/base_jumps_blip.png": {
+   "sha256": "98006d9b738e3f4ea0a61c473f576cdb208c15cc25025968a74ac80d675281bf",
+   "size": 7122
+  },
+  "packs/gta6/blips/basketball_hoops_blip.png": {
+   "sha256": "af03092fc23c3754cd497cf60800ea5ad8eebcb50a132484fb3cc59e72efddb7",
+   "size": 3421
+  },
+  "packs/gta6/blips/blip_activity_shooting_range_highrise.png": {
+   "sha256": "89cd27ec8d887509e3771f7f1417e31b5e5d6712e3452a06cd5f6c6f6a541d64",
+   "size": 7058
+  },
+  "packs/gta6/blips/blip_ambient_collectible_bottle_message.png": {
+   "sha256": "7a2e37895d387ab98aa72a5a39732ec94a1d3c1992c9ddc9c227a754105a4149",
+   "size": 3645
+  },
+  "packs/gta6/blips/blip_ambient_phone.png": {
+   "sha256": "9e019d3ef608b23c5d3ca9d09a65536bb9f76fbc094e7b08668222f06f5d20ad",
+   "size": 6185
+  },
+  "packs/gta6/blips/blip_ambient_treasure_chest.png": {
+   "sha256": "57780c0a8d4c9745864be2dfe9ce5ab5f3d546862638d73b65aaf3ce90e7b8dd",
+   "size": 4316
+  },
+  "packs/gta6/blips/blip_ambient_weapon.png": {
+   "sha256": "efbce0d82ac909facedd8cc20e4e4ac380092722d7bed1f655bcab0d709f06ba",
+   "size": 4438
+  },
+  "packs/gta6/blips/blip_collectible_wyman.png": {
+   "sha256": "17a0ac01c94eaddb194f2e4f600d96549bc5a0d67645a7c935b84ab8b9d0c59a",
+   "size": 6004
+  },
+  "packs/gta6/blips/blip_location_helipad.png": {
+   "sha256": "48a43468afa20be05acb284ceff84d81ec455be843c18ba6d3c86a67be5b6bd5",
+   "size": 6894
+  },
+  "packs/gta6/blips/blip_location_synthetic_lab.png": {
+   "sha256": "5ba55de154a64dd90e5a6fdeef9bdbb47de74f7a13bec7a8e637d0b203a2ee12",
+   "size": 9650
+  },
+  "packs/gta6/blips/blip_mission_kirk.png": {
+   "sha256": "763f1b8f7a690bcbfbcdfd90da4e180371a83a4d718e1f329c22770872d2a8a1",
+   "size": 7840
+  },
+  "packs/gta6/blips/book_swaps_blip.png": {
+   "sha256": "b15d37cecd667a5356d43e0b5cb7c078b5431a9d7cdb8ba7e9ce73b21c81a887",
+   "size": 3272
+  },
+  "packs/gta6/blips/cocaine_flamingos_blip.png": {
+   "sha256": "e737c3155b27a7cea9e202a9a377fe07b1314d29c3a9821fa0db73f1ec9d0316",
+   "size": 3680
+  },
+  "packs/gta6/blips/criminals_blip.png": {
+   "sha256": "4755405221dd704d8f781596aac533a8c3003d32c379e102c82bc898db83ffc7",
+   "size": 8426
+  },
+  "packs/gta6/blips/curiosities_blip.png": {
+   "sha256": "8f1a0b70a69e9f2709ebf97b29735efaa21ed50cf183a72552c7707eb0e161c8",
+   "size": 5534
+  },
+  "packs/gta6/blips/delights_blip.png": {
+   "sha256": "e1ec9243f0500aa5d998bd0de3a38a836b550d688b0b30fee2aacfd3db20ed95",
+   "size": 4574
+  },
+  "packs/gta6/blips/final_chapter_blip.png": {
+   "sha256": "22abee55449f57bda4dee56f069f0ed778e24ff71a397e1758f06db8cc0c158d",
+   "size": 11441
+  },
+  "packs/gta6/blips/gellhorn_raceway_blip.png": {
+   "sha256": "9116e0f0e1447622bb8447183babb2ea79d0ef992a3873ae3de404235deffae7",
+   "size": 8424
+  },
+  "packs/gta6/blips/gtabase_car_meets.png": {
+   "sha256": "2e3d4a45f9182f648e0d4a32ca4bc5c36be496dcc894e306c8515d7dcdb6bfc7",
+   "size": 3150
+  },
+  "packs/gta6/blips/gtabase_easter_eggs.png": {
+   "sha256": "1b2300b124849fede1334b5f8112eca989805dc38a671ea6e007ecb2c499814c",
+   "size": 4119
+  },
+  "packs/gta6/blips/gtabase_fishing_spots.png": {
+   "sha256": "a89468185b8b01c6c95b53a479697f8d6e6ca6857855524e23f6403eea7c90bc",
+   "size": 9389
+  },
+  "packs/gta6/blips/gtabase_gang_compounds.png": {
+   "sha256": "516590823a650745c3b6001058256679da6feff81523def4fcc0359b1dd7dab2",
+   "size": 2646
+  },
+  "packs/gta6/blips/gtabase_hidden_packages.png": {
+   "sha256": "7eec60d0de73421bc250c86e9a83a0c84a5e598448e1f9c45fb103e98e07bc07",
+   "size": 10706
+  },
+  "packs/gta6/blips/gtabase_nightclubs.png": {
+   "sha256": "c372df1bf9af9a5d16b7f0d249e7ba1fe04a88d9ec11ada46836bd87cd7397f1",
+   "size": 7201
+  },
+  "packs/gta6/blips/gtabase_parking_garages.png": {
+   "sha256": "eacea13e80fbf6c84e9e49d2d9c32d29bafaaba2c5f993e2672e5c34c8d2f5a2",
+   "size": 2451
+  },
+  "packs/gta6/blips/gtabase_random_events.png": {
+   "sha256": "9fadb21481c0d7ad11d62430593b4e9b78a1204b725fb73fef0fb62b72b893fc",
+   "size": 2967
+  },
+  "packs/gta6/blips/gtabase_side_missions.png": {
+   "sha256": "28fe0a5d5e95c2a213e854e91dde76fce90f3371b1310d10bbd21d3c683667ab",
+   "size": 7300
+  },
+  "packs/gta6/blips/gtabase_standout_vehicle.png": {
+   "sha256": "e3c15006b77c207fdb48718b3673611bac1c63d2a546ddec00dca244984ef7bf",
+   "size": 7560
+  },
+  "packs/gta6/blips/gtabase_vice_city_portal.png": {
+   "sha256": "638fcddcecc41717db2cdd221df796a2b83b33566f65c8901ad37926c61d2410",
+   "size": 2460
+  },
+  "packs/gta6/blips/hamlet_boone_speedway_blip.png": {
+   "sha256": "9116e0f0e1447622bb8447183babb2ea79d0ef992a3873ae3de404235deffae7",
+   "size": 8424
+  },
+  "packs/gta6/blips/hit_n_run_vc_blip.png": {
+   "sha256": "cff9f9f34ac1c156701455174dad50c0c5199c1ccb0cb2854800069335525d2e",
+   "size": 7577
+  },
+  "packs/gta6/blips/jack_of_hearts_blip.png": {
+   "sha256": "e1ec9243f0500aa5d998bd0de3a38a836b550d688b0b30fee2aacfd3db20ed95",
+   "size": 4574
+  },
+  "packs/gta6/blips/kentons_treasures_blip.png": {
+   "sha256": "a18171919f19adf9dfc7b7daac99fcd4337463c5a7bbc2a082cfc5ecbaba9a10",
+   "size": 3687
+  },
+  "packs/gta6/blips/kingfishers_blip.png": {
+   "sha256": "e0b883adde40cbcb7560d5ec3b0b47c60c7881a7d92b949993cbe2b7801648f3",
+   "size": 10031
+  },
+  "packs/gta6/blips/knife_flights_blip.png": {
+   "sha256": "846327cfdc4056a603ff6923fe7104038eb04c4ec750b6174184c197a1abaf58",
+   "size": 4134
+  },
+  "packs/gta6/blips/kolt_associates_blip.png": {
+   "sha256": "52cbc80f2b21059dee51c2f82ab76944fcb671d7cee1783cf3f9ae17e4aaa9cd",
+   "size": 11190
+  },
+  "packs/gta6/blips/la_polilla_negra_blip.png": {
+   "sha256": "65b8991385443b9369e45e4ef90c59dcf04f6dc1906012e97184efd33d4abffa",
+   "size": 9642
+  },
+  "packs/gta6/blips/landmarks_blip.png": {
+   "sha256": "8f1a0b70a69e9f2709ebf97b29735efaa21ed50cf183a72552c7707eb0e161c8",
+   "size": 5534
+  },
+  "packs/gta6/blips/luxury_watches_blip.png": {
+   "sha256": "4130a9a840632bc8272132ad7fbc0a6659e8994250b58f4eb63121d9734c0517",
+   "size": 2507
+  },
+  "packs/gta6/blips/m7_blip.png": {
+   "sha256": "de2fe9afde692c714ff15385a1d0bd38ae56e56b08087714baa7924336d34216",
+   "size": 8533
+  },
+  "packs/gta6/blips/magazines_blip.png": {
+   "sha256": "b15d37cecd667a5356d43e0b5cb7c078b5431a9d7cdb8ba7e9ce73b21c81a887",
+   "size": 3272
+  },
+  "packs/gta6/blips/meditations_blip.png": {
+   "sha256": "e3d6e657943dee441cad26e37608c4aa1513fe7e496fd66fc4eef2695b626b9a",
+   "size": 9945
+  },
+  "packs/gta6/blips/meteorites_blip.png": {
+   "sha256": "d65e8de8c0ee31db0e324ffb85c510ae1a11270e6871acb1e4afc4c1499c7a10",
+   "size": 7295
+  },
+  "packs/gta6/blips/moses_vehicles_blip.png": {
+   "sha256": "74820727740fdd08ccefa2f367d6d7ea78ebc0a9e1dfcb16ec030f5ebfb3d85a",
+   "size": 5357
+  },
+  "packs/gta6/blips/nine1nine_blip.png": {
+   "sha256": "e1ec9243f0500aa5d998bd0de3a38a836b550d688b0b30fee2aacfd3db20ed95",
+   "size": 4574
+  },
+  "packs/gta6/blips/no_flusher_tags_blip.png": {
+   "sha256": "42b2effcebf390aad98196ef3237d8867f2553fb52c40da87299e1a0c206f408",
+   "size": 6009
+  },
+  "packs/gta6/blips/pool_tables_blip.png": {
+   "sha256": "d7fc661d639cd4b4ac923f74869343e5a3f9f2d1cf68a6531df572c0ea8369a4",
+   "size": 6689
+  },
+  "packs/gta6/blips/ptt_youngin_blip.png": {
+   "sha256": "4746ccc9e81fa5d1a4b2c64e93f4eeb2a4cea1f0be2a861f8f159c3d778d6782",
+   "size": 9589
+  },
+  "packs/gta6/blips/racing_challenges_blip.png": {
+   "sha256": "31aa8e5891e7b78526ec1eaf015c2ebc49333a4863a7e075b4ecbe0d0ff6cf4d",
+   "size": 8655
+  },
+  "packs/gta6/blips/randy_vehicles_blip.png": {
+   "sha256": "0beb75702cfce28da1dbebd452cfc7307ee5d0a1976c570cc88c3df4caa4c96b",
+   "size": 6238
+  },
+  "packs/gta6/blips/san4san_blip.png": {
+   "sha256": "1572822d274633784677f7ebf7b9124bd0a30a628065237225daa453ed75aa7c",
+   "size": 10811
+  },
+  "packs/gta6/blips/scoop_containers_blip.png": {
+   "sha256": "32888b5caf7b61457982c9f36d2db39a23d64efdbe39e8d7103916bb1b93bbb0",
+   "size": 2004
+  },
+  "packs/gta6/blips/scoop_crates_blip.png": {
+   "sha256": "e8522c04db8705d8cc01e39452fdc6454839a3932028ee814115827665ed553b",
+   "size": 3715
+  },
+  "packs/gta6/blips/sculptures_blip.png": {
+   "sha256": "8f1a0b70a69e9f2709ebf97b29735efaa21ed50cf183a72552c7707eb0e161c8",
+   "size": 5534
+  },
+  "packs/gta6/blips/stunt_jumps_blip.png": {
+   "sha256": "d0dcc4356fafc0a970dd53cf4d6f1d1b3c6c1174f605e293a72b8d8f731805af",
+   "size": 2002
+  },
+  "packs/gta6/blips/the_guardia_brothers_blip.png": {
+   "sha256": "29095e190f990f03da00ed2a38bd6cd6194ee9bfae689b5c06bff5422246a6f1",
+   "size": 10156
+  },
+  "packs/gta6/blips/thrillbilly_mud_club_blip.png": {
+   "sha256": "c944ecf74108238c978df3f9bd20912457a930a0bf7ca2985d03d0cc77c57175",
+   "size": 9863
+  },
+  "packs/gta6/blips/top_fun_drones_blip.png": {
+   "sha256": "c73624172f60ad419b115201d571ae2ed6749a4256db61a376f8686702abb1e3",
+   "size": 8373
+  },
+  "packs/gta6/blips/under_bridges_blip.png": {
+   "sha256": "303e32bb1a3fcee43684ec2575059d8f505bb4a9706a484ccb66c47b9081694e",
+   "size": 5163
+  },
+  "packs/gta6/blips/underwater_discoveries_blip.png": {
+   "sha256": "82865c770be3b354b81fbc6311cefd39a682d4e75583d6c1841aacc98c7f427a",
+   "size": 9356
+  },
+  "packs/gta6/blips/unique_playlists_blip.png": {
+   "sha256": "f6cbc67c49e78c51d39fb900be50bf5ea213ac2ad6539df9bb5f994589d547b0",
+   "size": 1952
+  },
+  "packs/gta6/logo.png": {
+   "sha256": "fb6ce17db78ac28a581032c06eff9f9ed1f4d694bd68fc435e0c5b3df36381c7",
+   "size": 49859
+  },
+  "packs/gta6/pack.json": {
+   "sha256": "87d399de2895fd4ae75f38155664f9afdb0a617f67fa993847773182a10834c7",
+   "size": 1389453
+  }
+ }
+}
