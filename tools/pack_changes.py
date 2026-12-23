@@ -5,8 +5,8 @@ bumps the patch version and writes the CHANGELOG entry for it. Used by the "Coll
     python3 -I tools/pack_changes.py [--since REV | --old-dir DIR] [--release]
 
 Prints a summary and exits 0 when the items changed, 3 when they didn't (only pictures re-encoded, say), and 2 when
-the change fails the checks: a collection gone, or a game or collection that lost too many of its things at once,
-which is more likely a site that changed its format or was half down than a real update.
+the change fails the checks: a collection gone with its things, or a game or collection that lost too many of its things at once
+(moving to another collection isn't losing), which is more likely a site that changed its format or was half down than a real update.
 """
 import argparse
 import datetime
@@ -23,6 +23,8 @@ GAMES = {"gta6": "GTA VI", "gta5": "GTA V", "gta4": "GTA IV", "gta4-tlad": "The 
 # A game may lose this share of its things in one update, and a collection of 20 or more this share of its own.
 MAX_GAME_DROP = 0.05
 MAX_COLLECTION_DROP = 0.25
+# A collection may go entirely when no more of its things than this go with it, rather than to another collection.
+MAX_GONE = 5
 
 
 def collections(pack):
@@ -72,23 +74,31 @@ def compare(rev, old_dir=None):
         added = removed = changed = 0
         old_total = sum(len(i) for _, i in old.values())
         new_total = sum(len(i) for _, i in new.values())
+        # Where each thing is now. One that only moved to another collection isn't lost: it keeps its id, so also its tick.
+        still = {k for _, items in new.values() for k in items}
         for cid, (name, items) in old.items():
             if cid not in new:
-                problems.append(f"{GAMES[game]}: the collection {name} ({cid}) is gone")
+                gone = [k for k in items if k not in still]
+                removed += len(gone)
+                lines.append(f"{name}: collection gone, {len(gone)} removed, {len(items) - len(gone)} moved to another collection")
+                if len(gone) > MAX_GONE:
+                    problems.append(f"{GAMES[game]}: the collection {name} ({cid}) is gone")
         for cid, (name, items) in new.items():
             before = old.get(cid, (name, {}))[1]
             a = [k for k in items if k not in before]
             r = [k for k in before if k not in items]
             c = [k for k in items if k in before and items[k] != before[k]]
-            added += len(a); removed += len(r); changed += len(c)
-            if len(before) >= 20 and len(r) - len(a) > MAX_COLLECTION_DROP * len(before):
+            lost = [k for k in r if k not in still]
+            added += len(a); removed += len(lost); changed += len(c)
+            if len(before) >= 20 and len(lost) - len(a) > MAX_COLLECTION_DROP * len(before):
                 problems.append(f"{GAMES[game]}: {name} went from {len(before)} to {len(items)}")
             parts = []
             if not before and items:
                 parts.append(f"new collection, {len(items)}")
             else:
                 if a: parts.append(f"{len(a)} added")
-                if r: parts.append(f"{len(r)} removed")
+                if lost: parts.append(f"{len(lost)} removed")
+                if len(r) > len(lost): parts.append(f"{len(r) - len(lost)} moved to another collection")
                 if c: parts.append(f"{len(c)} updated")
             if parts:
                 lines.append(f"{name}: {', '.join(parts)}")

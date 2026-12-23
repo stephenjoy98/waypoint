@@ -163,8 +163,9 @@ one `MISSING` note, not the rest of the run.
 
 `.github/workflows/sources.yml` runs every day (and by hand, with "force" to publish anyway):
 `tools/build_packs.py --items` re-reads the source sites, `tools/pack_changes.py --old-dir published/packs` compares
-the packs with what's on the `data` branch and refuses a change that looks like a broken source (a collection gone,
-a game losing over 5% or a collection over 25% at once); after the unit tests it commits the packs and a fresh
+the packs with what's on the `data` branch and refuses a change that looks like a broken source (a collection gone
+with more than 5 of its things, a game losing over 5% or a collection over 25% at once; a thing that only moved to another
+collection keeps its id and tick, so it isn't lost); after the unit tests it commits the packs and a fresh
 `packs/manifest.json` (`tools/data_manifest.py`: schema, data version yyyymmddHHMM, SHA-256 and size of every
 pack.json and marker picture) to the `data` branch. main's ruleset doesn't cover that branch, and no app release is
 made.
