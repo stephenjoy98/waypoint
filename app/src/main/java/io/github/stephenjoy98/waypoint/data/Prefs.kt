@@ -2,7 +2,6 @@ package io.github.stephenjoy98.waypoint.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import io.github.stephenjoy98.common.haptics.Haptics
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -73,11 +72,6 @@ object Prefs {
         _lastBackup.value = prefs.getLong("last_backup", 0L)
         _backupCount.value = prefs.getInt("backup_count", 0)
         _cloudBytes.value = prefs.getLong("cloud_bytes", 0L)
-        // 1.7.0 kept the Vibration setting here; it now lives in app-common's haptics engine.
-        if (prefs.contains("haptics")) {
-            Haptics.migrate(context, prefs.getBoolean("haptics", true), prefs.getBoolean("haptics_tried", false))
-            prefs.edit().remove("haptics").remove("haptics_tried").apply()
-        }
         _pack.value = prefs.getString("pack", "gta6") ?: "gta6"
         _showCollected.value = prefs.getBoolean("show_collected", true)
         _hidden.value = prefs.all.filterKeys { it.startsWith("hidden_") }

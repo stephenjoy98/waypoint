@@ -129,7 +129,7 @@ field, the card only as tall as its results). Each page says what it holds with 
 
 The vibrations come from app-common's haptics engine (`io.github.stephenjoy98.common.haptics`): a `Haptic` kind per
 kind of action (TAP, SELECT, ON, OFF, LONG_PRESS, CONFIRM, WARNING, REJECT, DONE), each with its own pattern played by
-multihaptic with fallbacks for every phone, and the Vibration setting (`vibrationTile()`). `SettingRow` and the About
+multihaptic with fallbacks for every phone. There's no switch: it follows the phone's touch feedback setting. `SettingRow` and the About
 parts buzz by themselves; the app wraps its own clicks with `tapped { }` and its switches with `haptic.switch(…)`.
 `ui/Haptics.kt` keeps only the progress helpers. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
 change finished the collection, a type or a kind, and if so buzz `DONE` and show `ui/Celebration.kt`: Konfetti
@@ -184,6 +184,6 @@ REFRESHED (and the update's READY) while the app is on screen.
 ## Settings as a tree
 
 The first page is app-common's `SettingsTree`, which decides the order in every app. All of it is in `ui/SettingsScreen.kt`:
-`SettingsScreen`: the account (app-common's `SignInRow` or `SignedInRow`; `AccountScreen` has Backup and Sign out), Look and
+`SettingsScreen`: the account (app-common's `SignInRow` or `SignedInRow`; `AccountScreen` and `BackupScreen` are its `AccountPage` and `BackupPage`), Look and
 feel (`LookScreen`), Map (`MapSettingsScreen`), Your progress (`ProgressScreen`), Updates, About. A new setting goes on the
 page it belongs to, or a new `section(…)` with its own `Page` in `MainActivity`; never as a tile on the first page.

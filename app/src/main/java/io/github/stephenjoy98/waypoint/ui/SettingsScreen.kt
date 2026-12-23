@@ -1,17 +1,13 @@
 package io.github.stephenjoy98.waypoint.ui
 
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.ColumnScope
-import io.github.stephenjoy98.common.ui.LocalDockInset
-
-import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +15,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stephenjoy98.common.haptics.*
+import io.github.stephenjoy98.common.settings.*
+import io.github.stephenjoy98.common.settings.AccountPage
+import io.github.stephenjoy98.common.ui.LocalDockInset
 import io.github.stephenjoy98.waypoint.BuildConfig
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.cloud.Account
@@ -37,11 +38,10 @@ import io.github.stephenjoy98.waypoint.data.Prefs
 import io.github.stephenjoy98.waypoint.data.ThemeMode
 import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
-import io.github.stephenjoy98.common.settings.*
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /** Settings: a short list of sections, each with a page of its own. app-common's [SettingsTree] decides their order. */
 @Composable
@@ -91,12 +91,12 @@ fun LookScreen(onBack: () -> Unit) = SettingsPage("Look and feel", onBack) {
     SettingsGroup(null) {
         lookTiles(
             ThemeOption.valueOf(theme.name), { Prefs.setTheme(ThemeMode.valueOf(it.name)) },
-            wallpaper, Prefs::setDynamicColor, expressive, Prefs::setExpressive, winter = true,
+            wallpaper, Prefs::setDynamicColor, expressive, Prefs::setExpressive,
         )
     }
 }
 
-/** The account: who's signed in, and all that comes with it. */
+/** The account: who's signed in, and all that comes with it. app-common's page, the same in every app. */
 @Composable
 fun AccountScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     val context = LocalContext.current
@@ -106,12 +106,10 @@ fun AccountScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     // Signed out, here or elsewhere.
     LaunchedEffect(user == null) { if (user == null) onBack() }
     SettingsPage("", onBack) {
-        if (user != null) AccountHeader(user.displayName, user.email, user.photoUrl?.toString())
-        SettingsGroup(null) { section(R.drawable.ic_backup, "Backup", backupStatus(last)) { open(Page.Backup) } }
-        Spacer(Modifier.height(14.dp))
-        SettingsGroup(null) {
-            tile { SettingRow(R.drawable.ic_logout, "Sign out", "Your progress stays on this phone", onClick = { scope.launch { Account.signOut(context) } }) }
-        }
+        if (user != null) AccountPage(
+            true, user.displayName, user.email, user.photoUrl?.toString(), last, onBackup = { open(Page.Backup) },
+            stays = "Your progress stays on this phone", onSignOut = { scope.launch { Account.signOut(context) } },
+        )
     }
 }
 
