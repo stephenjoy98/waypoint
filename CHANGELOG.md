@@ -4,6 +4,16 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.20.0] - 2026-12-23
+
+### Changed
+
+- **Settings is one short page** of sections instead of a long list, in the same order in all my apps: your account first, then
+  Look and feel, Map and Your progress, and Updates and About last.
+- Tap Sign in with Google at the top of Settings to turn on the backup. Signed in, your picture and name are there, with
+  Backup and Sign out behind them.
+- Your progress has saving to a file, importing and starting a game again.
+
 ## [1.19.1] - 2026-12-22
 
 ### Changed

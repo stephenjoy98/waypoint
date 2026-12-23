@@ -1,7 +1,9 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ColumnScope
 import io.github.stephenjoy98.common.ui.LocalDockInset
-import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 
 import io.github.stephenjoy98.common.haptics.*
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -37,27 +38,105 @@ import io.github.stephenjoy98.waypoint.data.ThemeMode
 import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
 import io.github.stephenjoy98.common.settings.*
-import io.github.stephenjoy98.common.theme.dynamicColorSupported
-import io.github.stephenjoy98.common.winter.winterTile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-/** The Settings tab: Gmail-style tiles from app-common, grouped Look / Map / Your progress / App. */
+/** Settings: a short list of sections, each with a page of its own. app-common's [SettingsTree] decides their order. */
 @Composable
 fun SettingsScreen(open: (Page) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    val theme by Prefs.theme.collectAsStateWithLifecycle()
-    val dynamic by Prefs.dynamicColor.collectAsStateWithLifecycle()
-    val expressive by Prefs.expressive.collectAsStateWithLifecycle()
-    val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
-    val haptic = rememberHaptic()
-    val packId by Prefs.pack.collectAsStateWithLifecycle()
     val user by Account.user.collectAsStateWithLifecycle()
+    val possible = remember { FirebaseGate.isConfigured(context) }
+    val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
+    PageScaffold("Settings", onBack = {}, snackbar = snackbar, navIcon = {}) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            SettingsTree(
+                "Waypoint", BuildConfig.VERSION_NAME, updateStatus(), updateWaiting(),
+                onLook = { open(Page.Look) }, onUpdates = { open(Page.Updates) }, onAbout = { open(Page.About) },
+                account = {
+                    val u = user
+                    if (u != null) SignedInRow(u.displayName, u.email, u.photoUrl?.toString(), "Backup") { open(Page.Account) }
+                    else SignInRow(possible, "To back up, and have your progress on every phone", snackbar, { Account.signIn(it) }) {
+                        SyncWorker.runNow(context, changed = true)
+                        open(Page.Account)
+                    }
+                },
+            ) {
+                group {
+                    section(R.drawable.ic_map, "Map", if (showCollected) "Found items shown" else "Found items hidden") { open(Page.MapSettings) }
+                    section(R.drawable.ic_check_circle, "Your progress", "Save to a file, import, start again") { open(Page.Progress) }
+                }
+            }
+            Spacer(Modifier.height(24.dp + LocalDockInset.current))
+        }
+    }
+}
+
+/** A page inside Settings: a title, a back arrow and tiles that scroll. */
+@Composable
+fun SettingsPage(title: String, onBack: () -> Unit, snackbar: SnackbarHostState? = null, content: @Composable ColumnScope.() -> Unit) =
+    PageScaffold(title, onBack, snackbar) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp), content = content)
+    }
+
+/** Look and feel: app-common's tiles, the same in every app. */
+@Composable
+fun LookScreen(onBack: () -> Unit) = SettingsPage("Look and feel", onBack) {
+    val theme by Prefs.theme.collectAsStateWithLifecycle()
+    val wallpaper by Prefs.dynamicColor.collectAsStateWithLifecycle()
+    val expressive by Prefs.expressive.collectAsStateWithLifecycle()
+    SettingsGroup(null) {
+        lookTiles(
+            ThemeOption.valueOf(theme.name), { Prefs.setTheme(ThemeMode.valueOf(it.name)) },
+            wallpaper, Prefs::setDynamicColor, expressive, Prefs::setExpressive, winter = true,
+        )
+    }
+}
+
+/** The account: who's signed in, and all that comes with it. */
+@Composable
+fun AccountScreen(onBack: () -> Unit, open: (Page) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val user = Account.user.collectAsStateWithLifecycle().value
     val last by Prefs.lastBackup.collectAsStateWithLifecycle()
+    // Signed out, here or elsewhere.
+    LaunchedEffect(user == null) { if (user == null) onBack() }
+    SettingsPage("", onBack) {
+        if (user != null) AccountHeader(user.displayName, user.email, user.photoUrl?.toString())
+        SettingsGroup(null) { section(R.drawable.ic_backup, "Backup", backupStatus(last)) { open(Page.Backup) } }
+        Spacer(Modifier.height(14.dp))
+        SettingsGroup(null) {
+            tile { SettingRow(R.drawable.ic_logout, "Sign out", "Your progress stays on this phone", onClick = { scope.launch { Account.signOut(context) } }) }
+        }
+    }
+}
+
+/** Settings › Map. */
+@Composable
+fun MapSettingsScreen(onBack: () -> Unit) = SettingsPage("Map", onBack) {
+    val showCollected by Prefs.showCollected.collectAsStateWithLifecycle()
+    SettingsGroup(null) {
+        tile {
+            SettingRow(
+                R.drawable.ic_visibility, "Show found items", "Greyed out with a tick, instead of hidden",
+                checked = showCollected, onChecked = Prefs::setShowCollected,
+            )
+        }
+    }
+}
+
+/** Settings › Your progress: to a file and back, and starting the current game again. */
+@Composable
+fun ProgressScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val haptic = rememberHaptic()
+    val snackbar = remember { SnackbarHostState() }
+    val packId by Prefs.pack.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf<Progress.Imported?>(null) }
     val pack = remember(packId) { Packs.get(context, packId) }
@@ -87,79 +166,27 @@ fun SettingsScreen(open: (Page) -> Unit) {
         }
     }
 
-    PageScaffold("Settings", onBack = {}, snackbar = snackbar, navIcon = {}) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-            SettingsGroup("Look") {
-                tile {
-                    Column {
-                        SettingRow(R.drawable.ic_dark_mode, "Theme")
-                        ThemeChoice(theme) { Prefs.setTheme(it) }
-                    }
-                }
-                tile {
-                    SettingRow(
-                        R.drawable.ic_palette, "Colours from wallpaper",
-                        if (dynamicColorSupported) "Match your phone's colours" else "Needs Android 12 or later",
-                        checked = dynamic && dynamicColorSupported,
-                        enabled = dynamicColorSupported,
-                        onChecked = Prefs::setDynamicColor,
-                    )
-                }
-                winterTile()
-                tile {
-                    SettingRow(
-                        R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes, bolder type and springier motion",
-                        checked = expressive, onChecked = Prefs::setExpressive,
-                    )
-                }
+    SettingsPage("Your progress", onBack, snackbar) {
+        SettingsGroup(null) {
+            tile {
+                SettingRow(
+                    R.drawable.ic_file_upload, "Save progress to a file", "Every game, as a file you can keep or move",
+                    onClick = { export.launch("waypoint-progress-${LocalDate.now()}.json") },
+                )
             }
-            SettingsGroup("Feel") { vibrationTile() }
-            SettingsGroup("Map") {
-                tile {
-                    SettingRow(
-                        R.drawable.ic_visibility, "Show found items", "Greyed out with a tick, instead of hidden",
-                        checked = showCollected, onChecked = Prefs::setShowCollected,
-                    )
-                }
+            tile {
+                SettingRow(
+                    R.drawable.ic_file_download, "Import progress",
+                    "From a Waypoint file, or GTAVIMap's \"Export storage\" file",
+                    onClick = { import.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                )
             }
-            SettingsGroup("Your progress") {
-                val backupText = when {
-                    !FirebaseGate.isConfigured(context) -> "Not set up in this build"
-                    user == null -> "Sign in with Google to back up"
-                    last == 0L -> "Signed in · not backed up yet"
-                    else -> "Backing up to ${user?.email ?: "your Google account"}"
-                }
-                tile { SettingRow(R.drawable.ic_backup, "Backup", backupText, onClick = { open(Page.Backup) }) }
-                tile {
-                    SettingRow(
-                        R.drawable.ic_file_upload, "Save progress to a file", "Every game, as a file you can keep or move",
-                        onClick = { export.launch("waypoint-progress-${LocalDate.now()}.json") },
-                    )
-                }
-                tile {
-                    SettingRow(
-                        R.drawable.ic_file_download, "Import progress",
-                        "From a Waypoint file, or GTAVIMap's \"Export storage\" file",
-                        onClick = { import.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                    )
-                }
-                tile {
-                    SettingRow(
-                        R.drawable.ic_restore, "Start ${pack.short} again", "Un-tick everything in ${pack.name}",
-                        onClick = { haptic(Haptic.WARNING); confirmReset = true },
-                    )
-                }
+            tile {
+                SettingRow(
+                    R.drawable.ic_restore, "Start ${pack.short} again", "Un-tick everything in ${pack.name}",
+                    onClick = { haptic(Haptic.WARNING); confirmReset = true },
+                )
             }
-            SettingsGroup("App") {
-                tile { SettingRow(R.drawable.ic_system_update, "Updates", updateStatus(), dot = updateWaiting(), onClick = { open(Page.Updates) }) }
-                tile {
-                    SettingRow(
-                        R.drawable.ic_info, "About Waypoint", "Version ${BuildConfig.VERSION_NAME}",
-                        onClick = { open(Page.About) },
-                    )
-                }
-            }
-            Spacer(Modifier.height(24.dp + LocalDockInset.current))
         }
     }
 
@@ -205,19 +232,4 @@ fun SettingsScreen(open: (Page) -> Unit) {
             dismiss = { TextButton(onClick = tapped { importing = null }) { Text("Cancel") } },
         )
     }
-}
-
-/**
- * Light · Dark · System segmented buttons, in the same order in every app (Gmail's and Android's order), indented
- * under the Theme row's title inside its tile.
- */
-@Composable
-fun ThemeChoice(theme: ThemeMode, onPick: (ThemeMode) -> Unit) {
-    val modes = listOf(ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark", ThemeMode.SYSTEM to "System")
-    ConnectedButtonGroup(
-        labels = modes.map { it.second },
-        selected = modes.indexOfFirst { it.first == theme },
-        onSelect = { onPick(modes[it].first) },
-        modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 16.dp),
-    )
 }
