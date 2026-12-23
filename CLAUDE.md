@@ -21,7 +21,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   system reminder; no model names in commits or code.
 - Package `io.github.stephenjoy98.waypoint`, APK `waypoint-X.Y.Z.apk`. Toolchain: Kotlin 2.2.21, AGP 8.13.0, Gradle
   8.14.3, compileSdk 36, targetSdk 35, minSdk 26, Compose BOM 2025.09.01, MapLibre Android 13.8.0.
-- Version in `gradle.properties` → `appVersion` (currently **1.20.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.21.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -185,14 +185,13 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   2017, View-listener API, not published to Maven/JitPack. Patterns: tick one click, un-tick
   a low tick, `DONE` rise + three clicks, `CONFIRM` (tick all, backups, restores, new game) two clicks, `REJECT`
   (un-tick all, start again, failures) two thuds, `TAP` pins, `SELECT` chips/layers/theme. Tick through `mark()` or
-  `tickAll()`, wrap switches in `haptic.switch(...)`. Plain navigation doesn't buzz. Settings → Feel → Vibration (on
-  by default, NEW until switched once).
+  `tickAll()`, wrap switches in `haptic.switch(...)`. Plain navigation doesn't buzz. (Its Vibration switch was removed in 1.21.0.)
 - **Celebrations (user, 2026-12-15: "Use confetti when a particular category is completed with a toast", Konfetti),
   1.7.0:** `ui/Celebration.kt`. The biggest newly finished category wins (collection > type > kind). Shown in a
   touch-through popup; bottom sheets need `SheetCelebrations` around their content to show it above themselves.
 - **Haptics engine moved to app-common (user, 2026-12-15: "Add the haptics engine to app-common and build all apps
   with the haptics. Different type of actions must have different haptic feel to it.")**: `common.haptics` holds the
-  kinds, patterns, helpers and the Vibration setting (migrated from `Prefs` once). Don't wrap `SettingRow`/`LinkRow`/
+  kinds, patterns and helpers. Don't wrap `SettingRow`/`LinkRow`/
   `CreditsCard`/`MadeWith` clicks: they buzz themselves. `ui/Haptics.kt` only has `mark()`, `tickAll()`, `celebrate()`.
 - **1.9.0 (user, 2026-12-15, videos):** "make the dock floating … add a search icon on the floating dock which on
   click opens the search panel with the keyboard" (option B of `docs/design/floating-dock-mockup.png`), and "let the
@@ -247,3 +246,6 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - **1.20.0, the settings tree (user, 2026-12-23: "Build the settings tree as you suggested, have the same sequence, settings
   names and icons")**: app-common's `SettingsTree`, mockups there in `docs/design/settings-tree-1.png` and `-2.png`. New
   settings go inside a section's page, never on the first one.
+- **1.21.0 (user, 2026-12-23)**: no Vibration switch in Look and feel any more ("Remove the vibration buttons"); the buzzing stays and
+  follows the phone's touch feedback. The account's page and Backup are app-common's `AccountPage` and `BackupPage`
+  (`settings/BackupParts.kt`), mockup there in `docs/design/account-and-backup.png`: change their look there, for every app.

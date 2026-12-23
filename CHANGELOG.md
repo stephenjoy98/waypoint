@@ -4,6 +4,20 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.21.0] - 2026-12-23
+
+### Changed
+
+- **The account page is the same in all my apps**: your picture, name and email at the top, then Backup, and Sign out on its own.
+- **So is the Backup page.** Storage now has a bar for the whole phone, and counts all of Waypoint: your progress, the map and
+  picture cache, and its other files.
+- The last backup says when in the same way everywhere: the time today, the day this week, the date before that.
+
+### Removed
+
+- The Vibration switch in Look and feel. Buttons and switches always give their buzz now, unless touch feedback is off in your
+  phone's own settings.
+
 ## [1.20.0] - 2026-12-23
 
 ### Changed

@@ -4,7 +4,7 @@ import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.waypoint.pack.MapPack
 import io.github.stephenjoy98.waypoint.progress.Progress
 
-// The haptics engine itself (kinds, patterns, rememberHaptic, tapped, the Vibration setting) is app-common's
+// The haptics engine itself (kinds, patterns, rememberHaptic, tapped) is app-common's
 // haptics package; these tick progress with the right one.
 
 /**
