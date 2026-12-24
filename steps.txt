@@ -1,0 +1,270 @@
+
+===== collections =====
+Suite collections: Waypoint 1.21.0 on 14 (API 34)
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.waypoint/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.waypoint/.ui.MainActivity
+TotalTime: 8545
+WaitTime: 8678
+Complete
+dismissed a system 'not responding' dialog
+tapped desc "Collections" at 440 2221
+screenshot 10-collections
+tapped desc "Search" at 924 2221
+screenshot 10b-collections-search
+tapped desc "Close search" at 95 235
+tapped desc "Search" at 924 2221
+screenshot 10c-category-search
+tapped text "Cars" at 245 477
+screenshot 10d-category-cars
+tapped text "Cocaine Flamingos" at 552 1897
+screenshot 11-collection
+tapped text "Standout vehicles" at 552 1553
+screenshot 11b-standout-tiles
+tapped text "Supercars" at 257 1329
+screenshot 11c-standout-cars-supercars
+tapped desc "Tick them all" at 880 212
+tapped text "Tick all" at 880 1389
+screenshot 11c2-celebration
+tapped desc "Un-tick them all" at 1006 212
+tapped text "Un-tick all" at 855 1389
+tapped prefix "Cheetah (1010" at 517 987
+screenshot 11c3-item-from-list
+screenshot 11c4-back-to-list
+tapped text "Helicopters" at 270 1949
+screenshot 11d-standout-helicopters
+tapped desc "Search" at 924 2221
+screenshot 11e-standout-search
+tapped desc "Close search" at 95 235
+tapped text "Landmarks" at 563 1453
+screenshot 12-collection-landmarks
+tapped text "Parking garages" at 563 1828
+screenshot 12b-places-parking-garages
+tapped text "Random events" at 552 870
+screenshot 12c-random-events
+tapped text "Vice City portal" at 563 354
+screenshot 12d-vice-city-portal
+tapped desc "Search" at 924 2221
+tapped text "Vehicles" at 283 477
+screenshot 10e-category-section
+data check: 12-24 09:27:35.088  3991  4182 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:27:35.090  3991  4116 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=0908fa78-a89a-4dea-82db-48bf9395ff4f, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:27:35.844  3991  4664 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:27:36.404  3991  4116 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=0133f369-d0b7-4003-90a6-1a3445f98414, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:27:37.396  1047  1047 D SliceBackgroundWorker: create instance: class com.android.settings.network.telephony.MobileDataSlice$MobileDataWorker
+No crashes
+
+===== games =====
+Suite games: Waypoint 1.21.0 on 14 (API 34)
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.waypoint/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.waypoint/.ui.MainActivity
+TotalTime: 5682
+WaitTime: 5762
+Complete
+dismissed a system 'not responding' dialog
+dismissed a system 'not responding' dialog
+tapped text "GTA VI" at 237 222
+screenshot 06-game-picker
+tapped text "Grand Theft Auto V" at 496 1802
+screenshot 07-map-gta5
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+screenshot 07a-gta5-zoomed-out
+screenshot 07a-gta5-dragged
+tapped text "GTA V" at 237 222
+tapped text "Grand Theft Auto IV" at 503 2134
+screenshot 08-map-gta4
+opened a GTA IV pin after changing game
+screenshot 08b-gta4-pin-sheet
+tapped desc "Zoom out" at 964 1811
+tapped desc "Zoom out" at 964 1811
+tapped desc "Zoom out" at 964 1811
+tapped desc "Zoom out" at 964 1811
+tapped desc "Zoom out" at 964 1811
+tapped desc "Zoom out" at 964 1811
+tapped desc "Zoom out" at 964 1811
+tapped desc "Zoom out" at 964 1811
+screenshot 08c-gta4-zoomed-out
+screenshot 08c-gta4-dragged
+tapped text "GTA IV" at 237 222
+tapped text "Grand Theft Auto VI" at 503 1523
+data check: 12-24 09:26:29.346  4078  4078 D WM-WorkerWrapper: Starting work for io.github.stephenjoy98.waypoint.pack.DataWorker
+data check: 12-24 09:26:36.580  4078  4135 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:26:36.601  4078  4159 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=f3d800b7-6924-4c21-978d-0c82e904be4d, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:26:37.606  4078  4465 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:26:38.209  4078  4159 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=8527fb44-50e5-4bca-b6f7-301a3527f56b, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+No crashes
+
+===== map =====
+Suite map: Waypoint 1.21.0 on 14 (API 34)
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.waypoint/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.waypoint/.ui.MainActivity
+TotalTime: 6267
+WaitTime: 6490
+Complete
+dismissed a system 'not responding' dialog
+dismissed a system 'not responding' dialog
+screenshot 01-map-gta6
+screenshot 02-map-zoomed
+tapped desc "Zoom in" at 964 1482
+tapped desc "Zoom in" at 964 1482
+screenshot 02b-zoom-buttons
+tapped desc "Zoom out" at 964 1632
+tapped desc "Zoom out" at 964 1632
+opened a pin's sheet
+screenshot 03-item-sheet
+tapped text "Mark found" at 319 2063
+screenshot 04-item-found
+screenshot 04b-sheet-small
+screenshot 04c-sheet-regular
+screenshot 04d-sheet-swiped-small
+screenshot 04e-sheet-closed
+sheet: small, regular, small, closed
+tapped prefix "Showing " at 232 383
+screenshot 05-filters
+tapped text "Collectible cards" at 585 658
+tapped text "Exploration" at 935 658
+screenshot 05a-filters-one-section
+tapped text "Stunts" at 466 658
+screenshot 05a2-filters-short-section
+tapped text "Stunts" at 466 658
+tapped prefix "Search collections" at 459 488
+screenshot 05b-filters-search-cars
+data check: 12-24 09:23:42.977  4132  4269 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:23:42.982  4132  4293 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=0a029292-3252-4338-b2e0-e35a6820bfd2, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:23:44.296  4132  4622 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:23:45.262  4132  4293 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=24ca4f00-e427-4c30-9660-461f9e9c6bb6, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:23:53.529  1047  1047 D SliceBackgroundWorker: create instance: class com.android.settings.network.telephony.MobileDataSlice$MobileDataWorker
+No crashes
+
+===== search =====
+Suite search: Waypoint 1.21.0 on 14 (API 34)
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.waypoint/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.waypoint/.ui.MainActivity
+TotalTime: 7230
+WaitTime: 7296
+Complete
+dismissed a system 'not responding' dialog
+tapped desc "Search" at 924 2221
+screenshot 09a-map-search-hint
+screenshot 09-search
+tapped desc "Close search" at 95 235
+tapped desc "Search" at 924 2221
+tapped prefix "'96 Pegassi Infernus" at 409 476
+screenshot 09b-vehicle-sheet
+tapped desc "Search" at 924 2221
+tapped contains "Cousin Carlo's Akane" at 416 476
+tapped text "Mark found" at 319 2063
+screenshot 09d-toast-over-sheet
+tapped text "Found" at 319 2063
+tapped desc "Search" at 924 2221
+tapped prefix "Dumpster Lawyer" at 382 950
+screenshot 09e-repeated-sheet
+tapped desc "Show the list of spots" at 400 2207
+screenshot 09e2-list-shown
+tapped desc "Next spot" at 899 1656
+screenshot 09f-next-spot
+tapped desc "Next spot" at 899 1656
+screenshot 09f2-next-spot-again
+screenshot 09f3-list-scrolled
+tapped text "Show all" at 932 1825
+screenshot 09g-show-all
+tapped text "Just this" at 822 2233
+screenshot 09h-just-this
+screenshot 09i-map-before-tabs
+data check: 12-24 09:23:39.502  4009  4163 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:23:39.512  4009  4220 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=086c026a-f0e7-4d78-a14a-9386aa684710, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:23:39.733  4009  4505 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:23:39.956  4009  4168 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=7cfee527-f943-4dd0-9a3a-7ece05155654, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:23:49.024  1047  1047 D SliceBackgroundWorker: create instance: class com.android.settings.network.telephony.MobileDataSlice$MobileDataWorker
+hop: 12-24 09:25:36.387  4009  4009 D MapHop  : spot at 206,222 dp, aimed at 206,222 dp, zoom 13.5
+hop: 12-24 09:25:41.682  4009  4009 D MapHop  : spot at 206,222 dp, aimed at 206,222 dp, zoom 13.5
+No crashes
+
+===== settings =====
+Suite settings: Waypoint 1.21.0 on 14 (API 34)
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.waypoint/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.waypoint/.ui.MainActivity
+TotalTime: 8671
+WaitTime: 8688
+Complete
+dismissed a system 'not responding' dialog
+tapped desc "Settings" at 671 2221
+screenshot 13-settings
+tapped text "Map" at 222 1124
+screenshot 13b-map-settings
+tapped text "Your progress" at 315 1330
+screenshot 13c-your-progress
+tapped text "Look and feel" at 310 886
+screenshot 13d-look
+tapped text "Light" at 228 730
+screenshot 14-look-light
+screenshot 14b-settings-light
+tapped desc "Map" at 209 2221
+screenshot 15-map-light
+tapped desc "Settings" at 671 2221
+tapped text "Look and feel" at 310 886
+tapped text "Dark" at 541 730
+tapped desc "Map" at 209 2221
+screenshot 15b-map-dark
+tapped desc "Settings" at 671 2221
+tapped text "Look and feel" at 310 886
+tapped text "Winter" at 242 1125
+screenshot 15c-winter-off
+tapped desc "Map" at 209 2221
+screenshot 15d-map-no-snow
+tapped desc "Settings" at 671 2221
+tapped text "Look and feel" at 310 886
+tapped text "Winter" at 242 1125
+screenshot 15e-winter-on
+tapped desc "Map" at 209 2221
+screenshot 15f-dock-no-snow-button
+tapped desc "Settings" at 671 2221
+tapped text "Updates" at 260 1568
+screenshot 17-updates
+tapped text "About Waypoint" at 334 1835
+screenshot 18-about
+tapped prefix "See all" at 508 2150
+screenshot 19-about-features
+screenshot 20-about-credits
+tapped text "Changelog" at 305 1140
+screenshot 21-changelog
+screenshot 22-about-bottom
+screenshot 22b-whats-new-short
+tapped text "All the notes" at 294 2211
+screenshot 22c-whats-new-all
+tapped text "Just the gist" at 294 2211
+tapped text "Got it" at 786 2211
+screenshot 22d-after-whats-new
+screenshot 23-home-again
+data check: 12-24 09:23:46.407  3724  3724 D WM-WorkerWrapper: Starting work for io.github.stephenjoy98.waypoint.pack.DataWorker
+data check: 12-24 09:23:55.852  3724  4363 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:23:55.864  3724  3828 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=d2c78287-d1aa-49dc-b856-515d87644be7, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+data check: 12-24 09:23:56.565  3724  3800 I PackData: Collectibles updated to 202612231550: 7 files downloaded
+data check: 12-24 09:23:56.759  3724  3796 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=b8f4ecee-93aa-48f4-8b4a-c6bce6c85102, tags={ io.github.stephenjoy98.waypoint.pack.DataWorker } ]
+No crashes
