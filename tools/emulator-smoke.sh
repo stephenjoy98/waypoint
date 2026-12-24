@@ -54,7 +54,7 @@ for m in re.finditer(r'text=\"(Wait|Close app|OK)\"[^>]*bounds=\"\[(\d+),(\d+)\]
 in_front() { adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$PKG"; }
 
 # Taps the centre of the first on-screen element whose text is exactly $2 (mode text), starts with $2 (mode
-# prefix) or whose content description is $2 (mode desc). One UI dump per look, up to 4 looks ~1.5 s apart (a
+# prefix), contains $2 (mode contains) or whose content description is $2 (mode desc). One UI dump per look, up to 4 looks ~1.5 s apart (a
 # slow emulator can still be drawing); a "not responding" dialog in the dump is dismissed, and if the app has
 # left the front it is brought back, so one stray Back can't spoil the rest of the run. Saves the UI tree and
 # notes it if there's no such element.
@@ -84,7 +84,7 @@ if "isn't responding" in texts or "keeps stopping" in texts:
             sys.exit(0)
 for n in nodes:
     t, d = n.get("text") or "", n.get("content-desc") or ""
-    if (mode == "text" and t == label) or (mode == "prefix" and t.startswith(label)) or (mode == "desc" and d == label):
+    if (mode == "text" and t == label) or (mode == "prefix" and t.startswith(label)) or (mode == "contains" and label in t) or (mode == "desc" and d == label):
         print(centre(n))
         break
 PY
@@ -351,7 +351,9 @@ suite_search() {
     sleep 2
     adb shell input text "Akane"
     sleep 2
-    tap prefix "Declasse Cousin Carlo's Akane"
+    # Matched by part of its name: the collectibles data (data branch) dropped the maker, "Declasse", on 2026-12-23,
+    # and the app shows the downloaded name once it has it.
+    tap contains "Cousin Carlo's Akane"
     sleep 3
     tap text "Mark found"
     shot 09d-toast-over-sheet 1
