@@ -327,6 +327,14 @@ suite_games() {
 # Suite search: the dock's search on the map, a car's sheet, the toast over a sheet, a thing at several spots.
 suite_search() {
     sleep 6
+    # Tapping away a "not responding" dialog at start-up can fall through onto a pin, whose sheet hides the dock: close
+    # any open sheet first (back() brings the app to the front again if there was none and Back left it).
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Make the sheet smaller"'; then
+        note "a sheet was open at the start; closing it"
+        back 1
+        back 1
+    fi
     # The map has no search bar of its own any more: the dock's search button says "Search Leonida" there (1.10.0).
     tap desc "Search"
     shot 09a-map-search-hint 2
