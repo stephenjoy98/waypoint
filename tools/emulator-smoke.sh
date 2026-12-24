@@ -5,12 +5,16 @@
 # saves a screenshot of each, a screen recording, the UI tree where a tap missed, and the logs. Exits non-zero only
 # if the app crashed.
 #
-#   tools/emulator-smoke.sh <debug.apk> <version> [output dir]
+#   tools/emulator-smoke.sh <debug.apk> <version> [output dir] [suite]
+#
+# suite = map, games, search, collections, settings or all (default). CI runs the suites at the same time, each on its own
+# emulator (app-common docs/CI.md); screenshot names don't overlap, so they can share one folder.
 set -uo pipefail
 
 APK=$1
 VERSION=$2
 OUT=${3:-emulator-output}
+SUITE=${4:-all}
 PKG=io.github.stephenjoy98.waypoint
 mkdir -p "$OUT"
 NOTES="$OUT/steps.txt"
@@ -18,8 +22,10 @@ NOTES="$OUT/steps.txt"
 
 note() { echo "$*" | tee -a "$NOTES"; }
 
+# Waits (default 2 s, or $2) for the screen to settle, then saves a screenshot. Taps already wait for what
+# they tap, so this pause only covers the animation into the new screen.
 shot() {
-    sleep "${2:-3}"
+    sleep "${2:-2}"
     adb exec-out screencap -p > "$OUT/$1.png" && note "screenshot $1"
 }
 
@@ -48,7 +54,7 @@ for m in re.finditer(r'text=\"(Wait|Close app|OK)\"[^>]*bounds=\"\[(\d+),(\d+)\]
 in_front() { adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$PKG"; }
 
 # Taps the centre of the first on-screen element whose text is exactly $2 (mode text), starts with $2 (mode
-# prefix) or whose content description is $2 (mode desc). One UI dump per look, up to 4 looks ~1.5 s apart (a
+# prefix), contains $2 (mode contains) or whose content description is $2 (mode desc). One UI dump per look, up to 4 looks ~1.5 s apart (a
 # slow emulator can still be drawing); a "not responding" dialog in the dump is dismissed, and if the app has
 # left the front it is brought back, so one stray Back can't spoil the rest of the run. Saves the UI tree and
 # notes it if there's no such element.
@@ -78,7 +84,7 @@ if "isn't responding" in texts or "keeps stopping" in texts:
             sys.exit(0)
 for n in nodes:
     t, d = n.get("text") or "", n.get("content-desc") or ""
-    if (mode == "text" and t == label) or (mode == "prefix" and t.startswith(label)) or (mode == "desc" and d == label):
+    if (mode == "text" and t == label) or (mode == "prefix" and t.startswith(label)) or (mode == "contains" and label in t) or (mode == "desc" and d == label):
         print(centre(n))
         break
 PY
@@ -157,7 +163,7 @@ adb wait-for-device
 # Screen size, for taps in map space (pins are drawn by MapLibre, so they aren't in the UI tree).
 read -r SW SH <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -n1 | tr x ' ')"
 
-note "Waypoint $VERSION on $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+note "Suite $SUITE: Waypoint $VERSION on $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 
 # -g grants the runtime permissions it asks for (notifications).
 adb install -r -g "$APK" | tee -a "$NOTES"
@@ -182,73 +188,76 @@ zoom_out_and_drag() {
     for _ in 1 2 3 4; do adb shell input swipe $((SW / 2)) $((SH / 4)) $((SW / 2)) $((SH * 3 / 4)) 200; sleep 0.5; done
     shot "$1-dragged" 3
 }
-# The map's tiles come over the network; give them time.
-shot 01-map-gta6 12
 
-# Zoom in on the centre (double tap), then tap pins near the middle until one opens its sheet.
-adb shell input tap $((SW / 2)) $((SH / 2)); adb shell input tap $((SW / 2)) $((SH / 2))
-shot 02-map-zoomed 6
-# The zoom buttons (1.10.0).
-tap desc "Zoom in"
-tap desc "Zoom in"
-shot 02b-zoom-buttons 3
-tap desc "Zoom out"
-tap desc "Zoom out"
-sleep 1
-# Taps around the middle of the map until a pin opens its sheet (or a chooser for pins on one spot).
-open_a_pin() {
-    local dx dy
-    for dy in 0 -60 60 -120 120 -180 180; do
-        for dx in 0 -60 60 -120 120; do
-            adb shell input tap $((SW / 2 + dx)) $((SH / 2 + dy))
-            sleep 2
-            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-            if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"\|text="Found"\|here"'; then return 0; fi
+# Suite map: the GTA VI map, zoom, a pin's sheet (small, regular, closed), the filters sheet and its search.
+suite_map() {
+    # The map's tiles come over the network; give them time.
+    shot 01-map-gta6 12
+
+    # Zoom in on the centre (double tap), then tap pins near the middle until one opens its sheet.
+    adb shell input tap $((SW / 2)) $((SH / 2)); adb shell input tap $((SW / 2)) $((SH / 2))
+    shot 02-map-zoomed 6
+    # The zoom buttons (1.10.0).
+    tap desc "Zoom in"
+    tap desc "Zoom in"
+    shot 02b-zoom-buttons 3
+    tap desc "Zoom out"
+    tap desc "Zoom out"
+    sleep 1
+    # Taps around the middle of the map until a pin opens its sheet (or a chooser for pins on one spot).
+    open_a_pin() {
+        local dx dy
+        for dy in 0 -60 60 -120 120 -180 180; do
+            for dx in 0 -60 60 -120 120; do
+                adb shell input tap $((SW / 2 + dx)) $((SH / 2 + dy))
+                sleep 2
+                adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+                if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"\|text="Found"\|here"'; then return 0; fi
+            done
         done
-    done
-    return 1
-}
-opened=""
-open_a_pin && opened=1
-if [ -n "$opened" ]; then
-    note "opened a pin's sheet"
-    shot 03-item-sheet 4
-    tap text "Mark found"
-    shot 04-item-found 2
-    # 1.16.0: the sheet dims the map but leaves it usable. Panning the map brightens it and makes the sheet small;
-    # a swipe up makes it regular again; a swipe down makes it small, and a second one closes it.
-    adb shell input swipe 300 700 700 760 400
-    shot 04b-sheet-small 2
-    adb shell input swipe 540 2250 540 1300 300
-    shot 04c-sheet-regular 2
-    adb shell input swipe 540 1500 540 2350 300
-    shot 04d-sheet-swiped-small 2
-    # adb's short swipes lose some of their movement, so this one is as long as a real thumb's.
-    adb shell input swipe 540 2000 540 2390 400
-    shot 04e-sheet-closed 2
-    if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then
-        note "MISSING: the sheet is still open after two swipes down; trying a longer one"
-        adb shell input swipe 540 2000 540 2390 400; sleep 2
-        shot 04f-sheet-longer-swipe 1
-        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-        if adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then note "MISSING: still open"; back; else note "a longer swipe closed it"; fi
+        return 1
+    }
+    opened=""
+    open_a_pin && opened=1
+    if [ -n "$opened" ]; then
+        note "opened a pin's sheet"
+        shot 03-item-sheet 4
+        tap text "Mark found"
+        shot 04-item-found 2
+        # 1.16.0: the sheet dims the map but leaves it usable. Panning the map brightens it and makes the sheet small;
+        # a swipe up makes it regular again; a swipe down makes it small, and a second one closes it.
+        adb shell input swipe 300 700 700 760 400
+        shot 04b-sheet-small 2
+        adb shell input swipe 540 2250 540 1300 300
+        shot 04c-sheet-regular 2
+        adb shell input swipe 540 1500 540 2350 300
+        shot 04d-sheet-swiped-small 2
+        # adb's short swipes lose some of their movement, so this one is as long as a real thumb's.
+        adb shell input swipe 540 2000 540 2390 400
+        shot 04e-sheet-closed 2
+        if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then
+            note "MISSING: the sheet is still open after two swipes down; trying a longer one"
+            adb shell input swipe 540 2000 540 2390 400; sleep 2
+            shot 04f-sheet-longer-swipe 1
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+            if adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then note "MISSING: still open"; back; else note "a longer swipe closed it"; fi
+        else
+            note "sheet: small, regular, small, closed"
+        fi
     else
-        note "sheet: small, regular, small, closed"
+        note "MISSING: no pin opened near the centre"
     fi
-else
-    note "MISSING: no pin opened near the centre"
-fi
 
-tap prefix "Showing "
-shot 05-filters 2
-# Section pills pick one section at a time (1.12.1): Collectible cards, then Exploration replaces it.
-tap text "Collectible cards"
-tap text "Exploration"
-shot 05a-filters-one-section 2
-# A short section keeps the sheet at full height. Stunts is off-screen on a narrow phone: scroll the chips first.
-adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
-read -r cx cy <<< "$(python3 -I - "$OUT/.ui.xml" <<'PY'
+    tap prefix "Showing "
+    shot 05-filters 2
+    # Section pills pick one section at a time (1.12.1): Collectible cards, then Exploration replaces it.
+    tap text "Collectible cards"
+    tap text "Exploration"
+    shot 05a-filters-one-section 2
+    # A short section keeps the sheet at full height. Stunts is off-screen on a narrow phone: scroll the chips first.
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+    read -r cx cy <<< "$(python3 -I - "$OUT/.ui.xml" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 try:
     root = ET.parse(sys.argv[1]).getroot()
@@ -260,247 +269,299 @@ for n in root.iter("node"):
         print((x1 + x2) // 2, (y1 + y2) // 2)
         break
 PY
-)"
-if [ -n "${cx:-}" ]; then adb shell input swipe "$cx" "$cy" 100 "$cy" 400; sleep 1; fi
-tap text "Stunts"
-shot 05a2-filters-short-section 2
-tap text "Stunts"
-# The sheet's search finds collections by their types too: "cars" lists Standout vehicles (1.10.0).
-tap prefix "Search collections"
-sleep 1
-adb shell input text "cars"
-shot 05b-filters-search-cars 2
-back
-back
-
-tap text "GTA VI"
-shot 06-game-picker 2
-tap text "Grand Theft Auto V"
-shot 07-map-gta5 12
-zoom_out_and_drag 07a-gta5
-tap text "GTA V"
-tap text "Grand Theft Auto IV"
-shot 08-map-gta4 10
-# Pins must open after changing game (the tap listener used to keep the first game's pins and find nothing).
-if open_a_pin; then
-    note "opened a GTA IV pin after changing game"
-    shot 08b-gta4-pin-sheet 3
+    )"
+    if [ -n "${cx:-}" ]; then adb shell input swipe "$cx" "$cy" 100 "$cy" 400; sleep 1; fi
+    tap text "Stunts"
+    shot 05a2-filters-short-section 2
+    tap text "Stunts"
+    # The sheet's search finds collections by their types too: "cars" lists Standout vehicles (1.10.0).
+    tap prefix "Search collections"
+    sleep 1
+    adb shell input text "cars"
+    shot 05b-filters-search-cars 2
     back
-else
-    note "MISSING: no GTA IV pin opened after changing game"
-fi
-zoom_out_and_drag 08c-gta4
-tap text "GTA IV"
-tap text "Grand Theft Auto VI"
-sleep 4
+    back
+}
 
-# The map has no search bar of its own any more: the dock's search button says "Search Leonida" there (1.10.0).
-tap desc "Search"
-shot 09a-map-search-hint 2
-adb shell input text "flamingo"
-shot 09-search 3
-# The search is a floating card over the map (1.9.0); its back arrow closes it.
-tap desc "Close search"
+# Suite games: the game picker, GTA V and GTA IV (fit and drag limits, a GTA IV pin), back to GTA VI.
+suite_games() {
+    # Taps around the middle of the map until a pin opens its sheet (or a chooser for pins on one spot).
+    open_a_pin() {
+        local dx dy
+        for dy in 0 -60 60 -120 120 -180 180; do
+            for dx in 0 -60 60 -120 120; do
+                adb shell input tap $((SW / 2 + dx)) $((SH / 2 + dy))
+                sleep 2
+                adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+                if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"\|text="Found"\|here"'; then return 0; fi
+            done
+        done
+        return 1
+    }
 
-# A car's sheet with its picture (GTABase's): search, open the result on the map.
-front
-tap desc "Search"
-sleep 2
-adb shell input text "Infernus"
-sleep 2
-tap prefix "'96 Pegassi Infernus"
-shot 09b-vehicle-sheet 8
-back 1
+    # The map's tiles come over the network; give them time.
+    sleep 8
 
-# Finishing a category from an open sheet: the toast (and, with animations on, the confetti) shows above the sheet.
-front
-tap desc "Search"
-sleep 2
-adb shell input text "Akane"
-sleep 2
-tap prefix "Declasse Cousin Carlo's Akane"
-sleep 3
-tap text "Mark found"
-shot 09d-toast-over-sheet 1
-sleep 5
-tap text "Found"
-back 1
+    tap text "GTA VI"
+    shot 06-game-picker 2
+    tap text "Grand Theft Auto V"
+    shot 07-map-gta5 12
+    zoom_out_and_drag 07a-gta5
+    tap text "GTA V"
+    tap text "Grand Theft Auto IV"
+    shot 08-map-gta4 10
+    # Pins must open after changing game (the tap listener used to keep the first game's pins and find nothing).
+    if open_a_pin; then
+        note "opened a GTA IV pin after changing game"
+        shot 08b-gta4-pin-sheet 3
+        back
+    else
+        note "MISSING: no GTA IV pin opened after changing game"
+    fi
+    zoom_out_and_drag 08c-gta4
+    tap text "GTA IV"
+    tap text "Grand Theft Auto VI"
+    sleep 4
+}
 
-# A thing found at several spots (1.15.0): its sheet lists the other spots, the map rings and numbers them, and
-# Show all fits them on screen with a small sheet; Just this goes back to the one.
-front
-tap desc "Search"
-sleep 2
-adb shell input text "Dumpster"
-sleep 2
-tap prefix "Dumpster Lawyer"
-shot 09e-repeated-sheet 6
-# 1.18.0: the sheet opens down to "At N spots"; the list shows when it's pulled up or the header is tapped.
-tap desc "Show the list of spots"
-shot 09e2-list-shown 3
-# 1.17.0: the arrows beside Mark found step through the spots (the map hops there, its tile lit); only the list
-# scrolls, with its scrollbar.
-tap desc "Next spot"
-shot 09f-next-spot 3
-tap desc "Next spot"
-shot 09f2-next-spot-again 3
-adb shell input swipe 540 2250 540 1850 600
-shot 09f3-list-scrolled 2
-tap text "Show all"
-shot 09g-show-all 5
-tap text "Just this"
-shot 09h-just-this 5
-back 1
-shot 09i-map-before-tabs 2
+# Suite search: the dock's search on the map, a car's sheet, the toast over a sheet, a thing at several spots.
+suite_search() {
+    sleep 6
+    # Tapping away a "not responding" dialog at start-up can fall through onto a pin, whose sheet hides the dock: close
+    # any open sheet first (back() brings the app to the front again if there was none and Back left it).
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Make the sheet smaller"'; then
+        note "a sheet was open at the start; closing it"
+        back 1
+        back 1
+    fi
+    # The map has no search bar of its own any more: the dock's search button says "Search Leonida" there (1.10.0).
+    tap desc "Search"
+    shot 09a-map-search-hint 2
+    adb shell input text "flamingo"
+    shot 09-search 3
+    # The search is a floating card over the map (1.9.0); its back arrow closes it.
+    tap desc "Close search"
 
-front
-tap desc "Collections"
-shot 10-collections 3
-# The floating dock's search button opens the search card with the keyboard; on the tab it searches the whole game.
-tap desc "Search"
-sleep 1
-adb shell input text "gauntlet"
-sleep 2
-shot 10b-collections-search 2
-tap desc "Close search"
-# Categories are searchable too (1.10.0): "cars" lists the Cars type, which opens Standout vehicles' Cars page.
-tap desc "Search"
-sleep 1
-adb shell input text "cars"
-sleep 2
-shot 10c-category-search 2
-tap text "Cars"
-shot 10d-category-cars 3
-back
-back
-tap_scrolling text "Cocaine Flamingos"
-shot 11-collection 3
-back
-tap_scrolling text "Standout vehicles"
-shot 11b-standout-tiles 3
-# A kind's tile opens its type's page with that kind picked; Back returns to the tiles.
-tap text "Supercars"
-shot 11c-standout-cars-supercars 3
-# Ticking all of a kind finishes it: confetti and a toast. Then un-tick them again.
-tap desc "Tick them all"
-tap text "Tick all"
-shot 11c2-celebration 1
-sleep 5
-tap desc "Un-tick them all"
-tap text "Un-tick all"
-sleep 2
-# An item opens on the map with its sheet; Back closes the sheet and comes back to this page.
-tap prefix "Cheetah (1010"
-shot 11c3-item-from-list 6
-back 1
-shot 11c4-back-to-list 3
-back
-tap_scrolling text "Helicopters"
-shot 11d-standout-helicopters 3
-back
-# The search searches the page first, then the whole game.
-tap desc "Search"
-sleep 1
-adb shell input text "volatus"
-sleep 2
-shot 11e-standout-search 2
-tap desc "Close search"
-# Let the card and the keyboard finish closing, or Back lands on them instead of the page.
-sleep 2
-back
-tap_scrolling text "Landmarks"
-shot 12-collection-landmarks 3
-back
-# GTABase's features (1.14.0): the Places section (last), random events counted once per event (Missions, above),
-# and the portal's steps in order (Exploration, further up).
-tap_scrolling text "Parking garages"
-shot 12b-places-parking-garages 3
-back
-tap_scrolling text "Random events" up
-shot 12c-random-events 3
-back
-tap_scrolling text "Vice City portal" up
-shot 12d-vice-city-portal 3
-back
-# A section opens the Collections tab scrolled to it.
-tap desc "Search"
-sleep 1
-adb shell input text "vehicles"
-sleep 2
-tap text "Vehicles"
-shot 10e-category-section 3
+    # A car's sheet with its picture (GTABase's): search, open the result on the map.
+    front
+    tap desc "Search"
+    sleep 2
+    adb shell input text "Infernus"
+    sleep 2
+    tap prefix "'96 Pegassi Infernus"
+    shot 09b-vehicle-sheet 8
+    back 1
 
-tap desc "Settings"
-shot 13-settings 2
-tap text "Map"
-shot 13b-map-settings 2
-back
-tap text "Your progress"
-shot 13c-your-progress 2
-back
-tap text "Look and feel"
-shot 13d-look 2
-tap text "Light"
-shot 14-look-light 2
-back
-shot 14b-settings-light 2
-# The map opens where it was left (1.15.0), not at the game's default view.
-tap desc "Map"
-shot 15-map-light 8
-tap desc "Settings"
-tap text "Look and feel"
-tap text "Dark"
-back
-tap desc "Map"
-shot 15b-map-dark 8
-# Winter theme (1.18.0): on by itself in December to February. Off, then the map without snow, then on again.
-tap desc "Settings"
-tap text "Look and feel"
-tap_scrolling text "Winter"
-shot 15c-winter-off 2
-back
-tap desc "Map"
-shot 15d-map-no-snow 4
-tap desc "Settings"
-tap text "Look and feel"
-tap_scrolling text "Winter"
-shot 15e-winter-on 2
-back
-# The dock's snow button is gone (1.19.0): Settings → Look and feel → Winter is the switch.
-tap desc "Map"
-adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Snow o' && note "MISSING: the dock still has a snow button"
-shot 15f-dock-no-snow-button 2
-tap desc "Settings"
-tap_scrolling text "Updates"
-shot 17-updates 4
-back
-tap_scrolling text "About Waypoint"
-shot 18-about 3
-tap prefix "See all"
-shot 19-about-features 2
-back
-for i in 1 2; do adb shell input swipe 540 1800 540 700 300; done
-shot 20-about-credits 2
-tap_scrolling text "Changelog" up
-shot 21-changelog 3
-back
-for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
-shot 22-about-bottom 2
-# What's new after an update (1.19.0: short): pretend the last version seen was 1.17.2, then open the app again.
-adb shell am force-stop "$PKG"; sleep 1
-adb shell "run-as $PKG sed -i 's|name=\"last_seen_version\">[^<]*<|name=\"last_seen_version\">1.17.2<|' shared_prefs/waypoint.xml"
-adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
-shot 22b-whats-new-short 6
-tap text "All the notes"
-shot 22c-whats-new-all 3
-tap text "Just the gist"
-tap text "Got it"
-shot 22d-after-whats-new 2
-# Leaves the app on purpose (raw Back presses, not back(), which would bring it to the front again).
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-shot 23-home-again 3
+    # Finishing a category from an open sheet: the toast (and, with animations on, the confetti) shows above the sheet.
+    front
+    tap desc "Search"
+    sleep 2
+    adb shell input text "Akane"
+    sleep 2
+    # Matched by part of its name: the collectibles data (data branch) dropped the maker, "Declasse", on 2026-12-23,
+    # and the app shows the downloaded name once it has it.
+    tap contains "Cousin Carlo's Akane"
+    sleep 3
+    tap text "Mark found"
+    shot 09d-toast-over-sheet 1
+    sleep 5
+    tap text "Found"
+    back 1
+
+    # A thing found at several spots (1.15.0): its sheet lists the other spots, the map rings and numbers them, and
+    # Show all fits them on screen with a small sheet; Just this goes back to the one.
+    front
+    tap desc "Search"
+    sleep 2
+    adb shell input text "Dumpster"
+    sleep 2
+    tap prefix "Dumpster Lawyer"
+    shot 09e-repeated-sheet 6
+    # 1.18.0: the sheet opens down to "At N spots"; the list shows when it's pulled up or the header is tapped.
+    tap desc "Show the list of spots"
+    shot 09e2-list-shown 3
+    # 1.17.0: the arrows beside Mark found step through the spots (the map hops there, its tile lit); only the list
+    # scrolls, with its scrollbar.
+    tap desc "Next spot"
+    shot 09f-next-spot 3
+    tap desc "Next spot"
+    shot 09f2-next-spot-again 3
+    adb shell input swipe 540 2250 540 1850 600
+    shot 09f3-list-scrolled 2
+    tap text "Show all"
+    shot 09g-show-all 5
+    tap text "Just this"
+    shot 09h-just-this 5
+    back 1
+    shot 09i-map-before-tabs 2
+}
+
+# Suite collections: the Collections tab, its search, Standout vehicles, a celebration, an item from a list, GTABase's sections.
+suite_collections() {
+    front
+    tap desc "Collections"
+    shot 10-collections 3
+    # The floating dock's search button opens the search card with the keyboard; on the tab it searches the whole game.
+    tap desc "Search"
+    sleep 1
+    adb shell input text "gauntlet"
+    sleep 2
+    shot 10b-collections-search 2
+    tap desc "Close search"
+    # Categories are searchable too (1.10.0): "cars" lists the Cars type, which opens Standout vehicles' Cars page.
+    tap desc "Search"
+    sleep 1
+    adb shell input text "cars"
+    sleep 2
+    shot 10c-category-search 2
+    tap text "Cars"
+    shot 10d-category-cars 3
+    back
+    back
+    tap_scrolling text "Cocaine Flamingos"
+    shot 11-collection 3
+    back
+    tap_scrolling text "Standout vehicles"
+    shot 11b-standout-tiles 3
+    # A kind's tile opens its type's page with that kind picked; Back returns to the tiles.
+    tap text "Supercars"
+    shot 11c-standout-cars-supercars 3
+    # Ticking all of a kind finishes it: confetti and a toast. Then un-tick them again.
+    tap desc "Tick them all"
+    tap text "Tick all"
+    shot 11c2-celebration 1
+    sleep 5
+    tap desc "Un-tick them all"
+    tap text "Un-tick all"
+    sleep 2
+    # An item opens on the map with its sheet; Back closes the sheet and comes back to this page.
+    tap prefix "Cheetah (1010"
+    shot 11c3-item-from-list 6
+    back 1
+    shot 11c4-back-to-list 3
+    back
+    tap_scrolling text "Helicopters"
+    shot 11d-standout-helicopters 3
+    back
+    # The search searches the page first, then the whole game.
+    tap desc "Search"
+    sleep 1
+    adb shell input text "volatus"
+    sleep 2
+    shot 11e-standout-search 2
+    tap desc "Close search"
+    # Let the card and the keyboard finish closing, or Back lands on them instead of the page.
+    sleep 2
+    back
+    tap_scrolling text "Landmarks"
+    shot 12-collection-landmarks 3
+    back
+    # GTABase's features (1.14.0): the Places section (last), random events counted once per event (Missions, above),
+    # and the portal's steps in order (Exploration, further up).
+    tap_scrolling text "Parking garages"
+    shot 12b-places-parking-garages 3
+    back
+    tap_scrolling text "Random events" up
+    shot 12c-random-events 3
+    back
+    tap_scrolling text "Vice City portal" up
+    shot 12d-vice-city-portal 3
+    back
+    # A section opens the Collections tab scrolled to it.
+    tap desc "Search"
+    sleep 1
+    adb shell input text "vehicles"
+    sleep 2
+    tap text "Vehicles"
+    shot 10e-category-section 3
+}
+
+# Suite settings: Settings, light and dark maps, winter, Updates, About, Changelog, What's new.
+suite_settings() {
+    tap desc "Settings"
+    shot 13-settings 2
+    tap text "Map"
+    shot 13b-map-settings 2
+    back
+    tap text "Your progress"
+    shot 13c-your-progress 2
+    back
+    tap text "Look and feel"
+    shot 13d-look 2
+    tap text "Light"
+    shot 14-look-light 2
+    back
+    shot 14b-settings-light 2
+    # The map opens where it was left (1.15.0), not at the game's default view.
+    tap desc "Map"
+    shot 15-map-light 8
+    tap desc "Settings"
+    tap text "Look and feel"
+    tap text "Dark"
+    back
+    tap desc "Map"
+    shot 15b-map-dark 8
+    # Winter theme (1.18.0): on by itself in December to February. Off, then the map without snow, then on again.
+    tap desc "Settings"
+    tap text "Look and feel"
+    tap_scrolling text "Winter"
+    shot 15c-winter-off 2
+    back
+    tap desc "Map"
+    shot 15d-map-no-snow 4
+    tap desc "Settings"
+    tap text "Look and feel"
+    tap_scrolling text "Winter"
+    shot 15e-winter-on 2
+    back
+    # The dock's snow button is gone (1.19.0): Settings → Look and feel → Winter is the switch.
+    tap desc "Map"
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Snow o' && note "MISSING: the dock still has a snow button"
+    shot 15f-dock-no-snow-button 2
+    tap desc "Settings"
+    tap_scrolling text "Updates"
+    shot 17-updates 4
+    back
+    tap_scrolling text "About Waypoint"
+    shot 18-about 3
+    tap prefix "See all"
+    shot 19-about-features 2
+    back
+    for i in 1 2; do adb shell input swipe 540 1800 540 700 300; done
+    shot 20-about-credits 2
+    tap_scrolling text "Changelog" up
+    shot 21-changelog 3
+    back
+    for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
+    shot 22-about-bottom 2
+    # What's new after an update (1.19.0: short): pretend the last version seen was 1.17.2, then open the app again.
+    adb shell am force-stop "$PKG"; sleep 1
+    adb shell "run-as $PKG sed -i 's|name=\"last_seen_version\">[^<]*<|name=\"last_seen_version\">1.17.2<|' shared_prefs/waypoint.xml"
+    adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
+    shot 22b-whats-new-short 6
+    tap text "All the notes"
+    shot 22c-whats-new-all 3
+    tap text "Just the gist"
+    tap text "Got it"
+    shot 22d-after-whats-new 2
+    # Leaves the app on purpose (raw Back presses, not back(), which would bring it to the front again).
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+    shot 23-home-again 3
+}
+
+case "$SUITE" in
+    map) suite_map ;;
+    games) suite_games ;;
+    search) suite_search ;;
+    collections) suite_collections ;;
+    settings) suite_settings ;;
+    all) suite_map; suite_games; suite_search; suite_collections; suite_settings ;;
+    *) note "Unknown suite: $SUITE"; exit 2 ;;
+esac
+
 
 kill "$REC" 2> /dev/null
 sleep 3
