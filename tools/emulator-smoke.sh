@@ -31,6 +31,8 @@ shot() {
 
 # The emulator itself sometimes shows "… isn't responding" (often the launcher); tap Wait so it doesn't block.
 dismiss_system_dialogs() {
+    # A failed dump would leave the previous tree behind, and "Wait" would be tapped where the dialog no longer is.
+    adb shell rm -f /sdcard/ui.xml
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     if adb shell cat /sdcard/ui.xml | grep -q "isn't responding\|keeps stopping"; then
         local xy
