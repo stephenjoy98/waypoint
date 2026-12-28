@@ -227,8 +227,10 @@ jobs:
 
       # Downloading the emulator sometimes fails on GitHub's side ("unknown archive"), so a failed run is tried
       # once more; a second failure (a crash both times, say) fails the job.
+      # Bounded too: a run takes about 7 minutes, and one that hangs or loses its way must leave time for the second try.
       - name: Run on the emulator
         id: emu
+        timeout-minutes: 13
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:

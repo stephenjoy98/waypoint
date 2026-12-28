@@ -31,6 +31,8 @@ shot() {
 
 # The emulator itself sometimes shows "… isn't responding" (often the launcher); tap Wait so it doesn't block.
 dismiss_system_dialogs() {
+    # A failed dump would leave the previous tree behind, and "Wait" would be tapped where the dialog no longer is.
+    adb shell rm -f /sdcard/ui.xml
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     if adb shell cat /sdcard/ui.xml | grep -q "isn't responding\|keeps stopping"; then
         local xy
@@ -168,6 +170,8 @@ note "Suite $SUITE: Waypoint $VERSION on $(adb shell getprop ro.build.version.re
 # -g grants the runtime permissions it asks for (notifications).
 adb install -r -g "$APK" | tee -a "$NOTES"
 
+# Every haptic played goes to the log (app-common's docs/HAPTICS.md); steps.txt lists them at the end.
+adb shell setprop log.tag.Haptics VERBOSE
 adb logcat -c
 adb shell screenrecord --time-limit 170 --bit-rate 3000000 /sdcard/run.mp4 &
 REC=$!
@@ -568,6 +572,7 @@ sleep 3
 adb pull /sdcard/run.mp4 "$OUT/run.mp4" > /dev/null 2>&1 || note "no screen recording"
 
 adb logcat -d > "$OUT/logcat.txt"
+note "haptics played: $(grep -o 'Haptics *: .*' "$OUT/logcat.txt" | sed 's/.*: //' | tr -d '\r' | sort | uniq -c | awk '{printf "%s x%s, ", $2, $1}')"
 # What the daily collectibles check (pack/PackData) did: up to date, updated, or why it couldn't.
 grep -E "PackData|DataWorker" "$OUT/logcat.txt" | tail -n 5 | sed 's/^/data check: /' | while read -r l; do note "$l"; done || true
 grep -E "MapHop" "$OUT/logcat.txt" | tail -n 4 | sed 's/^/hop: /' | while read -r l; do note "$l"; done || true
