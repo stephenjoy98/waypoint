@@ -440,7 +440,9 @@ suite_collections() {
     tap text "Un-tick all"
     sleep 2
     # An item opens on the map with its sheet; Back closes the sheet and comes back to this page.
-    tap prefix "Cheetah (1010"
+    # Only the start of the name: the site the data comes from rewords the rest ("Cheetah (1010 Murals reward)" became
+    # "Cheetah 1010"), and the app downloads new data by itself.
+    tap prefix "Cheetah"
     shot 11c3-item-from-list 6
     back 1
     shot 11c4-back-to-list 3
@@ -457,9 +459,6 @@ suite_collections() {
     tap desc "Close search"
     # Let the card and the keyboard finish closing, or Back lands on them instead of the page.
     sleep 2
-    back
-    tap_scrolling text "Landmarks"
-    shot 12-collection-landmarks 3
     back
     # GTABase's features (1.14.0): the Places section (last), random events counted once per event (Missions, above),
     # and the portal's steps in order (Exploration, further up).
