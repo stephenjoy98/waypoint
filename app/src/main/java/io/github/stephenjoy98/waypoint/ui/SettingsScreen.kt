@@ -146,8 +146,8 @@ fun ProgressScreen(onBack: () -> Unit) {
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)!!.use { it.write(Progress.exportJson().toByteArray()) }
                 }
-            }.onSuccess { snackbar.showSnackbar("Progress saved to a file") }
-                .onFailure { snackbar.showSnackbar("Couldn't save the file: ${it.message}") }
+            }.onSuccess { Haptics.play(Haptic.CONFIRM); snackbar.showSnackbar("Progress saved to a file") }
+                .onFailure { Haptics.play(Haptic.REJECT); snackbar.showSnackbar("Couldn't save the file: ${it.message}") }
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -160,7 +160,7 @@ fun ProgressScreen(onBack: () -> Unit) {
                     Progress.parseImport(text, { key -> gta6.item(key)?.key ?: gta6.items.firstOrNull { it.key.endsWith(":$key") }?.key })
                 }
             }.onSuccess { importing = it }
-                .onFailure { snackbar.showSnackbar("Couldn't read that file: ${it.message}") }
+                .onFailure { Haptics.play(Haptic.REJECT); snackbar.showSnackbar("Couldn't read that file: ${it.message}") }
         }
     }
 
