@@ -4,6 +4,13 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.22.1] - 2026-12-28
+
+### Fixed
+
+- **Lists show the newest collectibles**: after new collectibles were downloaded, some pages could keep showing the old names and
+  counts. If that happened on your phone, the app downloads them again by itself.
+
 ## [1.22.0] - 2026-12-28
 
 ### Added

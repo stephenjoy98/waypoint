@@ -29,7 +29,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   a newer push cancels an older branch run, gradle.properties turns on the build and configuration caches. New taps go
   in the suite they belong to. Every progress update in chat starts with `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left`
   (CI: `python3 -I app-common/tools/ci_progress.py <owner/repo> <branch>`).
-- Version in `gradle.properties` → `appVersion` (currently **1.22.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.22.1**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -260,3 +260,6 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - **1.22.0 (user, 2026-12-28)**: app-common's snow that piles up, slides, falls and turns with the phone; `UpdateNotes` for an update's
   notes (`notesText` is gone); its haptics by Google's guides (its docs/HAPTICS.md: read it before adding a control). Gaps
   filled here: saving and reading a progress file (the rest already buzzed: checked).
+- **1.22.1 (user, 2026-12-28)**: lists kept old collectibles after a data update: the daily check and the one on opening ran at once, and
+  the first to finish deleted the other's `.part` folder, so the set kept only its manifest. `PackData.refresh` holds a mutex, and
+  `complete` refuses a set with files missing, on download and on start (then it's downloaded again).

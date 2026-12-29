@@ -177,7 +177,8 @@ made.
 (`PackData.SCHEMA`), else from the APK. `pack/DataWorker` (WorkManager, daily, and on opening after 12 hours) calls
 `PackData.refresh`: it reads the data branch's manifest from raw.githubusercontent.com and `install` downloads the
 files whose checksum differs from both the APK's and the set in use, checks each checksum, parses every pack, then
-renames `<version>.part` into place. `PackData.version` changes, and pages keyed on the pack reload it. Progress
+checks that no file is missing (`complete`, also on every start) and renames `<version>.part` into place. Only one
+refresh runs at a time (a mutex), since each tidies away every other folder when it's done. `PackData.version` changes, and pages keyed on the pack reload it. Progress
 keys are stable across data versions, so ticks carry over. `ui/BackgroundHaptics` plays the download ticks and
 REFRESHED (and the update's READY) while the app is on screen.
 

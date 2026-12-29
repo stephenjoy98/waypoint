@@ -79,4 +79,32 @@ class PackDataTest {
         }.onSuccess { fail("kept a pack that doesn't read") }
         assertFalse(File(root, bad.version.toString()).exists())
     }
+
+    /** Two checks at once (the daily one and the one on opening): the first to finish tidied away the other's files. */
+    @Test
+    fun keepsNoSetWithFilesMissing() {
+        val root = Files.createTempDirectory("packdata").toFile()
+        val remote = changed(newGta5, bundled.version + 1)
+        runCatching {
+            PackData.install(remote, bundled, null, root, fetch = { _, _ -> newGta5 }, readBundled = ::readBundled,
+                manifestBytes = {
+                    File(root, "${remote.version}.part").deleteRecursively()
+                    manifestJson(remote).toByteArray()
+                })
+        }.onSuccess { fail("kept a set without its files") }
+        assertFalse(File(root, remote.version.toString()).exists())
+    }
+
+    /** A set left without its files by an older version isn't used, nor one whose file was cut short. */
+    @Test
+    fun knowsWhenFilesAreMissing() {
+        val dir = Files.createTempDirectory("packdata").toFile()
+        val remote = changed(newGta5, bundled.version + 1)
+        assertFalse(PackData.complete(dir, remote, bundled))
+        val file = File(dir, "packs/gta5/pack.json").apply { parentFile!!.mkdirs() }
+        file.writeBytes(newGta5.copyOf(100))
+        assertFalse(PackData.complete(dir, remote, bundled))
+        file.writeBytes(newGta5)
+        assertTrue(PackData.complete(dir, remote, bundled))
+    }
 }
