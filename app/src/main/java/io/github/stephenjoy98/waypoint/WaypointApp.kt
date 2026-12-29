@@ -18,6 +18,8 @@ class WaypointApp : Application() {
         Prefs.init(this)
         Progress.init(this)
         PackData.init(this)
+        // A damaged download was dropped: look for the collectibles again as the app opens, not half a day later.
+        if (PackData.droppedIncomplete) Prefs.dataCheckedAt = 0L
         Account.init(this)
         // Something ticked off is backed up soon after (when signed in and automatic backup is on).
         Progress.onChanged = { SyncWorker.runNow(this, changed = true) }

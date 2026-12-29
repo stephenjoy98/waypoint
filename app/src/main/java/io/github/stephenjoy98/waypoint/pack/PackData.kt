@@ -4,6 +4,8 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -21,7 +23,7 @@ import java.security.MessageDigest
  * filesDir, named by its version). Files that match the bundled ones aren't downloaded; they're read from the APK.
  *
  * A downloaded set is used only while it's newer than the bundled one, so an app update with newer packs wins, and
- * only if its schema is one this version reads ([SCHEMA]).
+ * only if its schema is one this version reads ([SCHEMA]) and none of its files are missing ([complete]).
  */
 object PackData {
     /** The pack format this version of the app reads (tools/data_manifest.py SCHEMA). */
@@ -47,6 +49,9 @@ object PackData {
     private var bundled: Manifest? = null
     // The downloaded set in use: its folder and manifest, or null to read everything from the APK.
     private var active: Pair<File, Manifest>? = null
+    // One refresh at a time: the daily check and the one on opening can start together, and the first to finish
+    // tidies away every other folder, the other's half-made set included.
+    private val refreshing = Mutex()
     private val _version = MutableStateFlow(0L)
     private val _progress = MutableStateFlow<Float?>(null)
 
@@ -58,6 +63,10 @@ object PackData {
 
     private fun root(context: Context) = File(context.filesDir, "packdata")
 
+    /** True when [init] found a downloaded set with files missing and dropped it: worth downloading again soon. */
+    var droppedIncomplete = false
+        private set
+
     /** Reads the bundled manifest and picks up a downloaded set that's newer. Called once, as the app starts. */
     @Synchronized
     fun init(context: Context) {
@@ -67,10 +76,13 @@ object PackData {
         val newest = root(context).listFiles()?.filter { it.isDirectory && it.name.toLongOrNull() != null }
             ?.maxByOrNull { it.name.toLong() }
         val m = newest?.let { dir -> runCatching { Manifest.parse(File(dir, "manifest.json").readText()) }.getOrNull()?.let { dir to it } }
-        if (m != null && m.second.schema == SCHEMA && m.second.version > b.version) {
+        val wanted = m != null && m.second.schema == SCHEMA && m.second.version > b.version
+        if (m != null && wanted && complete(m.first, m.second, b)) {
             active = m
         } else {
-            // Older than what the app brought (it was updated since), or a format it doesn't read: not needed.
+            // Older than what the app brought (it was updated since), a format it doesn't read, or files missing
+            // (before 1.22.1 two downloads at once could leave that): not needed, or downloaded again.
+            droppedIncomplete = wanted
             root(context).deleteRecursively()
         }
         _version.value = (active?.second ?: b).version
@@ -85,9 +97,12 @@ object PackData {
 
     /**
      * Looks for newer collectibles and downloads them. True when a new set is now in use. Network and checksum
-     * failures leave things as they were (and throw, so the worker can try again later).
+     * failures leave things as they were (and throw, so the worker can try again later). A second call waits for the
+     * first, then finds nothing newer.
      */
-    suspend fun refresh(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun refresh(context: Context): Boolean = refreshing.withLock { refreshNow(context) }
+
+    private suspend fun refreshNow(context: Context): Boolean = withContext(Dispatchers.IO) {
         init(context)
         val remote = Manifest.parse(String(download(MANIFEST_URL)))
         val current = active?.second ?: bundled!!
@@ -161,9 +176,21 @@ object PackData {
         val m = manifestBytes()
         check(Manifest.parse(String(m)).version == remote.version) { "The manifest changed while downloading" }
         File(tmp.apply { mkdirs() }, "manifest.json").writeBytes(m)
+        check(complete(tmp, remote, bundled)) { "Some of the new collectibles went missing" }
         dir.deleteRecursively()
         check(tmp.renameTo(dir)) { "Couldn't keep the new collectibles" }
         return dir to needed.size
+    }
+
+    /**
+     * Whether the set [m] in [dir] has every file the APK ([bundled]) doesn't have in the same version. [open] falls
+     * back to the APK for a file that isn't there, so a set with one missing would quietly show old collectibles.
+     * Looks only at names and sizes: it runs as the app starts, and the checksums were checked on download.
+     */
+    internal fun complete(dir: File, m: Manifest, bundled: Manifest): Boolean = m.files.all { (path, sha) ->
+        bundled.files[path] == sha || File(dir, path).let { f ->
+            f.isFile && (m.sizes[path] ?: 0L).let { it == 0L || it == f.length() }
+        }
     }
 
     private fun download(url: String, onBytes: (Long) -> Unit = {}): ByteArray {
