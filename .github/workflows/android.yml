@@ -320,7 +320,7 @@ jobs:
             suite=${dir%/}; suite=${suite##*-}
             cp "$dir"*.png out/ 2> /dev/null || true
             [ -f "$dir/steps.txt" ] && { printf '\n===== %s =====\n' "$suite"; cat "$dir/steps.txt"; } >> out/steps.txt
-            for f in logcat.txt crash.txt run.mp4; do
+            for f in logcat.txt crash.txt run.mp4 back.mp4; do
               [ -f "$dir/$f" ] && cp "$dir/$f" "out/${f%.*}-$suite.${f##*.}"
             done
           done

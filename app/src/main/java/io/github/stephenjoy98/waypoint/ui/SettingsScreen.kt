@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.localization.LocalizationTiles
 import io.github.stephenjoy98.common.ui.PageScaffold
 import io.github.stephenjoy98.common.ui.WideAlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -58,6 +59,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
             SettingsTree(
                 "Waypoint", BuildConfig.VERSION_NAME, updateStatus(), updateWaiting(),
                 onLook = { open(Page.Look) }, onUpdates = { open(Page.Updates) }, onAbout = { open(Page.About) },
+                onLocalization = { open(Page.Localization) },
                 account = {
                     val u = user
                     if (u != null) SignedInRow(u.displayName, u.email, u.photoUrl?.toString(), "Backup") { open(Page.Account) }
@@ -83,6 +85,12 @@ fun SettingsPage(title: String, onBack: () -> Unit, snackbar: SnackbarHostState?
     PageScaffold(title, onBack, snackbar) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp), content = content)
     }
+
+/** Localization: app-common's page, the same in every app (the date format, and sharing it with my other apps). */
+@Composable
+fun LocalizationScreen(onBack: () -> Unit) = SettingsPage("Localization", onBack) {
+    LocalizationTiles("Waypoint")
+}
 
 /** Look and feel: app-common's tiles, the same in every app. */
 @Composable

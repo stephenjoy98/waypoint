@@ -182,11 +182,14 @@ files whose checksum differs from both the APK's and the set in use, checks each
 checks that no file is missing (`complete`, also on every start) and renames `<version>.part` into place. Only one
 refresh runs at a time (a mutex), since each tidies away every other folder when it's done. `PackData.version` changes, and pages keyed on the pack reload it. Progress
 keys are stable across data versions, so ticks carry over. `ui/BackgroundHaptics` plays the download ticks and
-REFRESHED (and the update's READY) while the app is on screen.
+REFRESHED (and the update's READY, unless an update bar is on screen: those play app-common's `DownloadHaptics`) while
+the app is on screen. Every sheet is app-common's `AppSheet`; the map's own `MapSheet` has `SheetHaptics()`.
 
 ## Settings as a tree
 
 The first page is app-common's `SettingsTree`, which decides the order in every app. All of it is in `ui/SettingsScreen.kt`:
 `SettingsScreen`: the account (app-common's `SignInRow` or `SignedInRow`; `AccountScreen` and `BackupScreen` are its `AccountPage` and `BackupPage`), Look and
-feel (`LookScreen`), Map (`MapSettingsScreen`), Your progress (`ProgressScreen`), Updates, About. A new setting goes on the
+feel (`LookScreen`), Map (`MapSettingsScreen`), Your progress (`ProgressScreen`), Localization (`LocalizationScreen`: app-common's `LocalizationTiles`;
+`Localization.init` in `WaypointApp`, `SharedSettingsProvider` in the manifest, `SharedSettings.pull` in `MainActivity.onStart`),
+Updates, About. A new setting goes on the
 page it belongs to, or a new `section(…)` with its own `Page` in `MainActivity`; never as a tile on the first page.

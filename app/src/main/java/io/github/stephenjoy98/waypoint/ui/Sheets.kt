@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.haptics.SheetHaptics
+import io.github.stephenjoy98.common.ui.AppSheet
 import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.ui.MaterialIcon
 import io.github.stephenjoy98.common.ui.SectionHeader
@@ -455,6 +457,8 @@ fun MapSheet(
     canGrow: Boolean = false, grown: Boolean = false, onGrownChange: (Boolean) -> Unit = {},
     content: @Composable (androidx.compose.ui.input.nestedscroll.NestedScrollConnection) -> Unit,
 ) {
+    // Felt once as it comes up (app-common's SHEET), not when it changes size or shows another spot or item.
+    SheetHaptics()
     val haptic = rememberHaptic()
     val scope = rememberCoroutineScope()
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -649,7 +653,7 @@ fun GamePickerSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> 
     val haptic = rememberHaptic()
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val hidden by Prefs.hidden.collectAsStateWithLifecycle()
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    AppSheet(onDismissRequest = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             Text("Your games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, bottom = 16.dp))
             val packs = remember { Packs.all(context) }
@@ -758,7 +762,7 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
     }
     fun setVisible(cols: List<Collection>, on: Boolean) = cols.forEach { Prefs.setVisible(pack.id, it.id, it.visibleByDefault, on) }
     // The page's colour behind the cards, as on the Collections tab (white cards on grey in a light theme).
-    ModalBottomSheet(
+    AppSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
@@ -884,7 +888,7 @@ private fun io.github.stephenjoy98.waypoint.pack.ItemGroup.matchesName(q: String
 fun StackSheet(pack: MapPack, items: List<Item>, onPick: (Item) -> Unit, onDismiss: () -> Unit) {
     val marks by Progress.marks.collectAsStateWithLifecycle()
     val collected = remember(marks, pack.id) { Progress.collected(marks, pack.id) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
                 "${items.size} here", style = MaterialTheme.typography.titleLarge,

@@ -33,7 +33,7 @@ shot() {
 dismiss_system_dialogs() {
     # A failed dump would leave the previous tree behind, and "Wait" would be tapped where the dialog no longer is.
     adb shell rm -f /sdcard/ui.xml
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
     if adb shell cat /sdcard/ui.xml | grep -q "isn't responding\|keeps stopping"; then
         local xy
         xy=$(adb shell cat /sdcard/ui.xml | python3 -I -c "
@@ -65,7 +65,7 @@ tap() {
     for try in 1 2 3 4; do
         # A failed dump would leave the previous tree behind; start from none.
         adb shell rm -f /sdcard/ui.xml
-        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
         adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
         xy=$(python3 -I - "$OUT/.ui.xml" "$mode" "$label" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
@@ -116,7 +116,7 @@ PY
 # Back, then make sure the app is still in front (Back on a top-level screen leaves it).
 # The checked state and centre of the switch on the row whose title is $1, from one UI dump: "true 980 1234".
 switch_at() {
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
     adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
 xml = sys.stdin.read(); title = sys.argv[1]
@@ -147,7 +147,7 @@ tap_scrolling() {
     [ "${3:-}" = up ] && from=700 to=1900
     [ "$mode" = text ] && attr=text || attr=content-desc
     for _ in $(seq 20); do
-        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
         if adb shell cat /sdcard/ui.xml > "$OUT/.ui.xml" && grep -q "$attr=\"$label\"" "$OUT/.ui.xml"; then
             # Found, but low on the screen it can sit behind the floating dock: scroll it up a little first.
             local y
@@ -192,6 +192,7 @@ adb install -r -g "$APK" | tee -a "$NOTES"
 
 # Every haptic played goes to the log (app-common's docs/HAPTICS.md); steps.txt lists them at the end.
 adb shell setprop log.tag.Haptics VERBOSE
+adb logcat -G 16M
 adb logcat -c
 adb shell screenrecord --time-limit 170 --bit-rate 3000000 /sdcard/run.mp4 &
 REC=$!
@@ -235,7 +236,7 @@ suite_map() {
             for dx in 0 -60 60 -120 120; do
                 adb shell input tap $((SW / 2 + dx)) $((SH / 2 + dy))
                 sleep 2
-                adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+                adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
                 if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"\|text="Found"\|here"'; then return 0; fi
             done
         done
@@ -259,11 +260,11 @@ suite_map() {
         # adb's short swipes lose some of their movement, so this one is as long as a real thumb's.
         adb shell input swipe 540 2000 540 2390 400
         shot 04e-sheet-closed 2
-        if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then
+        if adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then
             note "MISSING: the sheet is still open after two swipes down; trying a longer one"
             adb shell input swipe 540 2000 540 2390 400; sleep 2
             shot 04f-sheet-longer-swipe 1
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+            adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" >/dev/null 2>&1
             if adb shell cat /sdcard/ui.xml | grep -qE 'text="(Mark found|Found|Tick all|All done)"'; then note "MISSING: still open"; back; else note "a longer swipe closed it"; fi
         else
             note "sheet: small, regular, small, closed"
@@ -279,7 +280,7 @@ suite_map() {
     tap text "Exploration"
     shot 05a-filters-one-section 2
     # A short section keeps the sheet at full height. Stunts is off-screen on a narrow phone: scroll the chips first.
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
     adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
     read -r cx cy <<< "$(python3 -I - "$OUT/.ui.xml" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
@@ -316,7 +317,7 @@ suite_games() {
             for dx in 0 -60 60 -120 120; do
                 adb shell input tap $((SW / 2 + dx)) $((SH / 2 + dy))
                 sleep 2
-                adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+                adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
                 if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"\|text="Found"\|here"'; then return 0; fi
             done
         done
@@ -353,7 +354,7 @@ suite_search() {
     sleep 6
     # Tapping away a "not responding" dialog at start-up can fall through onto a pin, whose sheet hides the dock: close
     # any open sheet first (back() brings the app to the front again if there was none and Back left it).
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
     if adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Make the sheet smaller"'; then
         note "a sheet was open at the start; closing it"
         back 1
@@ -464,12 +465,16 @@ suite_collections() {
     # "Cheetah 1010"), and the app downloads new data by itself.
     tap prefix "Cheetah"
     shot 11c3-item-from-list 6
+    # A recording of the swipes back, to see whether the page flashes as it goes (app-common 4ec5a95): back.mp4.
+    adb shell screenrecord --time-limit 25 --bit-rate 6000000 /sdcard/back.mp4 &
+    RECORDING=$!
+    sleep 1
     # A swipe back that's let go at the edge again is cancelled: the map and its sheet must stay as they were (eb9a4e0).
     adb shell "input motionevent DOWN 2 1300; input motionevent MOVE 120 1300; input motionevent MOVE 260 1300; input motionevent MOVE 120 1300; input motionevent MOVE 2 1300; input motionevent UP 2 1300"
     shot 11c3b-map-after-cancelled-back 2
     # Each `input motionevent` is its own command, so the swipe's timing varies: say which way it went, and only press Back
     # when the map and its sheet are still there (otherwise the swipe already went back to the list).
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
     if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"'; then
         note "Cancelled swipe back: the map and its sheet stayed"
         back 1
@@ -477,7 +482,14 @@ suite_collections() {
         note "MISSING: the cancelled swipe back went back to the list instead (check whether the system or the app took it)"
     fi
     shot 11c4-back-to-list 3
-    back
+    # A whole swipe back from the type's list (Cars) to its collection (Standout vehicles), slowly, then let the recording finish.
+    adb shell input swipe 2 1300 800 1300 900
+    sleep 3
+    adb shell pkill -INT screenrecord > /dev/null 2>&1; wait "$RECORDING" 2> /dev/null; sleep 1
+    adb pull /sdcard/back.mp4 "$OUT/back.mp4" > /dev/null 2>&1 || note "no recording of the swipes back"
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -q "Andrew Node"; then note "MISSING: the swipe back didn't leave Cars; pressing Back"; back
+    else note "Swipe back: left Cars for Standout vehicles"; fi
     tap_scrolling text "Helicopters"
     shot 11d-standout-helicopters 3
     back
@@ -557,7 +569,7 @@ suite_settings() {
         shot 15g-tap-after-back 2
         # Wherever that tap went on the Settings page, come back to Look and feel and read the switch again.
         switch_at "Material expressive" > /dev/null || true
-        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
         if ! adb shell cat /sdcard/ui.xml | grep -q 'text="Material expressive"'; then
             adb shell cat /sdcard/ui.xml | grep -q 'text="Look and feel"' || back
             tap text "Look and feel"
@@ -589,9 +601,23 @@ suite_settings() {
     tap_scrolling text "Winter"
     shot 15e-winter-on 2
     back
+    # Settings › Localization (app-common, 1.23.0): the date format changes the dates shown; back to the default after.
+    tap desc "Settings"
+    tap_scrolling text "Localization"
+    shot 16-localization 2
+    tap text "Date format"
+    shot 16b-date-formats 2
+    tap text "31 January, 2028"
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -q 'text="31 January, 2028"'; then note "Localization: the date shows as 31 January, 2028"
+    else note "MISSING: the date format didn't change the date shown"; fi
+    shot 16c-date-changed 2
+    tap text "Date format"
+    tap text "2028-01-31"
+    back
     # The dock's snow button is gone (1.19.0): Settings → Look and feel → Winter is the switch.
     tap desc "Map"
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
     adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Snow o' && note "MISSING: the dock still has a snow button"
     shot 15f-dock-no-snow-button 2
     tap desc "Settings"

@@ -46,7 +46,9 @@ are checked against the source sites every day; when they change, the app downlo
   section, collection or kind in the results opens it.
   Items are listed alphabetically. An item opened from a list shows on the map, and Back returns to the list.
 - **Settings:** one short page of sections, each with a page of its own, in the same order in all my apps: your account
-  (backup, sign out), Look and feel, Map, Your progress, Updates, About.
+  (backup, sign out), Look and feel, Map, Your progress, Localization, Updates, About.
+- **Localization:** how dates are written (2028-01-31 by default), the same in all my apps on the phone if you like
+  (**Same in all my apps**; only harmless choices like this are shared, and no account is needed).
 - **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
@@ -54,7 +56,7 @@ are checked against the source sites every day; when they change, the app downlo
 - **Celebrations:** confetti and a toast when you finish a collection, a type or a kind.
 - **Collectibles updates:** new collectibles from the source sites arrive by themselves once a day, without an app
   update; only what changed is downloaded, and checked before it's used.
-- **Vibration:** progress bars tick as they fill and spinners tick while they work; a different pattern for each kind of action (tick, un-tick, finished, tick all, failed, pin, chip),
+- **Vibration:** firm, felt when a sheet comes up and all through an update's download; progress bars tick as they fill and spinners tick while they work; a different pattern for each kind of action (tick, un-tick, finished, tick all, failed, pin, chip),
   so you can feel what happened; it follows your phone's touch feedback setting.
 - Light and dark themes, colours from your wallpaper, Material expressive; updates itself from this repo's releases.
 - A winter theme, on by itself from December to February: snow falls over the map and the pages and piles up
