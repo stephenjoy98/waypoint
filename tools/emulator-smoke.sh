@@ -482,14 +482,14 @@ suite_collections() {
         note "MISSING: the cancelled swipe back went back to the list instead (check whether the system or the app took it)"
     fi
     shot 11c4-back-to-list 3
-    # A whole swipe back from the list to Collections, slowly, then let the recording finish.
+    # A whole swipe back from the type's list (Cars) to its collection (Standout vehicles), slowly, then let the recording finish.
     adb shell input swipe 2 1300 800 1300 900
     sleep 3
     adb shell pkill -INT screenrecord > /dev/null 2>&1; wait "$RECORDING" 2> /dev/null; sleep 1
     adb pull /sdcard/back.mp4 "$OUT/back.mp4" > /dev/null 2>&1 || note "no recording of the swipes back"
     adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
-    if adb shell cat /sdcard/ui.xml | grep -q 'text="Collections"'; then note "Swipe back: went back to Collections"
-    else note "MISSING: the swipe back didn't go back to Collections; pressing Back"; back; fi
+    if adb shell cat /sdcard/ui.xml | grep -q 'text="Supercars"'; then note "MISSING: the swipe back didn't leave Cars; pressing Back"; back
+    else note "Swipe back: left Cars for Standout vehicles"; fi
     tap_scrolling text "Helicopters"
     shot 11d-standout-helicopters 3
     back
