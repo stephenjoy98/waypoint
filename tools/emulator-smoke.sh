@@ -570,6 +570,12 @@ suite_settings() {
     # has faded out; the map is a MapLibre view).
     adb shell input keyevent KEYCODE_BACK
     shot 15h-map-after-back 1
+    shot 15h2-map-after-back-4s 3
+    # The same by the dock's Map tab, to compare: switching tabs makes the map view again, so its tiles take a moment either way.
+    tap desc "Settings"
+    tap desc "Map"
+    shot 15i-map-by-tab 1
+    shot 15i2-map-by-tab-4s 3
     tap desc "Settings"
     tap text "Look and feel"
     tap_scrolling text "Winter"
