@@ -35,7 +35,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   zone (America/Vancouver, never UTC), then a line per job (✓ done, … running, ✗ failed):
   `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM). It replaces the old 16-block bar. CI:
   `TZ=America/Vancouver python3 -I app-common/tools/ci_progress.py <owner/repo> <commit or branch>`; other work: estimate.
-- Version in `gradle.properties` → `appVersion` (currently **1.22.1**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.22.2**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -286,8 +286,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - **1.22.1 (user, 2026-12-28)**: lists kept old collectibles after a data update: the daily check and the one on opening ran at once, and
   the first to finish deleted the other's `.part` folder, so the set kept only its manifest. `PackData.refresh` holds a mutex, and
   `complete` refuses a set with files missing, on download and on start (then it's downloaded again).
-- **Waiting on app-common (2026-12-29)**: its `ui/Basics.kt` (57f930a) has `MaterialIcon`, `TipIconButton`, `WideAlertDialog`,
-  `EmptyState`; this app's own copies in `ui/Common.kt` win until deleted. A settings row that opens a question that can't be
-  undone uses `SettingRow(…, feel = Haptic.WARNING)` (eb23e85), not a buzz in `onClick` as "Start … again" still does. Its
-  `SearchField` was made from this app's search pill; `FloatingSearch` and `FilterSheet` still draw their own `TextField`.
-  All of it when the leader says to move the submodule (now 2d4e7b8).
+- **1.22.2 (leader, 2026-12-29, owner: "Go ahead with the tap fix")**: app-common at eb9a4e0: `PredictiveBackPages` no longer lets
+  a page that's leaving take taps (the smoke test's settings suite checks it with `switch_at`: slow animations, Back, a tap
+  where the Material expressive switch was, the switch must stay); `SettingRow(feel = Haptic.WARNING)` on "Start … again"; this
+  app's own `MaterialIcon`, `TipIconButton`, `BackButton`, `PageScaffold`, `WideAlertDialog`, `SectionHeader`, `EmptyState` are
+  gone from `ui/Common.kt` (imported from `io.github.stephenjoy98.common.ui`; `WebImage` stays, it's this app's); the filter
+  sheet's search is app-common's `SearchField`. The dock's search card keeps its own `TextField`: its back arrow and
+  see-through field inside the floating card aren't what `SearchField` draws (a search icon, a filled pill).

@@ -114,6 +114,26 @@ PY
 }
 
 # Back, then make sure the app is still in front (Back on a top-level screen leaves it).
+# The checked state and centre of the switch on the row whose title is $1, from one UI dump: "true 980 1234".
+switch_at() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+xml = sys.stdin.read(); title = sys.argv[1]
+nodes = re.findall(r"<node [^>]*>", xml)
+def box(n):
+    a = list(map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", n).groups())); return a
+row = next((box(n) for n in nodes if f"text=\"{title}\"" in n), None)
+if row:
+    y = (row[1] + row[3]) // 2
+    for n in nodes:
+        if "checkable=\"true\"" in n:
+            b = box(n)
+            if b[1] <= y <= b[3] and b[0] > row[0]:
+                print(re.search(r" checked=\"(\w+)\"", n).group(1), (b[0] + b[2]) // 2, (b[1] + b[3]) // 2); break
+' "$1"
+}
+
 back() {
     adb shell input keyevent KEYCODE_BACK
     sleep "${1:-2}"
@@ -444,6 +464,9 @@ suite_collections() {
     # "Cheetah 1010"), and the app downloads new data by itself.
     tap prefix "Cheetah"
     shot 11c3-item-from-list 6
+    # A swipe back that's let go at the edge again is cancelled: the map and its sheet must stay as they were (eb9a4e0).
+    adb shell "input motionevent DOWN 2 1300; input motionevent MOVE 120 1300; input motionevent MOVE 260 1300; input motionevent MOVE 120 1300; input motionevent MOVE 2 1300; input motionevent UP 2 1300"
+    shot 11c3b-map-after-cancelled-back 2
     back 1
     shot 11c4-back-to-list 3
     back
@@ -513,6 +536,40 @@ suite_settings() {
     back
     tap desc "Map"
     shot 15d-map-no-snow 4
+    # A tap right after Back must not reach the page just left (app-common eb9a4e0, 1.22.2). Snow is off here, so the UI dump
+    # can read the page. Slow animations make the leaving page stay on screen while the tap lands where its switch was.
+    tap desc "Settings"
+    tap text "Look and feel"
+    read -r EXP_BEFORE EXP_X EXP_Y <<< "$(switch_at "Material expressive")"
+    if [ -n "${EXP_X:-}" ]; then
+        adb shell settings put global animator_duration_scale 5
+        adb shell "input keyevent KEYCODE_BACK; sleep 0.3; input tap $EXP_X $EXP_Y"
+        sleep 4
+        adb shell settings put global animator_duration_scale 1
+        shot 15g-tap-after-back 2
+        # Wherever that tap went on the Settings page, come back to Look and feel and read the switch again.
+        switch_at "Material expressive" > /dev/null || true
+        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+        if ! adb shell cat /sdcard/ui.xml | grep -q 'text="Material expressive"'; then
+            adb shell cat /sdcard/ui.xml | grep -q 'text="Look and feel"' || back
+            tap text "Look and feel"
+        fi
+        read -r EXP_AFTER _ _ <<< "$(switch_at "Material expressive")"
+        if [ "$EXP_BEFORE" = "$EXP_AFTER" ]; then
+            note "Tap after Back: the page just left didn't take it (Material expressive stayed $EXP_BEFORE)"
+        else
+            note "MISSING: a tap right after Back changed Material expressive on the page just left ($EXP_BEFORE -> $EXP_AFTER)"
+            tap_scrolling text "Material expressive"
+        fi
+        back
+    else
+        note "MISSING: no Material expressive switch to try the tap after Back on"
+        back
+    fi
+    # Settings → Back goes to the map tab: the map must be drawn at once (app-common eb9a4e0 no longer places a page once it
+    # has faded out; the map is a MapLibre view).
+    adb shell input keyevent KEYCODE_BACK
+    shot 15h-map-after-back 1
     tap desc "Settings"
     tap text "Look and feel"
     tap_scrolling text "Winter"

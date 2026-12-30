@@ -1,5 +1,8 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.SearchField
+import io.github.stephenjoy98.common.ui.MaterialIcon
+import io.github.stephenjoy98.common.ui.SectionHeader
 import io.github.stephenjoy98.common.winter.snowCap
 import io.github.stephenjoy98.common.haptics.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -771,23 +774,12 @@ fun FilterSheet(pack: MapPack, onDismiss: () -> Unit) {
                 }
             }
             item(key = "search") {
-                TextField(
-                    value = query, onValueChange = { query = it },
-                    placeholder = { Text("Search collections and types", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    singleLine = true,
-                    leadingIcon = { MaterialIcon(R.drawable.ic_search, null) },
-                    trailingIcon = if (query.isNotEmpty()) ({
-                        IconButton(onClick = { haptic(Haptic.TAP); query = ""; keyboard?.hide() }) { MaterialIcon(R.drawable.ic_close, "Clear search") }
-                    }) else null,
-                    shape = RoundedCornerShape(28.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                // app-common's search bar: the same filled pill this sheet had, in the same shade.
+                SearchField(
+                    query, { query = it }, "Search collections and types",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    onSearch = { keyboard?.hide() },
                 )
             }
             item(key = "sections") {

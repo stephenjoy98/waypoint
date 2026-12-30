@@ -2,6 +2,7 @@
 
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.MaterialIcon
 import io.github.stephenjoy98.common.ui.dockColor
 import io.github.stephenjoy98.common.ui.LocalDockInset
 import androidx.compose.runtime.snapshotFlow

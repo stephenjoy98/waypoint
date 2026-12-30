@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.MaterialIcon
 import io.github.stephenjoy98.common.ui.AppDock
 import io.github.stephenjoy98.common.ui.DockButton
 import io.github.stephenjoy98.common.ui.DockTab

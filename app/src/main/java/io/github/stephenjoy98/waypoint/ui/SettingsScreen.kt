@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.ui.PageScaffold
+import io.github.stephenjoy98.common.ui.WideAlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -182,7 +184,8 @@ fun ProgressScreen(onBack: () -> Unit) {
             tile {
                 SettingRow(
                     R.drawable.ic_restore, "Start ${pack.short} again", "Un-tick everything in ${pack.name}",
-                    onClick = { haptic(Haptic.WARNING); confirmReset = true },
+                    feel = Haptic.WARNING,
+                    onClick = { confirmReset = true },
                 )
             }
         }
