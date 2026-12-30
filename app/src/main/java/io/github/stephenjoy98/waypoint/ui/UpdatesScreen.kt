@@ -1,5 +1,8 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import androidx.compose.runtime.DisposableEffect
+import io.github.stephenjoy98.common.haptics.DownloadHaptics
+import io.github.stephenjoy98.common.ui.AppSheet
 import io.github.stephenjoy98.common.ui.MaterialIcon
 import io.github.stephenjoy98.common.ui.PageScaffold
 import io.github.stephenjoy98.common.changelog.UpdateNotes
@@ -124,6 +127,7 @@ fun UpdatesScreen(onBack: () -> Unit) {
     val canInstall = remember(resumes) { context.packageManager.canRequestPackageInstalls() }
     LaunchedEffect(Unit) { if (Updater.state.value == Updater.State.Idle) Updater.check(context) }
     val release = state.release
+    UpdateDownloadHaptics(state)
 
     PageScaffold("Updates", onBack) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
@@ -145,7 +149,6 @@ fun UpdatesScreen(onBack: () -> Unit) {
                     (state as? Updater.State.Downloading)?.let {
                         Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(progress = { it.fraction }, modifier = Modifier.fillMaxWidth())
-                        io.github.stephenjoy98.common.haptics.ProgressHaptics(it.fraction)
                     }
                     if (release != null && release.notes.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))
@@ -273,7 +276,8 @@ fun UpdateSheet(onHome: Boolean) {
     }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close: () -> Unit = { scope.launch { sheet.hide() }.invokeOnCompletion { open = false; updating = false } }
-    ModalBottomSheet(
+    UpdateDownloadHaptics(state)
+    AppSheet(
         onDismissRequest = { open = false; updating = false },
         sheetState = sheet,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -294,7 +298,6 @@ fun UpdateSheet(onHome: Boolean) {
                     Text("Downloading… ${(s.fraction * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
-                    io.github.stephenjoy98.common.haptics.ProgressHaptics(s.fraction)
                     Spacer(Modifier.height(12.dp))
                 }
                 is Updater.State.Installing -> {
@@ -335,5 +338,26 @@ fun UpdateSheet(onHome: Boolean) {
                 }
             }
         }
+    }
+}
+
+/** How many update bars (the Updates page, the update sheet) are on screen: BackgroundHaptics leaves READY to them then. */
+object UpdateBars {
+    var shown by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+/**
+ * app-common's DownloadHaptics for the update: every step of the download, READY when it's downloaded, REJECT when it fails
+ * (or Android refuses it). Called outside the `when` that shows the bar, so the end is felt too.
+ */
+@Composable
+fun UpdateDownloadHaptics(state: Updater.State) {
+    DownloadHaptics(
+        (state as? Updater.State.Downloading)?.fraction,
+        done = state is Updater.State.Ready || state is Updater.State.Installing, failed = state is Updater.State.Failed,
+    )
+    DisposableEffect(Unit) {
+        UpdateBars.shown++
+        onDispose { UpdateBars.shown-- }
     }
 }

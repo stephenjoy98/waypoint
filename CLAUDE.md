@@ -35,7 +35,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   zone (America/Vancouver, never UTC), then a line per job (✓ done, … running, ✗ failed):
   `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM). It replaces the old 16-block bar. CI:
   `TZ=America/Vancouver python3 -I app-common/tools/ci_progress.py <owner/repo> <commit or branch>`; other work: estimate.
-- Version in `gradle.properties` → `appVersion` (currently **1.22.2**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.23.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -293,3 +293,14 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   gone from `ui/Common.kt` (imported from `io.github.stephenjoy98.common.ui`; `WebImage` stays, it's this app's); the filter
   sheet's search is app-common's `SearchField`. The dock's search card keeps its own `TextField`: its back arrow and
   see-through field inside the floating card aren't what `SearchField` draws (a search icon, a filled pill).
+
+- **1.23.0 (leader, 2026-12-30; owner approved app-common #48 as betas, "Don't release any as stable")**: app-common at 4ec5a95.
+  Every `ModalBottomSheet` is `AppSheet` (felt as it comes up); `MapSheet` has `SheetHaptics()` once per opening (it lives as
+  long as one opening). Update bars: `UpdateDownloadHaptics(state)` (app-common's `DownloadHaptics`, outside the `when`) on the
+  Updates page and in the update sheet, their own `ProgressHaptics` gone; `BackgroundHaptics` plays READY only when no update bar
+  is on screen (`UpdateBars.shown`), so it's felt once. Settings › Localization: `Localization.init` in `WaypointApp`,
+  `Page.Localization` → `LocalizationScreen` (`LocalizationTiles("Waypoint")`), `onLocalization` in `SettingsTree`,
+  `SharedSettingsProvider` in the manifest, `SharedSettings.pull` in `MainActivity.onStart`. No full date is shown anywhere in
+  this app (the progress file's name keeps ISO, it's a file name), so `Dates.show` has nothing to do yet: use it for any new one.
+  Smoke test: settings suite opens Localization, picks "31 January, 2028", checks it, puts ISO back; every `uiautomator dump`
+  deletes the old ui.xml first, and `logcat -G 16M` (app-common docs/CI.md traps 8 and 9).

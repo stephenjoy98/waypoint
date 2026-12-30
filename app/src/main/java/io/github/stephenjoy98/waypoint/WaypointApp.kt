@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.waypoint
 
+import io.github.stephenjoy98.common.localization.Localization
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,6 +17,8 @@ class WaypointApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        // Settings › Localization (app-common): the date format, shared with my other apps if they say so.
+        Localization.init(getSharedPreferences("waypoint", MODE_PRIVATE))
         Progress.init(this)
         PackData.init(this)
         // A damaged download was dropped: look for the collectibles again as the app opens, not half a day later.

@@ -4,6 +4,21 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.23.0] - 2026-12-30
+
+### Added
+
+- **Settings → Localization**, just above Updates: choose how dates are written (2028-01-31 by default, or 31 January, 2028
+  and others), and **Same in all my apps** to use the same choice in my other apps on this phone.
+
+### Changed
+
+- Vibrations are stronger, and you feel every sheet as it comes up, the map's sheet included (once, not each time it changes size).
+- An update's download is felt all the way through: every step of a quick download, a buzz when it's ready and another if it fails or
+  Android refuses it, on the Updates page and in the update sheet.
+- Swiping back: the page stays solid under your finger, a little smaller, with the page behind darkened; a page with the map goes
+  at once when you let go.
+
 ## [1.22.2] - 2026-12-29
 
 ### Fixed

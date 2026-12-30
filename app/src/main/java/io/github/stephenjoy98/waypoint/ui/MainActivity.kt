@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.waypoint.ui
 
+import io.github.stephenjoy98.common.sharing.SharedSettings
+import androidx.lifecycle.lifecycleScope
 import io.github.stephenjoy98.common.ui.dockInset
 import io.github.stephenjoy98.common.ui.LocalDockInset
 import io.github.stephenjoy98.common.ui.PredictiveBackPages
@@ -86,6 +88,7 @@ sealed interface Page {
     data object Changelog : Page
     data object Features : Page
     data object Updates : Page
+    data object Localization : Page
 
     fun key(): String = when (this) {
         is Collection -> "collection:$packId:$id" + if (type != null) "\n$type\n${kind.orEmpty()}" else ""
@@ -98,6 +101,7 @@ sealed interface Page {
         Changelog -> "changelog"
         Features -> "features"
         Updates -> "updates"
+        Localization -> "settings/localization"
     }
 
     companion object {
@@ -117,6 +121,7 @@ sealed interface Page {
             key == "changelog" -> Changelog
             key == "features" -> Features
             key == "updates" -> Updates
+            key == "settings/localization" -> Localization
             else -> null
         }
     }
@@ -172,6 +177,8 @@ class MainActivity : ComponentActivity() {
         if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > NEW_SESSION_AFTER_MS) UpdatePrompt.offeredThisSession = false
         UpdateWorker.runNow(this)
         SyncWorker.runNow(this)
+        // What my other apps chose on their Localization page, when "Same in all my apps" is on (never from the Application).
+        lifecycleScope.launch { SharedSettings.pull(this@MainActivity) }
         io.github.stephenjoy98.waypoint.pack.DataWorker.runIfDue(this)
     }
 
@@ -375,6 +382,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                         Page.Changelog -> ChangelogScreen(::pop)
                         Page.Features -> FeaturesScreen(::pop)
                         Page.Updates -> UpdatesScreen(::pop)
+                        Page.Localization -> LocalizationScreen(::pop)
                     }
                 }
             }
