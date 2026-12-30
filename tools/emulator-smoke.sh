@@ -465,6 +465,10 @@ suite_collections() {
     # "Cheetah 1010"), and the app downloads new data by itself.
     tap prefix "Cheetah"
     shot 11c3-item-from-list 6
+    # A recording of the swipes back, to see whether the page flashes as it goes (app-common 4ec5a95): back.mp4.
+    adb shell screenrecord --time-limit 25 --bit-rate 6000000 /sdcard/back.mp4 &
+    RECORDING=$!
+    sleep 1
     # A swipe back that's let go at the edge again is cancelled: the map and its sheet must stay as they were (eb9a4e0).
     adb shell "input motionevent DOWN 2 1300; input motionevent MOVE 120 1300; input motionevent MOVE 260 1300; input motionevent MOVE 120 1300; input motionevent MOVE 2 1300; input motionevent UP 2 1300"
     shot 11c3b-map-after-cancelled-back 2
@@ -478,7 +482,14 @@ suite_collections() {
         note "MISSING: the cancelled swipe back went back to the list instead (check whether the system or the app took it)"
     fi
     shot 11c4-back-to-list 3
-    back
+    # A whole swipe back from the list to Collections, slowly, then let the recording finish.
+    adb shell input swipe 2 1300 800 1300 900
+    sleep 3
+    adb shell pkill -INT screenrecord > /dev/null 2>&1; wait "$RECORDING" 2> /dev/null; sleep 1
+    adb pull /sdcard/back.mp4 "$OUT/back.mp4" > /dev/null 2>&1 || note "no recording of the swipes back"
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -q 'text="Collections"'; then note "Swipe back: went back to Collections"
+    else note "MISSING: the swipe back didn't go back to Collections; pressing Back"; back; fi
     tap_scrolling text "Helicopters"
     shot 11d-standout-helicopters 3
     back
