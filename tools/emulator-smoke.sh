@@ -488,7 +488,7 @@ suite_collections() {
     adb shell pkill -INT screenrecord > /dev/null 2>&1; wait "$RECORDING" 2> /dev/null; sleep 1
     adb pull /sdcard/back.mp4 "$OUT/back.mp4" > /dev/null 2>&1 || note "no recording of the swipes back"
     adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1
-    if adb shell cat /sdcard/ui.xml | grep -q 'text="Supercars"'; then note "MISSING: the swipe back didn't leave Cars; pressing Back"; back
+    if adb shell cat /sdcard/ui.xml | grep -q "Andrew Node"; then note "MISSING: the swipe back didn't leave Cars; pressing Back"; back
     else note "Swipe back: left Cars for Standout vehicles"; fi
     tap_scrolling text "Helicopters"
     shot 11d-standout-helicopters 3
