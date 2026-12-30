@@ -467,7 +467,15 @@ suite_collections() {
     # A swipe back that's let go at the edge again is cancelled: the map and its sheet must stay as they were (eb9a4e0).
     adb shell "input motionevent DOWN 2 1300; input motionevent MOVE 120 1300; input motionevent MOVE 260 1300; input motionevent MOVE 120 1300; input motionevent MOVE 2 1300; input motionevent UP 2 1300"
     shot 11c3b-map-after-cancelled-back 2
-    back 1
+    # Each `input motionevent` is its own command, so the swipe's timing varies: say which way it went, and only press Back
+    # when the map and its sheet are still there (otherwise the swipe already went back to the list).
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -q 'text="Mark found"'; then
+        note "Cancelled swipe back: the map and its sheet stayed"
+        back 1
+    else
+        note "MISSING: the cancelled swipe back went back to the list instead (check whether the system or the app took it)"
+    fi
     shot 11c4-back-to-list 3
     back
     tap_scrolling text "Helicopters"
