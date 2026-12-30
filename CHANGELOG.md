@@ -4,6 +4,17 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.22.2] - 2026-12-29
+
+### Fixed
+
+- A tap right after going back no longer presses something on the page you just left.
+- **Start again** in Settings → Your progress gives one warning buzz, not two.
+
+### Changed
+
+- The dock's tabs get narrower on a narrow screen, so they always fit.
+
 ## [1.22.1] - 2026-12-28
 
 ### Fixed

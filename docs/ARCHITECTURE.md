@@ -10,7 +10,7 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
 ├── pack/                MapPack (games: maps, projection, sections, collections, items), Packs, Pictures
 ├── progress/            Progress: what's been found, merge, export/import
 ├── cloud/               Optional Firebase backup: FirebaseGate, Account, Backup, SyncWorker
-├── data/                Prefs (settings, current game, filters, map layer) and the changelog parser
+├── data/                Prefs (settings, current game, filters, map layer)
 ├── update/              Self-update from GitHub releases
 └── ui/                  MainActivity (tabs + pages), MapScreen, CollectionsScreen, Sheets (item, game picker,
                          filters, search), SettingsScreen, BackupScreen, AboutScreen, UpdatesScreen;
@@ -121,15 +121,15 @@ scrolling to it (`CollectionsScreen(jumpTo)`), a collection or type with `Page.C
 (`GroupedCollectionScreen` starts on that type and kind). `FilterSheet` (Sheets.kt) has its own search over
 collection, section and type names, section chips and a switch per section.
 
-`ui/FloatingSearch.kt`: `FloatingDock` (app-common's `AppDock` since 1.19.1: the tabs in a floating pill and a round search button, drawn by `App` over
+`ui/FloatingSearch.kt`: `FloatingDock` (app-common's `AppDock` since 1.19.1, its tabs narrower when they don't fit: the tabs in a floating pill and a round search button, drawn by `App` over
 the tabs and collection pages; pages leave `LocalDockInset` free at the bottom so their last rows scroll clear of
 it) and `SearchPanel` (search in a floating card at the top over the current screen, keyboard up, results under the
 field, the card only as tall as its results). Each page says what it holds with `SearchScopeEffect(name, items, hint)`
 (a list in `LocalSearchScopes`, newest last); the card searches the last one first, then the whole game.
 
 The vibrations come from app-common's haptics engine (`io.github.stephenjoy98.common.haptics`): a `Haptic` kind per
-kind of action (TAP, SELECT, ON, OFF, LONG_PRESS, CONFIRM, WARNING, REJECT, DONE), each with its own pattern played by
-multihaptic with fallbacks for every phone. There's no switch: it follows the phone's touch feedback setting. `SettingRow` and the About
+kind of action (which one when: app-common's `docs/HAPTICS.md`), each with its own pattern played by multihaptic: the
+phone's tuned effects where it has them, short clicks elsewhere, never a buzz. There's no switch: it follows the phone's touch feedback setting. `SettingRow` and the About
 parts buzz by themselves; the app wraps its own clicks with `tapped { }` and its switches with `haptic.switch(…)`.
 `ui/Haptics.kt` keeps only the progress helpers. Ticking goes through `mark()` (one item) and `tickAll()` (a list), which ask `Celebrations.finished()` whether the
 change finished the collection, a type or a kind, and if so buzz `DONE` and show `ui/Celebration.kt`: Konfetti
@@ -149,8 +149,10 @@ cards. Lists with a capped card at the top get 6 dp more room above it. The dock
 
 ## Shared code (app-common)
 
-The theme, settings tiles, About parts, the apps list and every icon come from app-common. Its README and CLAUDE.md
-hold the shared rules. Change shared things there, push its `main`, then `git submodule update --remote app-common`.
+The theme, settings tiles, About parts, the apps list, the dock, the changelog and What's new, the basics (`MaterialIcon`,
+`TipIconButton`, `BackButton`, `PageScaffold`, `WideAlertDialog`, `SectionHeader`, `EmptyState`, `SearchField`) and every
+icon come from app-common. Its README and CLAUDE.md hold the shared rules. Shared things change only there, through the
+"app-common" chat (app-common `docs/ROLLOUT.md`); this app then moves its submodule to the commit it names.
 
 ## Versions, CI and updates
 

@@ -13,9 +13,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 
 - **The shared rules live in [app-common](https://github.com/stephenjoy98/app-common)** (its README.md and CLAUDE.md;
   user, 2026-12-13: "Use app-common repo for all instructions"): theme, Gmail-style settings tiles, About parts,
-  apps list, Material Round icons, mockup first, SemVer + CHANGELOG, beta/stable CI, wide dialogs, no emoji. Change
-  shared things in app-common (push its `main`), then `git submodule update --remote app-common` here. New icons:
-  app-common's `tools/make_icons.py`.
+  apps list, Material Round icons, mockup first, SemVer + CHANGELOG, beta/stable CI, wide dialogs, no emoji. Read its
+  CLAUDE.md, README.md and docs/ (CI.md, HAPTICS.md, ROLLOUT.md) from its latest `main`; where notes disagree, the newest
+  dated one counts. Shared things change only in app-common, and **this chat doesn't change app-common itself**: see
+  "How we work: one leader" below. New icons: ask the leader (app-common's `tools/make_icons.py`).
 - Owner **@stephenjoy98** (Canada). Repo **`stephenjoy98/waypoint`**, public, default branch `main`; a session's work
   branch is merged by PR. Licence GPL-3.0-or-later + NOTICE section 7 exception. Commit trailers from the session's
   system reminder; no model names in commits or code.
@@ -27,9 +28,14 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   <out> <suite>`, `all` runs every one) on a cached emulator snapshot → `screenshots` merges them onto ci-screenshots
   (steps.txt has a section per suite); `publish` on main after build + unit-tests. Docs-only pushes skip the emulator,
   a newer push cancels an older branch run, gradle.properties turns on the build and configuration caches. New taps go
-  in the suite they belong to. Every progress update in chat starts with `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left`
-  (CI: `python3 -I app-common/tools/ci_progress.py <owner/repo> <branch>`).
-- Version in `gradle.properties` → `appVersion` (currently **1.22.1**). Keep README, THIRD_PARTY_NOTICES and About
+  in the suite they belong to. One check named `emulator` (`emulator-passed`) stands for the whole matrix, as main's
+  protection rule asks (app-common docs/CI.md, 2026-12-27).
+- **Progress in chat (user, 2026-12-24; 20 blocks and the finish time, 2026-12-28)**: every progress update starts with a
+  bar of 20 blocks (5% each) in backticks, the percentage, the time left and when it will be done, in the owner's time
+  zone (America/Vancouver, never UTC), then a line per job (✓ done, … running, ✗ failed):
+  `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM). It replaces the old 16-block bar. CI:
+  `TZ=America/Vancouver python3 -I app-common/tools/ci_progress.py <owner/repo> <commit or branch>`; other work: estimate.
+- Version in `gradle.properties` → `appVersion` (currently **1.22.2**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -54,6 +60,23 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   groups with `collectible: true` only, icons `images/icons/<icon>.png` tinted by a HUD colour index (the site's
   `#..`-list in its script, found by shape) on a dark disc. Both use game units like gtadb (checked on landmarks).
   Checklists (`checks`) count like the sites: unique keys; the tests check the sites' counts.
+
+## How we work: one leader (owner, 2026-12-29)
+
+- The chat named "app-common" is the **leader**: it looks after the app-common repo, every app's version and all messages
+  between chats (app-common `docs/ROLLOUT.md`; `python3 -I app-common/tools/app_versions.py` shows where each app stands).
+- Message only the leader (`send_message`), never another app's chat; if another chat writes here, tell the leader.
+- Never push to app-common or open or merge pull requests there. Something shared to add, change or fix: send the leader
+  what and why, the file, and the code if tried here. Don't build a copy in this app meanwhile. Hand over any unfinished
+  app-common work (branch, pull request, what's done and left).
+- When the leader says a shared change is ready, that counts as the owner's request to update this app: move the submodule to
+  the commit it names, make the listed changes, bump the version, update CHANGELOG, README, About and CLAUDE.md, run every
+  test, open a pull request; when all checks pass and the test pictures look right, merge and release as a **beta**.
+- Ask the owner first for: a stable release, a new design (mockup), anything that deletes data or changes who can see it, and
+  anything the leader asks beyond that.
+- After each release, and when starting or finishing something big, tell the leader: app, version, beta tag, app-common
+  commit, what changed, what was left out and why, any problem in shared code.
+- This chat still owns this app's own features, asked for here by the owner.
 
 ## Credits and permissions (must stay in README, NOTICE, THIRD_PARTY_NOTICES and About)
 
@@ -263,3 +286,10 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
 - **1.22.1 (user, 2026-12-28)**: lists kept old collectibles after a data update: the daily check and the one on opening ran at once, and
   the first to finish deleted the other's `.part` folder, so the set kept only its manifest. `PackData.refresh` holds a mutex, and
   `complete` refuses a set with files missing, on download and on start (then it's downloaded again).
+- **1.22.2 (leader, 2026-12-29, owner: "Go ahead with the tap fix")**: app-common at eb9a4e0: `PredictiveBackPages` no longer lets
+  a page that's leaving take taps (the smoke test's settings suite checks it with `switch_at`: slow animations, Back, a tap
+  where the Material expressive switch was, the switch must stay); `SettingRow(feel = Haptic.WARNING)` on "Start … again"; this
+  app's own `MaterialIcon`, `TipIconButton`, `BackButton`, `PageScaffold`, `WideAlertDialog`, `SectionHeader`, `EmptyState` are
+  gone from `ui/Common.kt` (imported from `io.github.stephenjoy98.common.ui`; `WebImage` stays, it's this app's); the filter
+  sheet's search is app-common's `SearchField`. The dock's search card keeps its own `TextField`: its back arrow and
+  see-through field inside the floating card aren't what `SearchField` draws (a search icon, a filled pill).
