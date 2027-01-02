@@ -14,6 +14,7 @@ Waypoint is licensed under GPL-3.0-or-later (see LICENSE and NOTICE). It include
 | Kotlin standard library, kotlinx.coroutines | Apache-2.0 | Language runtime |
 | [Firebase](https://firebase.google.com) Authentication and Cloud Firestore | Apache-2.0 (SDK), [Firebase Terms](https://firebase.google.com/terms) | Optional backup to your Google account |
 | Google Identity Services (`googleid`) | [Google APIs Terms](https://developers.google.com/terms) | Sign in with Google |
+| Google Play services Auth (`play-services-auth`) | [Android SDK License](https://developer.android.com/studio/terms) | Permission for the app's own folder in your Google Drive (backup) |
 | [JoyPixels](https://www.joypixels.com) emoji artwork (Canadian flag, from the `emoji-assets` package) | [JoyPixels Free License](https://www.joypixels.com/licenses/free) | Flag on the About page |
 | [Material Symbols / Material Icons](https://github.com/google/material-design-icons) via `@material-design-icons/svg` | Apache-2.0 | Icons (converted to vector drawables) and the placeholder app icon |
 

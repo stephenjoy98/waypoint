@@ -35,7 +35,13 @@ object Account {
             .build()
         val auth = FirebaseAuth.getInstance()
         _user.value = auth.currentUser
-        auth.addAuthStateListener { _user.value = it.currentUser }
+        // Where this account's backup is: app-common's DriveBackup keeps it per account.
+        Backup.init(context)
+        Backup.drive.account(auth.currentUser?.uid)
+        auth.addAuthStateListener {
+            _user.value = it.currentUser
+            Backup.drive.account(it.currentUser?.uid)
+        }
     }
 
     suspend fun signIn(activity: Activity) {

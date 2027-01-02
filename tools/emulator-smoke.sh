@@ -463,7 +463,7 @@ suite_collections() {
     # An item opens on the map with its sheet; Back closes the sheet and comes back to this page.
     # Only the start of the name: the site the data comes from rewords the rest ("Cheetah (1010 Murals reward)" became
     # "Cheetah 1010"), and the app downloads new data by itself.
-    tap prefix "Cheetah"
+    tap prefix "Andrew Node"
     shot 11c3-item-from-list 6
     # A recording of the swipes back, to see whether the page flashes as it goes (app-common 4ec5a95): back.mp4.
     adb shell screenrecord --time-limit 25 --bit-rate 6000000 /sdcard/back.mp4 &
@@ -615,6 +615,18 @@ suite_settings() {
     tap text "Date format"
     tap text "2028-01-31"
     back
+    # The backup in Google Drive (1.24.0): the Backup page's states, from the debug build's preview (the emulator has no Google account).
+    for state in OLD MOVING NOWHERE DRIVE FULL NOT_ALLOWED; do
+        adb shell am start -n "$PKG/.debug.DrivePreviewActivity" --es state "$state" > /dev/null 2>&1
+        low=$(echo "$state" | tr 'A-Z_' 'a-z-')
+        shot "17-drive-$low" 3
+        if [ "$state" = DRIVE ]; then
+            adb shell input swipe 540 1900 540 600 400
+            shot "17-drive-$low-storage" 2
+        fi
+        adb shell input keyevent KEYCODE_BACK
+        sleep 1
+    done
     # The dock's snow button is gone (1.19.0): Settings → Look and feel → Winter is the switch.
     tap desc "Map"
     adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1

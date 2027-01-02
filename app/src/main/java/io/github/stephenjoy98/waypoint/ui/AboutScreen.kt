@@ -89,7 +89,7 @@ private val FEATURES = listOf(
     R.drawable.ic_layers to "Choose what the map shows, collection by collection or a whole section at once, with a search, and whether found items stay on it",
     R.drawable.ic_search to "Search a game's items by name",
     R.drawable.ic_sports_esports to "Several games in one app, each with its own progress and logo in the game picker; more come as map packs",
-    R.drawable.ic_backup to "Backs up your progress to your Google account, automatically or by hand, and keeps phones signed in to it in step",
+    R.drawable.ic_backup to "Backs up your progress to your own Google Drive, automatically or by hand, in a folder only Waypoint can open, and keeps phones signed in to it in step",
     R.drawable.ic_file_download to "Saves your progress to a file and imports it again, or imports GTAVIMap's own export",
     R.drawable.ic_wifi to "Maps and pictures you've looked at stay on your phone, so they open without a connection",
     R.drawable.ic_touch_app to "Confetti and a toast when you finish a collection, a type or a kind, and a different vibration for each kind of action",
@@ -191,7 +191,7 @@ fun AboutScreen(onBack: () -> Unit, openPage: (Page) -> Unit) {
             AppsSection(Modifier.fillMaxWidth())
             // Privacy line, then the credit: the same order and look in every app.
             Text(
-                "Your progress stays on your phone, and in your own backup if you sign in.",
+                "Your progress stays on your phone, and in your own Google Drive if you sign in to back up.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -213,6 +213,7 @@ private val LIBRARIES = listOf(
     Credit("Kotlin and kotlinx.coroutines", "Apache License 2.0", "https://github.com/Kotlin/kotlinx.coroutines"),
     Credit("Firebase Authentication and Cloud Firestore", "Apache License 2.0 (SDK); Firebase Terms of Service", "https://firebase.google.com/terms"),
     Credit("Sign in with Google (Google Identity Services)", "Google APIs Terms of Service", "https://developers.google.com/terms"),
+    Credit("Google Play services Auth (Google Drive permission)", "Android Software Development Kit License", "https://developer.android.com/studio/terms"),
     Credit("Material icons", "Apache License 2.0", "https://github.com/google/material-design-icons"),
     Credit("JoyPixels emoji artwork (flag)", "JoyPixels Free License, with attribution", "https://www.joypixels.com/licenses"),
 )

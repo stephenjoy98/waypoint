@@ -35,7 +35,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   zone (America/Vancouver, never UTC), then a line per job (✓ done, … running, ✗ failed):
   `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM). It replaces the old 16-block bar. CI:
   `TZ=America/Vancouver python3 -I app-common/tools/ci_progress.py <owner/repo> <commit or branch>`; other work: estimate.
-- Version in `gradle.properties` → `appVersion` (currently **1.23.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.24.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -304,3 +304,13 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   this app (the progress file's name keeps ISO, it's a file name), so `Dates.show` has nothing to do yet: use it for any new one.
   Smoke test: settings suite opens Localization, picks "31 January, 2028", checks it, puts ISO back; every `uiautomator dump`
   deletes the old ui.xml first, and `logcat -G 16M` (app-common docs/CI.md traps 8 and 9).
+- **1.24.0 (leader, 2027-01-02; owner: "Yes, build it and try it in Waypoint first")**: backup in the person's own Google Drive,
+  app-common's `drive/` (app-common PR #56, merged as ccce0b8; it also gives the status bar icons the app's own theme): released as a beta once the owner had switched on the Drive API and scope (2027-01-02). See
+  ARCHITECTURE "Progress and backup". `DriveProgress` is plain Kotlin over app-common's `DriveFiles` interface (which `DriveFolder` implements), so `DriveProgressTest`
+  covers the move, duplicates, a cut-off move and a failed check with a folder in memory (no Drive, no Firestore). The emulator
+  has no Google account: Google's question, the move and real Drive calls only work on a phone; the pictures come from the debug
+  build's `DrivePreviewActivity` (app-common's `DriveBackup.preview`; smoke test settings suite, `17-drive-*`). `DriveBackup(…) { firestoreBytes() }`
+  gets what the old place holds; `move(lock = mutex, …)` holds the backup's lock, so copy and check never take it (not re-entrant).
+  Back up now for somebody new says "Allow Google Drive first" (`Summary.needsDrive`). Before release, Waypoint's Google project needs the
+  Drive API switched on and the `drive.appdata` scope added (the owner's steps, from the leader). `play-services-auth` 21.4.0 is
+  an implementation dependency (`setAccount`, `clearToken`).
