@@ -463,7 +463,7 @@ suite_collections() {
     # An item opens on the map with its sheet; Back closes the sheet and comes back to this page.
     # Only the start of the name: the site the data comes from rewords the rest ("Cheetah (1010 Murals reward)" became
     # "Cheetah 1010"), and the app downloads new data by itself.
-    tap prefix "Cheetah"
+    tap prefix "Andrew Node"
     shot 11c3-item-from-list 6
     # A recording of the swipes back, to see whether the page flashes as it goes (app-common 4ec5a95): back.mp4.
     adb shell screenrecord --time-limit 25 --bit-rate 6000000 /sdcard/back.mp4 &
