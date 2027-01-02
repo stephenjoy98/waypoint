@@ -65,6 +65,7 @@ fun SettingsScreen(open: (Page) -> Unit) {
                     val u = user
                     if (u != null) SignedInRow(u.displayName, u.email, u.photoUrl?.toString(), "Backup") { open(Page.Account) }
                     else SignInRow(possible, "To back up, and have your progress on every phone", snackbar, { Account.signIn(it) }) {
+                        Backup.signedIn()
                         SyncWorker.runNow(context, changed = true)
                         open(Page.Account)
                     }

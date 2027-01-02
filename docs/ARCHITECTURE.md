@@ -69,7 +69,8 @@ names left alone), OLD (Firestore, `users/{uid}/progress/{packId}`, `j` = the ma
 happens). `Backup.move()` merges Firestore, Drive and the phone, writes every game, reads it all back and compares, with the
 backup's lock held all through (`DriveBackup.move(lock = …)`); Firestore is left as it is until "Delete the old backup…" (`deleteOld`, `users/{uid}/progress`
 only). `DriveAccess` gets the token from Google Play services' `AuthorizationClient`, for `drive.appdata` and the signed-in
-account only (`setAccount`), and shows Google's question from the Backup page. `SyncWorker` runs backups on the chosen
+account only (`setAccount`), and shows Google's question from the Backup page, and right after sign-in (`DriveAskAfterSignIn` at the activity's
+root, then `Backup.afterAllowed`). A backup still in Firestore moves by itself when Google gives a token without asking. `SyncWorker` runs backups on the chosen
 schedule, on opening the app, and soon after a change; a `DriveProblem` (storage full, not allowed, not set up) isn't retried:
 the Backup page's card says why. Debug builds have `debug/DrivePreviewActivity` to show the page's Drive states.
 Export/import use the same JSON (`{"app":"waypoint","packs":{…}}`); GTAVIMap's export (`storage.collected`, its marker

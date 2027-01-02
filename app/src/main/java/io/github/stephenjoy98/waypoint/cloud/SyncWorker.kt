@@ -15,6 +15,8 @@ import com.google.firebase.auth.FirebaseAuth
 import io.github.stephenjoy98.common.drive.DriveProblem
 import io.github.stephenjoy98.waypoint.data.Prefs
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Automatic backup: in the background on the schedule chosen on the Backup page, and when the app opens (unless a
@@ -28,6 +30,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         return try {
             val dueAfter = inputData.getLong(KEY_DUE_AFTER, Prefs.backupEveryHours.value * 3_600_000L * 9 / 10)
             if (System.currentTimeMillis() - Prefs.lastBackup.value >= dueAfter) Backup.backUp()
+            // A move the backup started by itself: stay until it's done, so the app isn't stopped halfway (that would only mean
+            // starting again next time).
+            withTimeoutOrNull(MOVE_WAIT_MS) { Backup.drive.state.first { it.moving == null } }
             Result.success()
         } catch (e: DriveProblem) {
             // Storage full, Drive not allowed or not set up: trying again doesn't help. The Backup page's card says why.
@@ -40,6 +45,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         private const val KEY_DUE_AFTER = "due_after"
         private const val APP_OPEN_GAP_MS = 5 * 60_000L
+        private const val MOVE_WAIT_MS = 3 * 60_000L
         private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         /** (Re)schedules the periodic backup at the chosen frequency; call again after changing it. */

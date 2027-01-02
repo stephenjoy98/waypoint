@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
                     // The winter theme's snow falls in front of everything, and fades while the map moves.
                     io.github.stephenjoy98.common.winter.Snowfall(falling = !MapMotion.moving)
                     BackgroundHaptics()
+                    DriveAskAfterSignIn()
                     CelebrationOverlay()
                 }
             }

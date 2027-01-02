@@ -50,7 +50,8 @@ are checked against the source sites every day; when they change, the app downlo
 - **Localization:** how dates are written (2028-01-31 by default), the same in all my apps on the phone if you like
   (**Same in all my apps**; only harmless choices like this are shared, and no account is needed).
 - **Backup:** sign in with Google to back up automatically or by hand, to a folder in your own Google Drive that only
-  Waypoint can open (it can't see your other files); a backup from before 1.24.0 moves there when you say so. A backup merges both ways, item by item, so
+  Waypoint can open (it can't see your other files); a backup from before 1.24.0 moves there by itself once Google allows it (Google asks you once, right after
+  you sign in). A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
 - **Offline:** maps and pictures you've looked at stay on the phone (up to 512 MB of map, 300 MB of pictures).
