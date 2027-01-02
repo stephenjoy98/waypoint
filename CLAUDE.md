@@ -35,7 +35,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   zone (America/Vancouver, never UTC), then a line per job (✓ done, … running, ✗ failed):
   `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM). It replaces the old 16-block bar. CI:
   `TZ=America/Vancouver python3 -I app-common/tools/ci_progress.py <owner/repo> <commit or branch>`; other work: estimate.
-- Version in `gradle.properties` → `appVersion` (currently **1.24.0**). Keep README, THIRD_PARTY_NOTICES and About
+- Version in `gradle.properties` → `appVersion` (currently **1.25.0**). Keep README, THIRD_PARTY_NOTICES and About
   `FEATURES` in sync. Before/after pictures of visible changes in `docs/screenshots/<x.y.z>/`.
 - **No disclaimer** ("fan-made, unofficial, not affiliated…") anywhere: the user asked for none (2026-12-13).
 - **Logo (owner's, 2026-12-13): `docs/design/logo-source.jpg`** (full-bleed: dark map, red pin with a compass arrow,
@@ -314,3 +314,9 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   Back up now for somebody new says "Allow Google Drive first" (`Summary.needsDrive`). Before release, Waypoint's Google project needs the
   Drive API switched on and the `drive.appdata` scope added (the owner's steps, from the leader). `play-services-auth` 21.4.0 is
   an implementation dependency (`setAccount`, `clearToken`).
+- **1.25.0 (owner, 2027-01-02: "Can you make this switch automatic without user input?" then "Build both and release as beta")**:
+  Google's yes can't be skipped, the rest is automatic. (1) `Backup.backUp()` on OLD tries `DriveAccess.token` silently after the
+  Firestore backup and calls `move()` if Google gives one (not while a move runs or after one failed: that waits for Try again);
+  `SyncWorker` waits up to 3 min for such a move. (2) Sign-in calls `Backup.signedIn()`; `DriveAskAfterSignIn()` at MainActivity's
+  root (Settings leaves its page as sign-in ends, so the launcher can't live there) shows Google's question, then
+  `Backup.afterAllowed()`: `find()`, OLD → move, NOWHERE → `allowed()`. Neither can run on the emulator (no Google account).

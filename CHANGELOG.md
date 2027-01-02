@@ -4,6 +4,15 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.25.0] - 2027-01-02
+
+### Changed
+
+- The move to your own Google Drive happens by itself once Google allows it, for example after you said yes on another phone:
+  no card, no tap.
+- Google's question for Drive comes straight after you sign in, not later on the Backup page. If you say yes, an older backup
+  moves there by itself; if you say no, the Backup page asks again when you want.
+
 ## [1.24.0] - 2027-01-02
 
 ### Added

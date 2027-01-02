@@ -87,7 +87,7 @@ fun BackupScreen(onBack: () -> Unit) {
     SettingsPage("Backup", onBack, snackbar) {
         BackupPage(
             "Waypoint", work, user != null, user?.email,
-            signIn = { SignInRow(possible, "To back up, and have your progress on every phone", snackbar, { Account.signIn(it) }) { SyncWorker.runNow(context, changed = true) } },
+            signIn = { SignInRow(possible, "To back up, and have your progress on every phone", snackbar, { Account.signIn(it) }) { Backup.signedIn(); SyncWorker.runNow(context, changed = true) } },
             last = last, held = if (count == 1) "1 item ticked off" else "$count items ticked off",
             onBackUp = backUpNow,
             onRestore = {
@@ -128,5 +128,25 @@ fun BackupScreen(onBack: () -> Unit) {
             },
             dismiss = { TextButton(onClick = tapped { preview = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/**
+ * Google's question for Drive, right after somebody signs in (owner, 2027-01-02: "make this switch automatic"), wherever they signed
+ * in: it lives at the activity's root, as the Settings page is left as soon as sign-in ends. If Google already allows it, nothing is
+ * asked. "No" leaves it to the Backup page's card.
+ */
+@Composable
+fun DriveAskAfterSignIn() {
+    val context = LocalContext.current
+    if (!remember { FirebaseGate.isConfigured(context) }) return
+    val scope = rememberCoroutineScope()
+    val ask by Backup.askDrive.collectAsStateWithLifecycle()
+    val askNow = DriveAccess.rememberAsk(
+        onAllowed = { scope.launch { Backup.afterAllowed(); SyncWorker.runNow(context, changed = true) } },
+        onError = {},
+    )
+    androidx.compose.runtime.LaunchedEffect(ask) {
+        if (ask) { Backup.askedDrive(); askNow() }
     }
 }

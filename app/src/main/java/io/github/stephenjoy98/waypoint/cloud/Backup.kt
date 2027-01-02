@@ -11,7 +11,10 @@ import io.github.stephenjoy98.common.drive.DriveFolder
 import io.github.stephenjoy98.waypoint.data.Prefs
 import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -87,6 +90,9 @@ object Backup {
                         progressRef().document(pack).set(mapOf("j" to json, "u" to now)).await()
                         toBackup++
                     }
+                    // Google already lets Waypoint into its Drive folder (a yes on another phone, or a move that was cut off): move
+                    // without asking. It waits for this backup's lock, so it starts once this backup is done.
+                    if (mayMoveQuietly()) move()
                     Summary(toPhone, toBackup)
                 }
                 Place.DRIVE -> drive.use(writing = true) { folder ->
@@ -157,6 +163,41 @@ object Backup {
             },
             check = { withContext(Dispatchers.IO) { drive.use { driveProgress(it).check(written) } } },
         )
+    }
+
+    /** True if Google gives a Drive token without asking, and no move is going on or has just failed (that one waits for a tap). */
+    private suspend fun mayMoveQuietly(): Boolean {
+        val s = drive.state.value
+        if (s.moving != null || s.failed != null) return false
+        return try {
+            DriveAccess.token(app, null)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private val _askDrive = MutableStateFlow(false)
+
+    /** True just after somebody signed in: Google's question for Drive comes next, without waiting for the Backup page. */
+    val askDrive: StateFlow<Boolean> = _askDrive
+
+    fun signedIn() { _askDrive.value = true }
+    fun askedDrive() { _askDrive.value = false }
+
+    /**
+     * Google Drive was just allowed: the backup moves there if it's still in Firestore, or goes there from now on if there's none yet.
+     * Left as it is if Firestore can't be reached: the Backup page's card is still there.
+     */
+    suspend fun afterAllowed() {
+        val place = try { drive.find() } catch (e: CancellationException) { throw e } catch (e: Exception) { return }
+        when (place) {
+            Place.OLD -> move()
+            Place.NOWHERE -> drive.allowed()
+            Place.DRIVE, Place.UNKNOWN -> {}
+        }
     }
 
     /** Deletes the old backup in Firestore, users/{uid}/progress only, once it's been moved. */
