@@ -39,17 +39,21 @@ object Backup {
     fun init(context: Context) {
         if (::drive.isInitialized) return
         app = context.applicationContext
-        drive = DriveBackup(app, DriveFolder { refused -> DriveAccess.token(app, refused) })
+        // What the old place holds is asked of Firestore itself (see firestoreBytes).
+        drive = DriveBackup(app, DriveFolder { refused -> DriveAccess.token(app, refused) }) { firestoreBytes() }
     }
 
     private fun user() = FirebaseAuth.getInstance().currentUser ?: error("Not signed in")
     private fun progressRef(): CollectionReference =
         FirebaseFirestore.getInstance().collection("users").document(user().uid).collection("progress")
 
-    private fun driveProgress(folder: DriveFolder) = DriveProgress(FolderFiles(folder)) { id -> id in Packs.IDS }
+    private fun driveProgress(folder: DriveFolder) = DriveProgress(folder) { id -> id in Packs.IDS }
 
-    /** What a backup did: items brought from the backup to the phone, and games written to the backup. */
-    data class Summary(val toPhone: Int, val toBackup: Int) {
+    /**
+     * What a backup did: items brought from the backup to the phone, and games written to the backup. [needsDrive]: nothing was backed
+     * up because Google Drive has to be allowed first.
+     */
+    data class Summary(val toPhone: Int, val toBackup: Int, val needsDrive: Boolean = false) {
         val nothing get() = toPhone == 0 && toBackup == 0
     }
 
@@ -67,7 +71,7 @@ object Backup {
         progressRef().get(Source.SERVER).await().documents.sumOf { d -> (d.getString("j")?.length ?: 0) + d.id.length + 40L }
 
     /** Where the backup is now; [Place.UNKNOWN] if somebody else signed in meanwhile. */
-    private suspend fun place(): Place = drive.find { firestoreBytes() }
+    private suspend fun place(): Place = drive.find()
 
     suspend fun backUp(): Summary = mutex.withLock {
         withContext(Dispatchers.IO) {
@@ -91,8 +95,10 @@ object Backup {
                     val toPhone = Progress.merge(held.marks)
                     Summary(toPhone, files.write(Progress.marks.value, held).size)
                 }
-                // Somebody new who hasn't allowed Drive yet, or somebody else signed in: nothing to do, and nothing wrong.
-                Place.NOWHERE, Place.UNKNOWN -> return@withContext Summary(0, 0)
+                // Somebody new who hasn't allowed Drive yet: nothing to do until they do, and nothing wrong.
+                Place.NOWHERE -> return@withContext Summary(0, 0, needsDrive = true)
+                // Somebody else signed in meanwhile.
+                Place.UNKNOWN -> return@withContext Summary(0, 0)
             }
             val all = Progress.marks.value
             Prefs.setBackupDone(now, all.values.sumOf { m -> m.count { it.value > 0 } }, all.values.sumOf { m -> m.size * 40L })
@@ -130,29 +136,26 @@ object Backup {
 
     /**
      * Moves the backup to Drive, once the person has allowed it: Firestore, Drive and the phone merged, every game written, then every
-     * file read back and compared. Firestore isn't touched. Each step holds the backup's lock, so that no backup runs in the middle of
-     * one; between the two, backups still go to Firestore and the phone keeps what they bring, for the next backup to Drive.
+     * file read back and compared. Firestore isn't touched. [DriveBackup.move] holds the backup's lock all through, so no backup runs
+     * in the middle of it (copy and check mustn't take it themselves: it isn't re-entrant).
      */
     fun move() {
         var written: Map<String, Map<String, Long>> = emptyMap()
         drive.move(
+            lock = mutex,
             copy = { progress ->
-                mutex.withLock {
-                    withContext(Dispatchers.IO) {
-                        val cloud = firestore()
-                        drive.use(writing = true) { folder ->
-                            val files = driveProgress(folder)
-                            val held = files.read()
-                            Progress.merge(Progress.mergeMaps(cloud, held.marks))
-                            written = Progress.marks.value.filterValues { it.isNotEmpty() }
-                            files.write(written, held, all = true, progress = progress)
-                        }
+                withContext(Dispatchers.IO) {
+                    val cloud = firestore()
+                    drive.use(writing = true) { folder ->
+                        val files = driveProgress(folder)
+                        val held = files.read()
+                        Progress.merge(Progress.mergeMaps(cloud, held.marks))
+                        written = Progress.marks.value.filterValues { it.isNotEmpty() }
+                        files.write(written, held, all = true, progress = progress)
                     }
                 }
             },
-            check = {
-                mutex.withLock { withContext(Dispatchers.IO) { drive.use { driveProgress(it).check(written) } } }
-            },
+            check = { withContext(Dispatchers.IO) { drive.use { driveProgress(it).check(written) } } },
         )
     }
 

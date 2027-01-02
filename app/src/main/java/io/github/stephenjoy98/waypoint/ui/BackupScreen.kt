@@ -65,6 +65,7 @@ fun BackupScreen(onBack: () -> Unit) {
         work.start("Backing up…", "Backup failed") {
             val did = Backup.backUp()
             when {
+                did.needsDrive -> "Allow Google Drive first"
                 did.nothing -> "Already up to date"
                 did.toPhone > 0 -> "Backed up, and brought ${did.toPhone} newer changes from your backup"
                 else -> if (did.toBackup == 1) "Backed up 1 game" else "Backed up ${did.toBackup} games"

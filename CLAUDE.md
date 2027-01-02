@@ -305,10 +305,12 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   Smoke test: settings suite opens Localization, picks "31 January, 2028", checks it, puts ISO back; every `uiautomator dump`
   deletes the old ui.xml first, and `logcat -G 16M` (app-common docs/CI.md traps 8 and 9).
 - **1.24.0 (leader, 2027-01-02; owner: "Yes, build it and try it in Waypoint first")**: backup in the person's own Google Drive,
-  app-common's `drive/` (draft app-common PR #56, df88cd2; it also gives the status bar icons the app's own theme): draft PR only, the owner decides the merge after app-common's. See
-  ARCHITECTURE "Progress and backup". `DriveProgress` is plain Kotlin behind the `DriveFiles` interface, so `DriveProgressTest`
+  app-common's `drive/` (draft app-common PR #56, e159a09; it also gives the status bar icons the app's own theme): draft PR only, the owner decides the merge after app-common's. See
+  ARCHITECTURE "Progress and backup". `DriveProgress` is plain Kotlin over app-common's `DriveFiles` interface (which `DriveFolder` implements), so `DriveProgressTest`
   covers the move, duplicates, a cut-off move and a failed check with a folder in memory (no Drive, no Firestore). The emulator
   has no Google account: Google's question, the move and real Drive calls only work on a phone; the pictures come from the debug
-  build's `DrivePreviewActivity` (smoke test settings suite, `17-drive-*`). Before release, Waypoint's Google project needs the
+  build's `DrivePreviewActivity` (app-common's `DriveBackup.preview`; smoke test settings suite, `17-drive-*`). `DriveBackup(…) { firestoreBytes() }`
+  gets what the old place holds; `move(lock = mutex, …)` holds the backup's lock, so copy and check never take it (not re-entrant).
+  Back up now for somebody new says "Allow Google Drive first" (`Summary.needsDrive`). Before release, Waypoint's Google project needs the
   Drive API switched on and the `drive.appdata` scope added (the owner's steps, from the leader). `play-services-auth` 21.4.0 is
   an implementation dependency (`setAccount`, `clearToken`).

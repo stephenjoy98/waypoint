@@ -63,11 +63,11 @@ own (`base.<id>.desc`) or `DESCRIPTIONS` in the script; standout vehicles' types
 lets two copies merge item by item (newer wins), which the backup does both ways: `Backup.backUp()` reads the backup,
 merges into the phone, then writes back any game that differs. Where the backup is, is app-common's `DriveBackup`
 (`Backup.drive`, told who's signed in by `Account`): `find` before each backup says DRIVE (the person's own Google Drive:
-`DriveProgress`, a file `<packId>.json` per game in the app's hidden folder, duplicates merged into one, `moved` and unknown
+`DriveProgress` over app-common's `DriveFiles`, a file `<packId>.json` per game in the app's hidden folder, duplicates merged into one, `moved` and unknown
 names left alone), OLD (Firestore, `users/{uid}/progress/{packId}`, `j` = the marks as JSON, `u` = written at; asked with
 `Source.SERVER` so an offline cache never looks like an empty backup) or NOWHERE (somebody new who hasn't allowed Drive: nothing
-happens). `Backup.move()` merges Firestore, Drive and the phone, writes every game, reads it all back and compares, holding the
-backup's lock for each step; Firestore is left as it is until "Delete the old backup…" (`deleteOld`, `users/{uid}/progress`
+happens). `Backup.move()` merges Firestore, Drive and the phone, writes every game, reads it all back and compares, with the
+backup's lock held all through (`DriveBackup.move(lock = …)`); Firestore is left as it is until "Delete the old backup…" (`deleteOld`, `users/{uid}/progress`
 only). `DriveAccess` gets the token from Google Play services' `AuthorizationClient`, for `drive.appdata` and the signed-in
 account only (`setAccount`), and shows Google's question from the Backup page. `SyncWorker` runs backups on the chosen
 schedule, on opening the app, and soon after a change; a `DriveProblem` (storage full, not allowed, not set up) isn't retried:

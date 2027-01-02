@@ -616,7 +616,7 @@ suite_settings() {
     tap text "2028-01-31"
     back
     # The backup in Google Drive (1.24.0): the Backup page's states, from the debug build's preview (the emulator has no Google account).
-    for state in OLD NOWHERE DRIVE FULL NOT_ALLOWED; do
+    for state in OLD MOVING NOWHERE DRIVE FULL NOT_ALLOWED; do
         adb shell am start -n "$PKG/.debug.DrivePreviewActivity" --es state "$state" > /dev/null 2>&1
         low=$(echo "$state" | tr 'A-Z_' 'a-z-')
         shot "17-drive-$low" 3

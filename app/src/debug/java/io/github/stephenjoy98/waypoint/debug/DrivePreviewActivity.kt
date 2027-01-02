@@ -1,6 +1,5 @@
 package io.github.stephenjoy98.waypoint.debug
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import io.github.stephenjoy98.common.drive.DriveBackup
-import io.github.stephenjoy98.common.drive.DriveFolder
+import io.github.stephenjoy98.common.drive.DriveSpace
 import io.github.stephenjoy98.common.settings.BackupPage
 import io.github.stephenjoy98.common.settings.DrivePart
 import io.github.stephenjoy98.common.settings.PhoneStorage
@@ -18,9 +17,9 @@ import io.github.stephenjoy98.waypoint.ui.SettingsPage
 import io.github.stephenjoy98.waypoint.ui.WaypointTheme
 
 /**
- * Debug builds only: the Backup page as a signed-in person with the backup in [EXTRA_STATE] (OLD, NOWHERE, DRIVE, FULL, NOT_ALLOWED)
- * sees it, with made-up numbers, for the emulator's pictures: it has no Google account. Its Drive is nowhere (nothing is sent), so the
- * Google storage says it can't be asked; the buttons do nothing.
+ * Debug builds only: the Backup page as a signed-in person with the backup in [EXTRA_STATE] (OLD, MOVING, NOWHERE, DRIVE, FULL,
+ * NOT_ALLOWED) sees it, with made-up numbers, for the emulator's pictures: it has no Google account. app-common's
+ * `DriveBackup.preview` sends nothing anywhere; the buttons do nothing.
  * `adb shell am start -n io.github.stephenjoy98.waypoint/.debug.DrivePreviewActivity --es state OLD`
  */
 class DrivePreviewActivity : ComponentActivity() {
@@ -28,13 +27,16 @@ class DrivePreviewActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val state = intent.getStringExtra(EXTRA_STATE) ?: "OLD"
-        val who = "preview-$state"
-        val place = when (state) { "FULL", "NOT_ALLOWED" -> "DRIVE"; else -> state }
-        getSharedPreferences("app_common_drive", Context.MODE_PRIVATE).edit()
-            .putString("place:$who", place).putBoolean("later:$who", false).putLong("old:$who", if (state == "DRIVE") 48_000 else 0)
-            .putString("problem:$who", state.takeIf { it == "FULL" || it == "NOT_ALLOWED" })
-            .commit()
-        val backup = DriveBackup(this, DriveFolder { "none" }.apply { address = "http://127.0.0.1:9" }).apply { account(who) }
+        val google = DriveSpace(used = 9_200_000_000, limit = 15_000_000_000)
+        val shown = when (state) {
+            "NOWHERE" -> DriveBackup.State(DriveBackup.Place.NOWHERE)
+            "MOVING" -> DriveBackup.State(DriveBackup.Place.OLD, oldBytes = 48_000, moving = 0.45f)
+            "DRIVE" -> DriveBackup.State(DriveBackup.Place.DRIVE, oldBytes = 48_000, held = 48_000, space = google)
+            "FULL" -> DriveBackup.State(DriveBackup.Place.DRIVE, problem = DriveBackup.Problem.FULL, held = 48_000, space = DriveSpace(15_000_000_000, 15_000_000_000))
+            "NOT_ALLOWED" -> DriveBackup.State(DriveBackup.Place.DRIVE, problem = DriveBackup.Problem.NOT_ALLOWED)
+            else -> DriveBackup.State(DriveBackup.Place.OLD, oldBytes = 48_000)
+        }
+        val backup = DriveBackup.preview(this, shown)
         setContent {
             WaypointTheme {
                 val snackbar = remember { SnackbarHostState() }

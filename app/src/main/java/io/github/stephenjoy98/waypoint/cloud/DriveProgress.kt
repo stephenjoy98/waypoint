@@ -2,26 +2,10 @@ package io.github.stephenjoy98.waypoint.cloud
 
 import io.github.stephenjoy98.common.drive.DriveBackup
 import io.github.stephenjoy98.common.drive.DriveFile
-import io.github.stephenjoy98.common.drive.DriveFolder
+import io.github.stephenjoy98.common.drive.DriveFiles
 import io.github.stephenjoy98.waypoint.progress.Progress
 import org.json.JSONObject
 import java.io.IOException
-
-/** What [DriveProgress] needs of the app's folder in Google Drive: [DriveFolder] on a phone, an in-memory one in the tests. */
-interface DriveFiles {
-    suspend fun files(): List<DriveFile>
-    suspend fun read(file: DriveFile): ByteArray
-    suspend fun write(name: String, bytes: ByteArray, replaces: DriveFile?): DriveFile
-    suspend fun delete(file: DriveFile)
-}
-
-/** The real folder. */
-class FolderFiles(private val folder: DriveFolder) : DriveFiles {
-    override suspend fun files() = folder.files()
-    override suspend fun read(file: DriveFile) = folder.read(file)
-    override suspend fun write(name: String, bytes: ByteArray, replaces: DriveFile?) = folder.write(name, bytes, replaces)
-    override suspend fun delete(file: DriveFile) = folder.delete(file)
-}
 
 /**
  * Progress in the person's own Google Drive: a file per game, "<packId>.json", holding the game's marks as JSON (item key → time

@@ -2,7 +2,7 @@ package io.github.stephenjoy98.waypoint
 
 import io.github.stephenjoy98.common.drive.DriveBackup
 import io.github.stephenjoy98.common.drive.DriveFile
-import io.github.stephenjoy98.waypoint.cloud.DriveFiles
+import io.github.stephenjoy98.common.drive.DriveFiles
 import io.github.stephenjoy98.waypoint.cloud.DriveProgress
 import io.github.stephenjoy98.waypoint.progress.Progress
 import kotlinx.coroutines.runBlocking
@@ -32,7 +32,7 @@ class DriveProgressTest {
 
         override suspend fun files() = held.map { (id, f) -> DriveFile(id, f.first, f.second.size.toLong(), null, "", emptyMap()) }
         override suspend fun read(file: DriveFile) = spoil?.invoke(file.name) ?: held.getValue(file.id).second
-        override suspend fun write(name: String, bytes: ByteArray, replaces: DriveFile?): DriveFile {
+        override suspend fun write(name: String, bytes: ByteArray, replaces: DriveFile?, properties: Map<String, String>): DriveFile {
             if (writesLeft-- <= 0) throw IOException("No answer from Google Drive")
             writes++
             val id = replaces?.id ?: "f${next++}"
