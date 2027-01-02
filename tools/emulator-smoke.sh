@@ -615,6 +615,18 @@ suite_settings() {
     tap text "Date format"
     tap text "2028-01-31"
     back
+    # The backup in Google Drive (1.24.0): the Backup page's states, from the debug build's preview (the emulator has no Google account).
+    for state in OLD NOWHERE DRIVE FULL NOT_ALLOWED; do
+        adb shell am start -n "$PKG/.debug.DrivePreviewActivity" --es state "$state" > /dev/null 2>&1
+        low=$(echo "$state" | tr 'A-Z_' 'a-z-')
+        shot "17-drive-$low" 3
+        if [ "$state" = DRIVE ]; then
+            adb shell input swipe 540 1900 540 600 400
+            shot "17-drive-$low-storage" 2
+        fi
+        adb shell input keyevent KEYCODE_BACK
+        sleep 1
+    done
     # The dock's snow button is gone (1.19.0): Settings → Look and feel → Winter is the switch.
     tap desc "Map"
     adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || { sleep 1; uiautomator dump /sdcard/ui.xml; }" > /dev/null 2>&1

@@ -9,7 +9,7 @@ app/src/main/java/io/github/stephenjoy98/waypoint/
 ├── WaypointApp.kt       Application: starts prefs, progress, sign-in and background jobs
 ├── pack/                MapPack (games: maps, projection, sections, collections, items), Packs, Pictures
 ├── progress/            Progress: what's been found, merge, export/import
-├── cloud/               Optional Firebase backup: FirebaseGate, Account, Backup, SyncWorker
+├── cloud/               Optional backup: FirebaseGate, Account, Backup, DriveProgress, DriveAccess, SyncWorker
 ├── data/                Prefs (settings, current game, filters, map layer)
 ├── update/              Self-update from GitHub releases
 └── ui/                  MainActivity (tabs + pages), MapScreen, CollectionsScreen, Sheets (item, game picker,
@@ -60,9 +60,18 @@ own (`base.<id>.desc`) or `DESCRIPTIONS` in the script; standout vehicles' types
 ## Progress and backup
 
 `Progress.marks` is `packId → itemKey → time`: positive when ticked off, negative when un-ticked. Keeping un-ticks
-lets two copies merge item by item (newer wins), which the backup does both ways: `Backup.backUp()` reads
-`users/{uid}/progress/{packId}` (`j` = the marks as JSON, `u` = written at), merges into the phone, then writes back
-any game that differs. `SyncWorker` runs it on the chosen schedule, on opening the app, and soon after a change.
+lets two copies merge item by item (newer wins), which the backup does both ways: `Backup.backUp()` reads the backup,
+merges into the phone, then writes back any game that differs. Where the backup is, is app-common's `DriveBackup`
+(`Backup.drive`, told who's signed in by `Account`): `find` before each backup says DRIVE (the person's own Google Drive:
+`DriveProgress`, a file `<packId>.json` per game in the app's hidden folder, duplicates merged into one, `moved` and unknown
+names left alone), OLD (Firestore, `users/{uid}/progress/{packId}`, `j` = the marks as JSON, `u` = written at; asked with
+`Source.SERVER` so an offline cache never looks like an empty backup) or NOWHERE (somebody new who hasn't allowed Drive: nothing
+happens). `Backup.move()` merges Firestore, Drive and the phone, writes every game, reads it all back and compares, holding the
+backup's lock for each step; Firestore is left as it is until "Delete the old backup…" (`deleteOld`, `users/{uid}/progress`
+only). `DriveAccess` gets the token from Google Play services' `AuthorizationClient`, for `drive.appdata` and the signed-in
+account only (`setAccount`), and shows Google's question from the Backup page. `SyncWorker` runs backups on the chosen
+schedule, on opening the app, and soon after a change; a `DriveProblem` (storage full, not allowed, not set up) isn't retried:
+the Backup page's card says why. Debug builds have `debug/DrivePreviewActivity` to show the page's Drive states.
 Export/import use the same JSON (`{"app":"waypoint","packs":{…}}`); GTAVIMap's export (`storage.collected`, its marker
 keys) imports into GTA VI.
 

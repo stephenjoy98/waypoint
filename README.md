@@ -49,7 +49,8 @@ are checked against the source sites every day; when they change, the app downlo
   (backup, sign out), Look and feel, Map, Your progress, Localization, Updates, About.
 - **Localization:** how dates are written (2028-01-31 by default), the same in all my apps on the phone if you like
   (**Same in all my apps**; only harmless choices like this are shared, and no account is needed).
-- **Backup:** sign in with Google to back up automatically or by hand. A backup merges both ways, item by item, so
+- **Backup:** sign in with Google to back up automatically or by hand, to a folder in your own Google Drive that only
+  Waypoint can open (it can't see your other files); a backup from before 1.24.0 moves there when you say so. A backup merges both ways, item by item, so
   phones signed in to the same account stay in step. **Restore…** shows what it will bring back first.
 - **Files:** save your progress to a file and import it again, or import GTAVIMap's "Export storage" file.
 - **Offline:** maps and pictures you've looked at stay on the phone (up to 512 MB of map, 300 MB of pictures).
@@ -65,7 +66,9 @@ are checked against the source sites every day; when they change, the app downlo
 ## Privacy
 
 Your progress is kept on your phone. Nothing is sent anywhere unless you sign in to Backup, which keeps a copy in
-your own Firestore space that only you can read. The app loads map tiles and pictures from GTAVIMap's server
+your own Google Drive, in a folder only Waypoint can open: it asks Google for that folder alone and can't see your other
+files, and the copy counts towards your own Google storage. A backup made before 1.24.0 is in your own Firestore space
+that only you can read; it stays there until you delete it on the Backup page. The app loads map tiles and pictures from GTAVIMap's server
 (GTA VI), pictures from GTABase's server (GTA VI), pictures from GTAIVMap's server (GTA IV) and maps from this repository's releases (GTA IV and V), checks GitHub for updates, for newer collectibles (this repository's `data` branch) and for the list of my other
 apps, and sends nothing else.
 

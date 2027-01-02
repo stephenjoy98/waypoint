@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.google.firebase.auth.FirebaseAuth
+import io.github.stephenjoy98.common.drive.DriveProblem
 import io.github.stephenjoy98.waypoint.data.Prefs
 import java.util.concurrent.TimeUnit
 
@@ -27,6 +28,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         return try {
             val dueAfter = inputData.getLong(KEY_DUE_AFTER, Prefs.backupEveryHours.value * 3_600_000L * 9 / 10)
             if (System.currentTimeMillis() - Prefs.lastBackup.value >= dueAfter) Backup.backUp()
+            Result.success()
+        } catch (e: DriveProblem) {
+            // Storage full, Drive not allowed or not set up: trying again doesn't help. The Backup page's card says why.
             Result.success()
         } catch (e: Exception) {
             if (runAttemptCount < 3) Result.retry() else Result.failure()

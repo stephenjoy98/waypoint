@@ -4,6 +4,17 @@ Everything that changes in Waypoint, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.24.0] - 2027-01-02
+
+### Added
+
+- **Backup in your own Google Drive.** Backups go to a folder in your own Google storage that only Waypoint can open; it can't see
+  your other files. If you already back up, a card on the Backup page offers the move: Google asks you once, then your backup is
+  copied, checked, and only then used. The old backup stays until you delete it (**Delete the old backup…**). Somebody new allows
+  Google Drive once before the first backup.
+- The Backup page says when your Google storage is full or Google Drive isn't allowed any more, and how much room the backup and
+  everything else take in your Google storage.
+
 ## [1.23.0] - 2026-12-30
 
 ### Added

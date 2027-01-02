@@ -1,9 +1,15 @@
 package io.github.stephenjoy98.waypoint.cloud
 
+import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
+import io.github.stephenjoy98.common.drive.DriveBackup
+import io.github.stephenjoy98.common.drive.DriveBackup.Place
+import io.github.stephenjoy98.common.drive.DriveFolder
 import io.github.stephenjoy98.waypoint.data.Prefs
+import io.github.stephenjoy98.waypoint.pack.Packs
 import io.github.stephenjoy98.waypoint.progress.Progress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -13,46 +19,84 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * Backs progress up to Firestore under users/{uid}/progress/{packId} (only the owner can read or write it, see
- * firestore.rules): j = the game's marks as JSON (item key → time ticked off, negative once un-ticked), u = when it
- * was written. A backup merges both ways, item by item, keeping the newer change, so phones signed in to the same
- * account end up with the same progress. A few thousand items take a few tens of KB.
+ * Backs progress up, merging both ways item by item and keeping the newer change, so phones signed in to the same account end up with
+ * the same progress. Where it goes is app-common's [DriveBackup]'s to say:
+ * - [Place.DRIVE]: the person's own Google Drive, a file per game ([DriveProgress]);
+ * - [Place.OLD]: Firestore, users/{uid}/progress/{packId} (only the owner can read or write it, see firestore.rules): j = the game's
+ *   marks as JSON (item key → time ticked off, negative once un-ticked), u = when it was written. It stays there, untouched, after a
+ *   move, until the person deletes it;
+ * - [Place.NOWHERE]: nothing yet, as somebody new hasn't allowed Drive.
+ * A few thousand items take a few tens of KB.
  */
 object Backup {
     private val mutex = Mutex()
+    private lateinit var app: Context
+
+    /** Where the backup is, and the move. One for the app; [Account] tells it who's signed in. */
+    lateinit var drive: DriveBackup
+        private set
+
+    fun init(context: Context) {
+        if (::drive.isInitialized) return
+        app = context.applicationContext
+        drive = DriveBackup(app, DriveFolder { refused -> DriveAccess.token(app, refused) })
+    }
 
     private fun user() = FirebaseAuth.getInstance().currentUser ?: error("Not signed in")
     private fun progressRef(): CollectionReference =
         FirebaseFirestore.getInstance().collection("users").document(user().uid).collection("progress")
+
+    private fun driveProgress(folder: DriveFolder) = DriveProgress(FolderFiles(folder)) { id -> id in Packs.IDS }
 
     /** What a backup did: items brought from the backup to the phone, and games written to the backup. */
     data class Summary(val toPhone: Int, val toBackup: Int) {
         val nothing get() = toPhone == 0 && toBackup == 0
     }
 
-    private suspend fun remote(): Map<String, Map<String, Long>> =
-        progressRef().get().await().documents.associate { d ->
-            val marks = d.getString("j")?.let { j ->
-                runCatching { Progress.fromJson(JSONObject().put(d.id, JSONObject(j)))[d.id] }.getOrNull()
-            }
-            d.id to marks.orEmpty()
+    /**
+     * Firestore's backup, from the server itself: offline it throws instead of answering from its cache, where an old backup could
+     * look empty.
+     */
+    private suspend fun firestore(): Map<String, Map<String, Long>> =
+        progressRef().get(Source.SERVER).await().documents.associate { d ->
+            d.id to DriveProgress.parse(d.id, d.getString("j").orEmpty().toByteArray())
         }
+
+    /** About how many bytes the old backup takes in Firestore, 0 if it holds nothing. Throws when Firestore can't be reached. */
+    private suspend fun firestoreBytes(): Long =
+        progressRef().get(Source.SERVER).await().documents.sumOf { d -> (d.getString("j")?.length ?: 0) + d.id.length + 40L }
+
+    /** Where the backup is now; [Place.UNKNOWN] if somebody else signed in meanwhile. */
+    private suspend fun place(): Place = drive.find { firestoreBytes() }
 
     suspend fun backUp(): Summary = mutex.withLock {
         withContext(Dispatchers.IO) {
-            val cloud = remote()
-            val toPhone = Progress.merge(cloud)
-            var toBackup = 0
             val now = System.currentTimeMillis()
-            for ((pack, marks) in Progress.marks.value) {
-                if (marks.isEmpty() || cloud[pack] == marks) continue
-                val json = JSONObject().apply { marks.forEach { (k, v) -> put(k, v) } }.toString()
-                progressRef().document(pack).set(mapOf("j" to json, "u" to now)).await()
-                toBackup++
+            val summary = when (place()) {
+                Place.OLD -> {
+                    val cloud = firestore()
+                    val toPhone = Progress.merge(cloud)
+                    var toBackup = 0
+                    for ((pack, marks) in Progress.marks.value) {
+                        if (marks.isEmpty() || cloud[pack] == marks) continue
+                        val json = JSONObject().apply { marks.forEach { (k, v) -> put(k, v) } }.toString()
+                        progressRef().document(pack).set(mapOf("j" to json, "u" to now)).await()
+                        toBackup++
+                    }
+                    Summary(toPhone, toBackup)
+                }
+                Place.DRIVE -> drive.use(writing = true) { folder ->
+                    val files = driveProgress(folder)
+                    val held = files.read()
+                    val toPhone = Progress.merge(held.marks)
+                    Summary(toPhone, files.write(Progress.marks.value, held).size)
+                }
+                // Somebody new who hasn't allowed Drive yet, or somebody else signed in: nothing to do, and nothing wrong.
+                Place.NOWHERE, Place.UNKNOWN -> return@withContext Summary(0, 0)
             }
             val all = Progress.marks.value
             Prefs.setBackupDone(now, all.values.sumOf { m -> m.count { it.value > 0 } }, all.values.sumOf { m -> m.size * 40L })
-            Summary(toPhone, toBackup)
+            summary
         }
     }
 
@@ -63,7 +107,11 @@ object Backup {
     }
 
     suspend fun preview(): Preview = withContext(Dispatchers.IO) {
-        val cloud = remote()
+        val cloud = when (place()) {
+            Place.OLD -> firestore()
+            Place.DRIVE -> drive.use { driveProgress(it).read().marks }
+            Place.NOWHERE, Place.UNKNOWN -> emptyMap()
+        }
         val local = Progress.marks.value
         val merged = Progress.mergeMaps(local, cloud)
         val newOnPhone = merged.mapValues { (pack, m) ->
@@ -78,5 +126,38 @@ object Backup {
             Progress.merge(preview.marks)
             preview.total
         }
+    }
+
+    /**
+     * Moves the backup to Drive, once the person has allowed it: Firestore, Drive and the phone merged, every game written, then every
+     * file read back and compared. Firestore isn't touched. Each step holds the backup's lock, so that no backup runs in the middle of
+     * one; between the two, backups still go to Firestore and the phone keeps what they bring, for the next backup to Drive.
+     */
+    fun move() {
+        var written: Map<String, Map<String, Long>> = emptyMap()
+        drive.move(
+            copy = { progress ->
+                mutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        val cloud = firestore()
+                        drive.use(writing = true) { folder ->
+                            val files = driveProgress(folder)
+                            val held = files.read()
+                            Progress.merge(Progress.mergeMaps(cloud, held.marks))
+                            written = Progress.marks.value.filterValues { it.isNotEmpty() }
+                            files.write(written, held, all = true, progress = progress)
+                        }
+                    }
+                }
+            },
+            check = {
+                mutex.withLock { withContext(Dispatchers.IO) { drive.use { driveProgress(it).check(written) } } }
+            },
+        )
+    }
+
+    /** Deletes the old backup in Firestore, users/{uid}/progress only, once it's been moved. */
+    suspend fun deleteOld() = withContext(Dispatchers.IO) {
+        progressRef().get(Source.SERVER).await().documents.forEach { it.reference.delete().await() }
     }
 }

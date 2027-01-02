@@ -129,6 +129,8 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    // Google Drive backup: the token for the app's own Drive folder (AuthorizationRequest.setAccount, clearToken need 21.4.0).
+    implementation("com.google.android.gms:play-services-auth:21.4.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation("junit:junit:4.13.2")

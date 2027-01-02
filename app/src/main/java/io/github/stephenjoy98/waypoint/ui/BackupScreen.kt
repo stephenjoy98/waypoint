@@ -14,6 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stephenjoy98.common.haptics.*
 import io.github.stephenjoy98.common.settings.BackupPage
+import io.github.stephenjoy98.common.settings.DrivePart
+import io.github.stephenjoy98.waypoint.cloud.DriveAccess
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import io.github.stephenjoy98.common.settings.PhoneStorage
 import io.github.stephenjoy98.common.settings.SignInRow
 import io.github.stephenjoy98.common.settings.StoragePart
@@ -56,21 +60,35 @@ fun BackupScreen(onBack: () -> Unit) {
         }
     }
 
+    val scope = rememberCoroutineScope()
+    val backUpNow: () -> Unit = {
+        work.start("Backing up…", "Backup failed") {
+            val did = Backup.backUp()
+            when {
+                did.nothing -> "Already up to date"
+                did.toPhone > 0 -> "Backed up, and brought ${did.toPhone} newer changes from your backup"
+                else -> if (did.toBackup == 1) "Backed up 1 game" else "Backed up ${did.toBackup} games"
+            }
+        }
+    }
+    val tell: (String) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message) } }
+    // Google's own question for the app's folder in their Drive; then the move, or the first backup.
+    val askToMove = DriveAccess.rememberAsk(onAllowed = { Backup.move() }, onError = tell)
+    val askToAllow = DriveAccess.rememberAsk(onAllowed = { Backup.drive.allowed(); backUpNow() }, onError = tell)
+    val drive = remember(possible) {
+        if (!possible) null else DrivePart(
+            Backup.drive, "Your progress is",
+            onMove = askToMove, onAllow = askToAllow,
+            onDeleteOld = { Backup.deleteOld() },
+        )
+    }
+
     SettingsPage("Backup", onBack, snackbar) {
         BackupPage(
             "Waypoint", work, user != null, user?.email,
             signIn = { SignInRow(possible, "To back up, and have your progress on every phone", snackbar, { Account.signIn(it) }) { SyncWorker.runNow(context, changed = true) } },
             last = last, held = if (count == 1) "1 item ticked off" else "$count items ticked off",
-            onBackUp = {
-                work.start("Backing up…", "Backup failed") {
-                    val did = Backup.backUp()
-                    when {
-                        did.nothing -> "Already up to date"
-                        did.toPhone > 0 -> "Backed up, and brought ${did.toPhone} newer changes from your backup"
-                        else -> if (did.toBackup == 1) "Backed up 1 game" else "Backed up ${did.toBackup} games"
-                    }
-                }
-            },
+            onBackUp = backUpNow,
             onRestore = {
                 work.start("Checking your backup…", "Couldn't read your backup") {
                     val held = Backup.preview()
@@ -80,6 +98,7 @@ fun BackupScreen(onBack: () -> Unit) {
             automatic = auto, onAutomatic = Prefs::setAutoBackup,
             everyHours = every, onEveryHours = { Prefs.setBackupEveryHours(it); SyncWorker.schedule(context) },
             phone = phone, cloud = listOf(StoragePart("Backup", cloud)),
+            drive = drive,
         )
     }
 

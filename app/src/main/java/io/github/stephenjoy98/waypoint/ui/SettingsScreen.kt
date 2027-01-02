@@ -35,6 +35,7 @@ import io.github.stephenjoy98.common.ui.LocalDockInset
 import io.github.stephenjoy98.waypoint.BuildConfig
 import io.github.stephenjoy98.waypoint.R
 import io.github.stephenjoy98.waypoint.cloud.Account
+import io.github.stephenjoy98.waypoint.cloud.Backup
 import io.github.stephenjoy98.waypoint.cloud.FirebaseGate
 import io.github.stephenjoy98.waypoint.cloud.SyncWorker
 import io.github.stephenjoy98.waypoint.data.Prefs
@@ -119,6 +120,7 @@ fun AccountScreen(onBack: () -> Unit, open: (Page) -> Unit) {
         if (user != null) AccountPage(
             true, user.displayName, user.email, user.photoUrl?.toString(), last, onBackup = { open(Page.Backup) },
             stays = "Your progress stays on this phone", onSignOut = { scope.launch { Account.signOut(context) } },
+            drive = if (FirebaseGate.isConfigured(context)) Backup.drive else null,
         )
     }
 }
