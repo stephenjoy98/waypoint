@@ -15,6 +15,10 @@ Everything that changes in Waypoint, newest first. The format follows
 - The Backup page says when your Google storage is full or Google Drive isn't allowed any more, and how much room the backup and
   everything else take in your Google storage.
 
+### Fixed
+
+- The clock and status icons follow Waypoint's theme: with Dark chosen in the app on a phone in light mode they were black on black.
+
 ## [1.23.0] - 2026-12-30
 
 ### Added

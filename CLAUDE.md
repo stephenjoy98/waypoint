@@ -305,7 +305,7 @@ of Gay Tony (the episodes are separate packs, each its own progress, like their 
   Smoke test: settings suite opens Localization, picks "31 January, 2028", checks it, puts ISO back; every `uiautomator dump`
   deletes the old ui.xml first, and `logcat -G 16M` (app-common docs/CI.md traps 8 and 9).
 - **1.24.0 (leader, 2027-01-02; owner: "Yes, build it and try it in Waypoint first")**: backup in the person's own Google Drive,
-  app-common's `drive/` (draft app-common PR #56, a06af33): draft PR only, the owner decides the merge after app-common's. See
+  app-common's `drive/` (draft app-common PR #56, df88cd2; it also gives the status bar icons the app's own theme): draft PR only, the owner decides the merge after app-common's. See
   ARCHITECTURE "Progress and backup". `DriveProgress` is plain Kotlin behind the `DriveFiles` interface, so `DriveProgressTest`
   covers the move, duplicates, a cut-off move and a failed check with a folder in memory (no Drive, no Firestore). The emulator
   has no Google account: Google's question, the move and real Drive calls only work on a phone; the pictures come from the debug
