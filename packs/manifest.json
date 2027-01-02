@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "version": 202701011647,
+ "version": 202701021525,
  "files": {
   "packs/gta4-tbogt/blips/activity_air_hockey-purple.png": {
    "sha256": "3bd2249b8048a3317f073ae6f006998716dab09a0508f60d83842fcff5033e73",
@@ -863,8 +863,8 @@
    "size": 49859
   },
   "packs/gta6/pack.json": {
-   "sha256": "f2cb46aa074e7e56bb2fa1680df8df87fe0d413058230c95b1a632a895175a75",
-   "size": 1443741
+   "sha256": "0579a8b2c730810a0a179d950924c4fc9061b510596cdfead2f6c5654f9d2dc0",
+   "size": 1444401
   }
  }
 }
